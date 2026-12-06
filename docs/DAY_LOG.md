@@ -894,3 +894,5 @@ Pricing and Direction B branches merged into `phase-a`. Both touched the pricing
 **Checks.** Typecheck, lint, unit tests (web 2,577), validate --parked and the web build pass. The database suite passes in both orders: 0073 before 0074 to 0077 (staging), and 0073 after 0077 (production, where 0074 to 0077 are already applied). Two tests in the 0073 suite were updated: a new test helper is left out of the function sweep, and an owner without a second factor is now refused by the staff rule from 0074 before the feature's own check is reached.
 
 **Pushed as a new branch.** GitHub cannot merge main into the old branch without the ten conflicts, and files reach GitHub one directory at a time. The work is on f133-tenant-signin-v2, cut from main, with only the 82 files that differ.
+
+**Retest on the new branch.** The test address was moved to f133-tenant-signin-v2. On that build: the button locked on the first press, five wrong codes killed a code, sign-in worked, the saved answer was still there, the Akana staging site was not signed in, and sign-out removed the scope. PR 27 replaces PR 12.

@@ -325,8 +325,12 @@ Run on https://akana-f133-tenant-test.vercel.app against the staging Supabase, w
 | 6, the scope row | Passed. One live scope, one stored session, one scoped auth session, all for the demo tenant. |
 | 7, sign-out | Passed. Live scopes 0 and stored sessions 0 afterwards. The enrolment and the answer stayed. The workbooks page then sent the browser to sign-in. |
 | Two-step accounts | Refused as designed, with Crent's own account, which has an authenticator. |
-| 3, 5, 8 | See the DAY_LOG entry for 6 December. |
+| 5, the Akana site | Passed. With the reader signed in on the tenant host, the Akana staging site in the same browser asked for sign-in. |
+| 8, five wrong codes | Passed. After five wrong tries the right code was refused. The database showed 5 attempts on a code still in time and not used, and no session. |
+| 3, the cookies | Not checked. The session cookie is HttpOnly, so it cannot be read from the page. Look in the browser's developer tools. |
 | 9, 10 | Not run. |
+
+Steps 1, 2, 4, 5, 7 and 8 were run again on 6 December on the build of branch f133-tenant-signin-v2 (the feature on top of the review fixes), with the same results. After that sign-out the live scope count was 0. The stored session count was not read that time.
 
 This proves items 1 to 6 of section 10 on the real Supabase, and the delete in item 7. Items 8 and 9 were not tested directly. Item 10 is proved by the two-step refusal.
 
