@@ -45,7 +45,7 @@ export default async function SearchPage() {
   const [{ t }, sources] = await Promise.all([getT(), searchSources()]);
   const entries = await searchEntriesFor(sources.cards, { themes: sources.themes, collections: sources.collections });
   return (
-    <main id="main" className="wb-page search-page">
+    <main className="wb-page search-page">
       <header className="wb-hero a-head">
         <div className="wrap">
           <h1>{t("search.title")}</h1>
