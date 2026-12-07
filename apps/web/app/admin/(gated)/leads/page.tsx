@@ -7,6 +7,7 @@ import { getStaffSession } from "@/lib/staff";
 import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack, FilterLink, LeadStatusBadge, labelFor } from "../_components/Bits";
 import { Notice } from "../_components/Notice";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Leads", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -54,7 +55,7 @@ export default async function AdminLeadsPage({ searchParams }: { searchParams: P
   if (filter) query = query.eq("status", filter);
   const { data, error } = await query;
   if (error) console.error("admin_leads_read_failed", error.code ?? "");
-  const leads = (data ?? []) as LeadRow[];
+  const leads = rowsOf({ data, error }, "admin_gated_leads") as LeadRow[];
 
   return (
     <div className="admin-page">
