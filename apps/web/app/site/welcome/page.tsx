@@ -49,7 +49,7 @@ export default async function TenantWelcomePage({ searchParams }: { searchParams
         <section className="card auth-card">
           {!gates ? (
             <>
-              <h1>Something went wrong</h1>
+              <h1>We&apos;re sorry. That did not work just now.</h1>
               <p>We could not check your account just now. Please try again in a few minutes.</p>
             </>
           ) : (
