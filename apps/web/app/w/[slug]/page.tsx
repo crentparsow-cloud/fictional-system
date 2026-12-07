@@ -414,9 +414,6 @@ export default async function WorkbookPage({ params, searchParams }: { params: P
                 This workbook is built from <cite>{detail.bookTitle}</cite>
                 {card.authors.length ? ` by ${card.authors.join(", ")}` : ""}. Reading the book alongside it is the idea, not a requirement.
               </p>
-              <span className="btn secondary is-disabled" aria-disabled="true">
-                Buy the book (coming soon)
-              </span>
             </div>
           ) : null}
         </section>
