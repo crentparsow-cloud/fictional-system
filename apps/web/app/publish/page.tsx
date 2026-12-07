@@ -1,18 +1,31 @@
 import type { Metadata } from "next";
+import { publicMeta } from "@/lib/seo";
 import Link from "next/link";
 import { InfoFooter } from "@/components/InfoFooter";
 import { brand } from "@/lib/brand";
 import { company, support } from "@/lib/company";
 import { MarketingShot } from "@/components/MarketingShot";
 import { shelfStyleVars } from "@/components/explore/ShelfTile";
+import { GENRES } from "@akana/schema";
 import { EnquiryForm } from "./enquiry-form";
+import { publishPayCopy } from "@/lib/royalty-rates";
+import { loadPublicRates } from "@/lib/royalty-rates-server";
+import { GENRE_LABELS } from "./options";
+import { PageViewCount } from "@/components/PageViewCount";
 
-export const metadata: Metadata = { title: `Publish with ${brand.name}` };
+export const metadata: Metadata = publicMeta({
+  title: `Publish with ${brand.name}`,
+  description: "Turn your book into a guided workbook. How the licence, the build, the review and your share of sales work, and how to enquire.",
+  path: "/publish",
+});
+
+// MO-01: the rates are read on each request, so a change to the royalty setting shows at once.
+export const dynamic = "force-dynamic";
 
 /**
  * F-001. Copy is the draft in docs/legal/publish-with-akana-copy.md. The
- * revenue share figures are approved as draft wording (see proposedRevenueShare
- * in lib/company.ts) and are stated in the pay section. The enquiry form posts to the
+ * revenue share figures are read from the royalty setting the ledger pays
+ * from (public.royalty_rates, 0079; MO-01), never written here. The enquiry form posts to the
  * submitEnquiry server action: one row in public.leads through
  * public.submit_lead, then an email to the Akana team.
  */
@@ -100,10 +113,12 @@ const FAQ: { q: string; a: string }[] = [
   },
 ];
 
-export default function PublishPage() {
+export default async function PublishPage() {
+  const pay = publishPayCopy(await loadPublicRates());
   const contact = support();
   return (
     <main className="d-page">
+      <PageViewCount page="publish" />
       <header className="d-hero d-hero-wash">
         <div className="wrap d-hero-grid">
           <div className="d-stack-s">
@@ -133,24 +148,22 @@ export default function PublishPage() {
           <div className="d-card d-card-roomy d-money">
             <div className="d-stack-s">
               <p className="d-eyebrow">How you are paid</p>
-              <h2 id="pub-pay">You keep half of every sale, more when your readers come from you</h2>
+              <h2 id="pub-pay">{pay.heading}</h2>
             </div>
             <div className="d-stack-s">
               <ul className="d-list">
-                <li>
-                  <strong>50% of net receipts</strong> on every single sale.
-                </li>
-                <li>
-                  <strong>60% of net receipts</strong> on sales that come through your own link.
-                </li>
-                <li>
-                  <strong>50% of the membership pool</strong>, shared between authors by reading activity.
-                </li>
+                {pay.lines.map((l) => (
+                  <li key={l.strong}>
+                    <strong>{l.strong}</strong>
+                    {l.rest}
+                  </li>
+                ))}
               </ul>
               <p>
                 Net receipts means what we receive after tax, payment fees and refunds. You are paid every Friday. A sale is paid on the first
                 Friday after its 14 day refund window ends. A monthly statement gives the exact figures for your records.
               </p>
+              {pay.note ? <p className="d-soft">{pay.note}</p> : null}
               <p className="d-soft">We agree the share with you in writing before anything goes live.</p>
             </div>
           </div>
@@ -283,7 +296,7 @@ export default function PublishPage() {
             </p>
           </div>
           <div className="d-formwrap">
-            <EnquiryForm brandName={brand.name} />
+            <EnquiryForm brandName={brand.name} genres={GENRES.map((g) => ({ value: g, label: GENRE_LABELS[g] }))} />
           </div>
         </div>
       </section>
