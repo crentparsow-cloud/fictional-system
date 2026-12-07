@@ -1,5 +1,6 @@
 import { isOneClickUnsubscribeRequest } from "@akana/emails";
 import { NextResponse, type NextRequest } from "next/server";
+import { readBoundedText, SMALL_BODY_MAX_BYTES } from "@/lib/request-body";
 import { hashToken, isSameOriginPost, isTokenShaped, originFrom, PARTNER_HEADERS } from "@/lib/partner";
 import { createUserClient } from "@/lib/supabase/server";
 
@@ -34,7 +35,9 @@ async function stop(token: string): Promise<boolean> {
 }
 
 export async function POST(request: NextRequest) {
-  const raw = await request.text().catch(() => "");
+  // Review AS-01: read with a hard cap. Anything larger is treated as no body.
+  const read = await readBoundedText(request, SMALL_BODY_MAX_BYTES);
+  const raw = read.ok ? read.value : "";
   const q = request.nextUrl.searchParams;
   const origin = originFrom(request.headers);
 
