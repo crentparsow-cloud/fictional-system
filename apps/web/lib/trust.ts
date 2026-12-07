@@ -26,8 +26,8 @@ export const TRUST_CLAIMS: readonly TrustClaim[] = [
   },
   {
     title: "Only the cookies we need",
-    body: "We set the cookies that keep you signed in and the site secure, and nothing else. That is why there is no cookie banner.",
-    enforcedBy: ["apps/web/lib/supabase/server.ts", "apps/web/lib/supabase/proxy.ts"],
+    body: "We set the cookies that keep you signed in and the site secure. Two more are short and plain: one holds the address you typed for ten minutes while you sign in, and one is set only if you ask us not to count your visits. None is for advertising or tracking. That is why there is no cookie banner.",
+    enforcedBy: ["apps/web/lib/supabase/server.ts", "apps/web/lib/supabase/proxy.ts", "apps/web/app/(auth)/sign-in/action.ts", "apps/web/app/counting/action.ts", "docs/legal/cookie-statement.md"],
   },
   {
     title: "Emails never name your workbook",
@@ -61,8 +61,16 @@ export const TRUST_CLAIMS: readonly TrustClaim[] = [
   },
   {
     title: "Your work is yours to take or delete",
-    body: "You can download everything you wrote at any time. If you delete your account, it is deleted 7 days later, and your name and contact details are cleared from our payment provider. Purchase records are kept because tax law requires it. They do not include your work.",
-    enforcedBy: ["apps/web/app/api/export/route.ts", "apps/web/lib/account.ts", "apps/web/lib/account-complete.ts", "supabase/migrations/0007_account_rights.sql"],
+    body: "You can download everything you wrote at any time: answers, highlights, notes and check-ins. If you ask to delete your account, billing stops straight away and the account is deleted 7 days later. Any customer record our payment provider holds for you is then cleared of your name and contact details. The provider keeps its own record of each card payment, as the law requires of it. Purchase records are kept because tax law requires it. They do not include your work.",
+    enforcedBy: [
+      "apps/web/app/api/export/route.ts",
+      "apps/web/lib/account-data-server.ts",
+      "apps/web/lib/account.ts",
+      "apps/web/lib/account-complete.ts",
+      "apps/web/lib/deletion-billing.ts",
+      "supabase/migrations/0007_account_rights.sql",
+      "supabase/migrations/0080_privacy_truth.sql",
+    ],
   },
   {
     title: "Check-in partners see a stage number only",
@@ -90,7 +98,7 @@ export const NEVER_COLLECT: readonly TrustClaim[] = [
   },
   {
     title: "A password",
-    body: "You sign in with a link sent to your email, so there is no password to store or leak.",
+    body: "You sign in with a link or a code sent to your email, so there is no password to store or leak.",
     enforcedBy: ["apps/web/app/(auth)/sign-in/action.ts"],
   },
 ];

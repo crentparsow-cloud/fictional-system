@@ -49,9 +49,16 @@ describe("tenantSiteRoute (F-068, F-069)", () => {
 
   it("serves Akana's locked pages as they are", async () => {
     const { tenantSiteRoute } = await import("./tenant-resolve");
-    for (const p of ["/help-now", "/help-offline", "/legal/privacy", "/legal/terms", "/tenant.css", "/covers/AK-DEM01", "/brand/demo/logo-a.svg", "/api/health"]) {
+    for (const p of ["/help-now", "/help-offline", "/tenant.css", "/covers/AK-DEM01", "/brand/demo/logo-a.svg", "/api/health"]) {
       expect(tenantSiteRoute(p)).toEqual({ action: "serve" });
     }
+  });
+
+  it("draws the legal pages in the tenant shell, never the marketplace chrome (PR-04)", async () => {
+    const { tenantSiteRoute } = await import("./tenant-resolve");
+    expect(tenantSiteRoute("/legal/privacy")).toEqual({ action: "rewrite", to: "/site/legal/privacy" });
+    expect(tenantSiteRoute("/legal/terms/")).toEqual({ action: "rewrite", to: "/site/legal/terms" });
+    expect(tenantSiteRoute("/legal/../x")).toEqual({ action: "not_found" });
   });
 
   it("404s everything else, the marketplace's pages and /site included", async () => {
@@ -92,9 +99,11 @@ describe("tenantSiteRoute with reader sign-in (F-133)", () => {
     const { tenantSiteRoute } = await import("./tenant-resolve");
     expect(tenantSiteRoute("/", { signIn: true })).toEqual({ action: "rewrite", to: "/site" });
     expect(tenantSiteRoute("/w/quillmoor-ten-minute-desk", { signIn: true })).toEqual({ action: "rewrite", to: "/site/w/quillmoor-ten-minute-desk" });
-    for (const p of ["/help-now", "/legal/privacy", "/tenant.css", "/covers/AK-DEM01"]) {
+    for (const p of ["/help-now", "/tenant.css", "/covers/AK-DEM01"]) {
       expect(tenantSiteRoute(p, { signIn: true })).toEqual({ action: "serve" });
     }
+    // PR-04: legal pages go to the tenant shell, still without a session.
+    expect(tenantSiteRoute("/legal/privacy", { signIn: true })).toEqual({ action: "rewrite", to: "/site/legal/privacy" });
   });
 
   it("flag on: everything else is still a 404 (default deny)", async () => {

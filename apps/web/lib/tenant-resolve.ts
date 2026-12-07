@@ -223,6 +223,7 @@ export function routeDecision(tenant: HostTenant | null, path: string): "serve" 
  *
  *   /            -> rewrite to /site
  *   /w/<slug>    -> rewrite to /site/w/<slug>
+ *   /legal/<doc> -> rewrite to /site/legal/<doc>, Akana's text in the tenant shell (PR-04)
  *   locked pages -> served as they are, in Akana's own look
  *   anything else, /site itself included -> 404
  *
@@ -246,21 +247,29 @@ export function routeDecision(tenant: HostTenant | null, path: string): "serve" 
 export type TenantSiteRoute = { action: "rewrite"; to: string; session?: true } | { action: "serve"; session?: true } | { action: "not_found" };
 
 const TENANT_WORKBOOK = /^\/w\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/;
-const TENANT_LOCKED = /^\/(help-now|help-offline|tenant\.css|api\/health)\/?$|^\/(legal|covers|brand)\/.+$/;
-const TENANT_READER_PAGE = /^\/(sign-in|welcome|consent|my-workbooks|account)\/?$/;
+const TENANT_LOCKED = /^\/(help-now|help-offline|tenant\.css|api\/health)\/?$|^\/(covers|brand)\/.+$/;
+// PR-04: legal pages are drawn in the tenant's shell (app/site/legal), so no marketplace link appears on the host.
+const TENANT_LEGAL = /^\/legal\/([a-z]+)\/?$/;
+const TENANT_READER_PAGE = /^\/(sign-in|welcome|consent|my-workbooks|account|join|paid)\/?$/;
 const TENANT_READ = /^\/read\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/;
+// Checkout (fix plan 2, 0083). The pages and the action refuse unless checkout is on for the tenant.
+const TENANT_BUY = /^\/buy\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/;
 const TENANT_READER_API = /^\/api\/(answers|progress)\/?$/;
 
 export function tenantSiteRoute(path: string, opts: { signIn?: boolean } = {}): TenantSiteRoute {
   if (path === "/") return { action: "rewrite", to: "/site" };
   const w = TENANT_WORKBOOK.exec(path);
   if (w) return { action: "rewrite", to: `/site/w/${w[1]}` };
+  const legal = TENANT_LEGAL.exec(path);
+  if (legal) return { action: "rewrite", to: `/site/legal/${legal[1]}` };
   if (TENANT_LOCKED.test(path)) return { action: "serve" };
   if (opts.signIn === true) {
     const page = TENANT_READER_PAGE.exec(path);
     if (page) return { action: "rewrite", to: `/site/${page[1]}`, session: true };
     const read = TENANT_READ.exec(path);
     if (read) return { action: "rewrite", to: `/site/read/${read[1]}`, session: true };
+    const buy = TENANT_BUY.exec(path);
+    if (buy) return { action: "rewrite", to: `/site/buy/${buy[1]}`, session: true };
     if (TENANT_READER_API.test(path)) return { action: "serve", session: true };
   }
   return { action: "not_found" };
