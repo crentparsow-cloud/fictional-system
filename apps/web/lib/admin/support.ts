@@ -3,7 +3,7 @@
  * Pure.
  */
 
-export const SUPPORT_TOPICS = ["refund", "access", "deletion", "payout", "worried", "other"] as const;
+export const SUPPORT_TOPICS = ["refund", "access", "deletion", "payout", "data_protection", "worried", "other"] as const;
 export type SupportTopic = (typeof SUPPORT_TOPICS)[number];
 
 export const SUPPORT_TOPIC_LABELS: Record<SupportTopic, string> = {
@@ -11,6 +11,7 @@ export const SUPPORT_TOPIC_LABELS: Record<SupportTopic, string> = {
   access: "Getting into my account or a workbook",
   deletion: "Deleting my account or my answers",
   payout: "An author payment",
+  data_protection: "My personal data (a data protection request or complaint)",
   worried: "I am worried about someone",
   other: "Something else",
 };
@@ -65,6 +66,13 @@ export const SAVED_REPLIES: Record<SupportTopic, { title: string; body: string }
     body:
       "Thank you for getting in touch. Payments go out monthly with a statement. Please reply with your author code and the month you are asking about, " +
       "and we will check it and reply within [support response time].",
+  },
+  data_protection: {
+    title: "Data protection",
+    body:
+      "Thank you for your request about your personal data. We received it on [date received], reference [DP reference]. We will reply by [reply-by date], " +
+      "which is one calendar month from when we received it. If we need more time because the request is complex, we will tell you before then and say why. " +
+      "If you are not happy with how we handle it, you can complain to the Information Commissioner's Office at ico.org.uk.",
   },
   worried: {
     title: "I am worried about someone",
