@@ -1826,3 +1826,16 @@ details > summary { font-weight: 600; }
 .highlights-item > * { margin: 0; }
 .highlights-item > * + * { margin-block-start: 0.4rem; }
 .highlights-quote { border-inline-start: 6px solid var(--mark-colour, var(--mark-yellow)); padding-inline-start: 0.75rem; }
+
+/* PR-01: the reader tab bar is fixed at the bottom on phones and sticky at the top on wide screens, so focus and anchors stop clear of it. */
+html:has(.reader-shell .reader-nav) { scroll-padding-block-end: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 48rem) { html:has(.reader-shell .reader-nav) { scroll-padding-block-start: 4.5rem; scroll-padding-block-end: 0; } }
+
+/* PR-07: loading blocks while a page's data arrives. */
+.load-state { display: grid; gap: 0.75rem; padding-block: 1.5rem; }
+.load-block { block-size: 1.1rem; border-radius: var(--radius-sm); background: var(--surface-2); animation: load-pulse 1.4s ease-in-out infinite; }
+.load-block-title { block-size: 2rem; inline-size: min(60%, 24rem); }
+.load-block-short { inline-size: 40%; }
+@keyframes load-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .load-block { animation: none; } }
+.section-error h1:focus { outline: none; }

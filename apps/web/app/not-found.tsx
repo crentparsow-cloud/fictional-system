@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { HelpNowButton } from "@/components/HelpNowButton";
 import { InfoFooter } from "@/components/InfoFooter";
@@ -8,6 +9,13 @@ import { InfoFooter } from "@/components/InfoFooter";
  * Help now stays one tap away, as on every public page. The root layout
  * gives the title and keeps the page noindex.
  */
+// PR-10: a real title and description; never indexed.
+export const metadata: Metadata = {
+  title: "Page not found",
+  description: "This page may have moved, or the link may be old. Search the library or go back to the home page.",
+  robots: { index: false, follow: false },
+};
+
 export default function NotFound() {
   return (
     <main className="d-lost">

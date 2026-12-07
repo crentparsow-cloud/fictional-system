@@ -30,3 +30,11 @@
 
 /* The old per-page footers are replaced by the site footer. */
 [data-site-chrome] .info-footer, [data-site-chrome] .need-support { display: none; }
+
+/* PR-01 and PR-08. The header is sticky, so anything scrolled into view (a
+   focused link, an #anchor) stops below it. SiteChrome measures the header
+   into --site-header-h; the fallbacks cover the first paint. */
+html:has(.site-chrome) { scroll-padding-block-start: calc(var(--site-header-h, 4.5rem) + 0.5rem); }
+@media (max-width: 40rem) { html:has(.site-chrome) { scroll-padding-block-start: calc(var(--site-header-h, 8rem) + 0.5rem); } }
+.site-chrome > .skip-link { z-index: 40; }
+.site-main:focus { outline: none; }
