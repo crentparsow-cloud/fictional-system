@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getStaffAccess } from "@/lib/staff";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PrivateFileUpload } from "@/components/files/PrivateFileUpload";
@@ -8,6 +9,7 @@ import { formatMoney, isUuid, LICENCE_STATUS_LABELS, LICENCE_VERSION, roleCan, S
 import { readLicenceTextRow, requireStudio } from "@/lib/studio-server";
 import { createUserClient } from "@/lib/supabase/server";
 import { addSubmissionFile, setContributor, withdrawSubmission } from "../../actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Book", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -23,6 +25,9 @@ export default async function BookPage({ params, searchParams }: { params: Param
   const sp = await searchParams;
   if (!isUuid(id)) notFound();
   const base = await requireStudio(`/studio/books/${id}`, sp.org);
+  // 0078 (AC-01): only Akana editors and owners set a book as public domain.
+  const staff = await getStaffAccess();
+  const publicDomainEditor = staff.decision === "ok" && (staff.session?.roles ?? []).some((r) => r === "owner" || r === "editor");
   const supabase = await createUserClient();
   const { data: bookRow } = await supabase
     .from("books")
@@ -58,10 +63,10 @@ export default async function BookPage({ params, searchParams }: { params: Param
     cover_rights: Boolean(rights.data?.cover_rights_confirmed_at),
     kdp_select: (rights.data?.kdp_select as boolean | null | undefined) ?? null,
   };
-  const contribs = (contributors.data ?? []) as unknown as { author_id: string; role: string; death_year: number | null; authors: { display_name: string } | null }[];
-  const rosterRows = (roster.data ?? []) as { id: string; display_name: string }[];
-  const licenceRows = (licences.data ?? []) as { id: string; ref: string; status: string; method: string; text_version: string; signed_at: string; ends_at: string | null }[];
-  const subs = (submissions.data ?? []) as unknown as {
+  const contribs = rowsOf(contributors, "studio_books_id_contributors") as unknown as { author_id: string; role: string; death_year: number | null; authors: { display_name: string } | null }[];
+  const rosterRows = rowsOf(roster, "studio_books_id_roster") as { id: string; display_name: string }[];
+  const licenceRows = rowsOf(licences, "studio_books_id_licences") as { id: string; ref: string; status: string; method: string; text_version: string; signed_at: string; ends_at: string | null }[];
+  const subs = rowsOf(submissions, "studio_books_id_submissions") as unknown as {
     id: string;
     route: "upload" | "develop";
     status: string;
@@ -73,7 +78,7 @@ export default async function BookPage({ params, searchParams }: { params: Param
     payment_url: string | null;
     workbooks: { id: string; code: string; title: string } | null;
   }[];
-  const fileRows = (files.data ?? []) as { id: string; submission_id: string; kind: keyof typeof SUBMISSION_FILE_KINDS; file_name: string; storage_path: string; created_at: string }[];
+  const fileRows = rowsOf(files, "studio_books_id_files") as { id: string; submission_id: string; kind: keyof typeof SUBMISSION_FILE_KINDS; file_name: string; storage_path: string; created_at: string }[];
   const active = licenceRows.find((l) => l.status === "active");
   const date = (s: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" }).format(new Date(s));
 
@@ -253,10 +258,11 @@ export default async function BookPage({ params, searchParams }: { params: Param
         <BookForm
           orgId={ctx.org.id}
           book={book}
-          genres={(genres.data ?? []) as GenreOption[]}
-          imprints={(imprints.data ?? []) as ImprintOption[]}
+          genres={rowsOf(genres, "studio_books_id_genres") as GenreOption[]}
+          imprints={rowsOf(imprints, "studio_books_id_imprints") as ImprintOption[]}
           disabled={!can.writeBooks}
           showPublisher={ctx.org.kind !== "individual"}
+          canSetPublicDomain={publicDomainEditor}
         />
       </section>
     </div>
