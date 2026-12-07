@@ -37,7 +37,7 @@ export default async function ClaimGiftPage({ params, searchParams }: { params: 
   const usable = preview && preview.status === "paid";
 
   return (
-    <main id="main" className="tab-page">
+    <main className="tab-page">
       <h1>A gift for you</h1>
       {notice ? (
         <p className="you-notice" role="status">
