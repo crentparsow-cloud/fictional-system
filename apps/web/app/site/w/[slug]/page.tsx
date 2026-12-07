@@ -7,19 +7,24 @@ import { TenantShell } from "@/components/tenant/TenantShell";
 import { TenantUnavailable } from "@/components/tenant/TenantUnavailable";
 import { getWorkbookBySlug } from "@/lib/catalogue";
 import { BADGE_LABELS, unitWord } from "@/lib/catalogue-guard";
+import { brand } from "@/lib/brand";
 import { tenantRequest } from "@/lib/tenant-reader";
 import { getTenantSite, loadTenantSite, tenantListing, type TenantSite } from "@/lib/tenant-site";
 import { tenantPriceLine } from "@/lib/tenant-standards";
+import { tenantCheckoutOpen } from "@/lib/tenant-checkout-server";
 
 /**
  * A workbook page on a tenant site (F-069). The proxy rewrites /w/<slug> on
  * a white-label host to here. The workbook must be in this tenant's visible
  * catalogue (public.tenant_catalogue), so a tenant cannot show a title it
  * has not chosen or is not allowed to list. Same outline as the marketplace
- * page, in the tenant's branding, with the tenant's price line. Nothing is
- * sold here: there is no tenant checkout yet. With reader sign-in on for the
- * tenant (F-133) the page links to /read/<slug>, where the free part opens
- * after sign-in; with it off the page says reading is coming soon, as before.
+ * page, in the tenant's branding, with the tenant's price line. With reader
+ * sign-in on for the tenant (F-133) the page links to /read/<slug>, where
+ * the free part opens after sign-in; with it off the page says reading is
+ * coming soon, as before. With checkout on as well (fix plan 2, 0083) the
+ * page offers Buy and Join, which go to the signed-in checkout pages; with
+ * it off the price says it is not on sale here yet, as before. This page
+ * has no session, so it does not know what the reader already holds.
  */
 export const dynamic = "force-dynamic";
 
@@ -71,6 +76,7 @@ export default async function TenantWorkbookPage({ params }: { params: Promise<P
   const count = detail.listing?.structure?.count ?? detail.card.unitCount;
   const wellbeing = card.safetyTier !== "none";
   const signIn = (await tenantRequest())?.signIn === true;
+  const onSale = signIn && !card.isDemo && Boolean(card.pricePointId) && (await tenantCheckoutOpen(site.id));
 
   return (
     <TenantShell site={site} reader={signIn}>
@@ -85,7 +91,7 @@ export default async function TenantWorkbookPage({ params }: { params: Promise<P
             <h1>{card.title}</h1>
             {card.authors.length ? <p className="muted">By {card.authors.join(", ")}</p> : null}
             {card.cardLine ? <p className="wb-tagline">{card.cardLine}</p> : null}
-            <p className="tenant-price">{tenantPriceLine(card)}</p>
+            <p className="tenant-price">{tenantPriceLine(card, { onSale })}</p>
             {signIn && card.hasVersion && !card.isDemo ? <p className="muted small">The first part is free to read. You sign in with an email address.</p> : null}
             <div className="wb-actions">
               {signIn && card.hasVersion ? (
@@ -98,8 +104,19 @@ export default async function TenantWorkbookPage({ params }: { params: Promise<P
                   Reading on this site is coming soon
                 </span>
               )}
+              {onSale ? (
+                <>
+                  <a className="btn secondary" href={`/buy/${card.slug}`}>
+                    Buy
+                  </a>
+                  <a className="btn secondary" href={`/join?w=${card.slug}`}>
+                    Join
+                  </a>
+                </>
+              ) : null}
               {wellbeing ? <HelpNowButton /> : null}
             </div>
+            {onSale ? <p className="muted small">Sold by {brand.name}. What you buy is added to your {brand.name} account.</p> : null}
           </div>
         </header>
 
