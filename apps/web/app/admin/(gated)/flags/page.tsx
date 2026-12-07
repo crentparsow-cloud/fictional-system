@@ -26,11 +26,8 @@ export default async function FlagsPage({ searchParams }: { searchParams: Promis
   const canEdit = staff.roles.includes("owner");
   const notice = typeof sp.notice === "string" ? NOTICES[sp.notice] : undefined;
   const supabase = await createUserClient();
-  const { data } = await supabase
-    .from("feature_flags")
-    .select("key, enabled, rollout_percent, reason, updated_at")
-    .eq("scope", "global")
-    .in("key", [...COHORT_FLAGS]);
+  // 0078 (AC-05): the reason column is staff only, read through staff_feature_flags.
+  const { data } = await supabase.rpc("staff_feature_flags", { p_keys: [...COHORT_FLAGS] });
   const rows = new Map(((data ?? []) as { key: string; enabled: boolean; rollout_percent: number; reason: string | null; updated_at: string }[]).map((r) => [r.key, r]));
 
   return (
