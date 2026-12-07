@@ -93,7 +93,10 @@ test("the query never leaves the device", async ({ page }) => {
   const urls = seen.map((r) => `${r.resourceType()} ${r.url()}`);
   const isLinkPrefetch = (r: Request) => {
     const u = new URL(r.url());
-    return r.resourceType() === "fetch" && u.searchParams.has("_rsc") && [...u.searchParams.keys()].join() === "_rsc" && ["/explore", "/start", "/pricing"].includes(u.pathname);
+    const prefetch = r.resourceType() === "fetch" && u.searchParams.has("_rsc") && [...u.searchParams.keys()].join() === "_rsc" && ["/explore", "/start", "/pricing"].includes(u.pathname);
+    // A code-split chunk loaded when the first result card renders: a fixed static file with no query string.
+    const chunk = r.resourceType() === "script" && u.search === "" && /^\/_next\/static\/chunks\/[\w.-]+\.js$/.test(u.pathname);
+    return prefetch || chunk;
   };
   expect(seen.filter((r) => !isLinkPrefetch(r)).map((r) => `${r.resourceType()} ${r.url()}`)).toEqual([]);
   expect(urls.filter((u) => /kill|myself|search|q=/i.test(u))).toEqual([]);
