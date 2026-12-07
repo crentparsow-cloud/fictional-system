@@ -4,6 +4,14 @@ import { notFound } from "next/navigation";
 import { LEGAL_DOCS, isLegalSlug, type LegalSlug } from "@/lib/legal-docs";
 import { renderLegalDoc } from "@/lib/legal-render";
 import { READER_TERMS_VERSION } from "@/lib/terms";
+import { publicMeta } from "@/lib/seo";
+
+const LEGAL_DESCRIPTIONS: Record<Slug, string> = {
+  terms: "The terms you agree to when you use Akana as a reader. A draft for review.",
+  privacy: "What Akana collects, why, how long it keeps it and your rights. A draft for review.",
+  cookies: "The cookies and local storage Akana uses, and what each one is for. A draft for review.",
+  refunds: "When and how you can cancel and get money back for a workbook or a membership. A draft for review.",
+};
 
 /**
  * F-121. Renders the four legal drafts from docs/legal at build time. The
@@ -27,10 +35,10 @@ export const dynamic = "force-static";
 
 export async function generateMetadata({ params }: { params: Promise<{ doc: string }> }): Promise<Metadata> {
   const { doc } = await params;
+  if (!isSlug(doc)) return { title: "Not found", robots: { index: false, follow: false } };
   return {
-    title: isSlug(doc) ? `${DOCS[doc].title} (draft)` : "Not found",
+    ...publicMeta({ title: `${DOCS[doc].title} (draft)`, description: LEGAL_DESCRIPTIONS[doc], path: `/legal/${doc}` }),
     robots: { index: false, follow: false },
-    ...(isSlug(doc) ? { alternates: { canonical: `/legal/${doc}` } } : {}),
   };
 }
 
