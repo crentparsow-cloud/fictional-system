@@ -132,7 +132,7 @@ begin
      and has_function_privilege('tenant_reader', p.oid, 'execute')
      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
      and p.proname not in ('test_as', 'test_as_tenant_reader', 'test_hold_platform_roles');
-  if v is distinct from 'tenant_reader_accept_terms(text), tenant_reader_confirm_adult(text), tenant_reader_gates(), tenant_reader_set_health_consent(text), tenant_scope.can_write(), tenant_scope.claims(), tenant_scope.current_version(uuid), tenant_scope.lists_workbook(uuid), tenant_scope.live(), tenant_scope.owns_enrolment(uuid), tenant_scope.section_open(uuid,text,boolean), tenant_scope.tenant(), tenant_scope.uid()' then
+  if v is distinct from 'tenant_reader_accept_terms(text), tenant_reader_confirm_adult(text), tenant_reader_gates(), tenant_reader_set_health_consent(text), tenant_scope.can_write(), tenant_scope.claims(), tenant_scope.current_version(uuid), tenant_scope.listed_demo_versions(), tenant_scope.listed_versions(), tenant_scope.lists_workbook(uuid), tenant_scope.live(), tenant_scope.owns_enrolment(uuid), tenant_scope.section_open(uuid,text,boolean), tenant_scope.tenant(), tenant_scope.uid()' then
     raise exception 'tenant_reader can execute: %', v;
   end if;
 
@@ -833,7 +833,8 @@ do $$ begin
   begin delete from public.feature_flags where key = 'tenant_sign_in'; raise exception 'a safety reviewer deleted the flag'; exception when insufficient_privilege then null; end;
   begin update public.feature_flags set key = 'tenant_sign_in' where key = 'web_push'; raise exception 'another row was renamed to the flag'; exception when insufficient_privilege then null; end;
   -- Other flags are untouched by the guard.
-  update public.feature_flags set reason = reason where key = 'demo_visible';
+  -- (0078: clients may no longer read reason, so the no-op update names enabled.)
+  update public.feature_flags set enabled = enabled where key = 'demo_visible';
 end $$;
 reset role;
 select set_config('request.jwt.claims', '', true);

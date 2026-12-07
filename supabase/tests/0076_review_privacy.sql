@@ -554,6 +554,15 @@ update public.consent_history set erased_at = now() - interval '73 months'
 alter table public.consent_history enable trigger consent_history_append_only;
 update public.email_webhook_events set received_at = now() - interval '4 months' where event_id = 'msg_76_3';
 
+-- 0080 (fix plan 2, PO-06) sets the audit period to 90 days as a day count.
+-- This file tests 0076 as written, so that day count is taken off here; the
+-- 90 days are tested in 0080_privacy_truth.sql.
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'retention_periods' and column_name = 'days') then
+    execute $q$update public.retention_periods set days = null where key = 'audit_log'$q$;
+  end if;
+end $$;
+
 -- The defaults. The audit log and takedown notices start switched off.
 do $$ begin
   if (select count(*) from public.retention_periods where key in ('leads', 'support_messages', 'takedown_notices', 'audit_log', 'org_roster_archive', 'newsletter_unsubscribed', 'consent_history_after_deletion')) <> 7 then
@@ -649,9 +658,12 @@ do $$ declare r record; begin
   if (select count(*) from public.audit_log where action = 'retention.pruned') <> 1 then raise exception 'expected one audit row for the prune'; end if;
 end $$;
 
--- The prune never reaches the records that must be kept.
+-- The prune never reaches the records that must be kept. From 0080 (PO-03)
+-- it removes terms acceptances 72 months after the account was deleted, as
+-- the privacy notice says, and no others: 0080_privacy_truth.sql tests that.
 do $$ declare v text; begin
   v := pg_get_functiondef('app.prune_retention()'::regprocedure);
+  v := regexp_replace(v, 'delete from public\.terms_acceptances where erased_at is not null and erased_at < now\(\) - p;', '', 'g');
   if v ~* '(answers|purchases|entitlements|ledger|payout|invoice|terms_accept|enrolments|progress)' then
     raise exception 'the prune names a table it must never touch';
   end if;
