@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { OPT_OUT_COOKIE, countingOptedOut } from "@/lib/funnel";
+import { brand } from "@/lib/brand";
 import { setCounting } from "./action";
 
 export const metadata: Metadata = { title: "What we count" };
@@ -29,6 +30,11 @@ export default async function CountingPage({ searchParams }: { searchParams: Pro
       <p>
         We also count a few moments inside Akana, such as a highlight or a note being added, a gift sent or claimed, a certificate viewed or a reminder switched on. Each is
         a total for the day. We never count what you highlighted or wrote, and we do not count streaks, goals or milestones for anyone who reads a mental health title.
+      </p>
+      <p>
+        For a few public pages, such as the home page, pricing and the sign-up steps, we also count where the visit came from, in broad groups only: a search
+        engine, social media, an email, another site, a link inside {brand.name}, or none. We keep the group, never the address of the page you came from. If a
+        link carries a campaign tag (utm_source), we keep that short tag too.
       </p>
       <p>We do not record who you are, your address, your device or anything you write. Your answers are sealed and never counted.</p>
       <p>The totals stay on our own servers. We use no advertising, no third-party analytics and no session recording. We keep the totals for 13 months.</p>
