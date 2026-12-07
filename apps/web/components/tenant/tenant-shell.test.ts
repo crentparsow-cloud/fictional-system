@@ -94,8 +94,9 @@ describe("TenantShell on the reader pages (F-133)", () => {
       }
     };
     walk(root);
-    // Home, workbook, sign-in, welcome, consent, my-workbooks, account, read. No callback: there is no sign-in link.
-    expect(pages.length).toBe(8);
+    // Home, workbook, sign-in, welcome, consent, my-workbooks, account, read, the legal pages (PR-04),
+    // and buy, join and paid (tenant checkout, 0083). No callback: there is no sign-in link.
+    expect(pages.length).toBe(12);
     expect(existsSync(join(root, "auth"))).toBe(false);
     for (const file of pages) {
       const src = readFileSync(file, "utf8");
