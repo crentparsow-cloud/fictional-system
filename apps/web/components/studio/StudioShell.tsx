@@ -5,6 +5,7 @@ import { SignOutButton } from "@/components/SignOutButton";
  * Shell for the Studio and the console (F-033, F-055). Served on the Akana apex only (proxy). Each
  * page checks sign-in and membership itself through requireStudio, so the
  * invitation page under /studio/join stays open to someone not yet signed in.
+ * /payouts uses it too (PR-13), so setting up payouts never leaves the Studio.
  */
 export function StudioShell({ children }: { children: React.ReactNode }) {
   return (
@@ -22,8 +23,7 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
             <Link href="/studio/books">Books</Link>
             <Link href="/studio/workbooks">Workbooks</Link>
             <Link href="/studio/dashboard">Readers</Link>
-            <Link href="/studio/earnings">Earnings</Link>
-            <Link href="/studio/payments">Payments</Link>
+            <Link href="/studio/money">Money</Link>
             <Link href="/studio/growth">Growth</Link>
             <Link href="/console">Team</Link>
             <Link href="/console/rollup">Roll-up</Link>
