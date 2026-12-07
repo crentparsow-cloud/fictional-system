@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { readBoundedText, WEBHOOK_BODY_MAX_BYTES } from "@/lib/request-body";
 import { reportOps } from "@/lib/ops-alerts";
 import { handleResendWebhook } from "@/lib/resend-webhook";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -28,7 +29,10 @@ const NO_STORE = { "Cache-Control": "no-store" } as const;
 export async function POST(request: NextRequest) {
   const secret = process.env.RESEND_WEBHOOK_SECRET;
   if (!secret || !secret.trim()) return NextResponse.json({ error: "not_configured" }, { status: 503, headers: NO_STORE });
-  const rawBody = await request.text();
+  // Review AS-01: read with a hard cap before the signature is checked.
+  const read = await readBoundedText(request, WEBHOOK_BODY_MAX_BYTES);
+  if (!read.ok) return NextResponse.json({ error: read.error }, { status: read.status, headers: NO_STORE });
+  const rawBody = read.value;
 
   let admin: ReturnType<typeof createAdminClient> | null = null;
   const outcome = await handleResendWebhook(
