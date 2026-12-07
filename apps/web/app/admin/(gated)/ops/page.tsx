@@ -7,6 +7,7 @@ import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack } from "../_components/Bits";
 import { Notice } from "../_components/Notice";
 import { acknowledgeAlert } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Alerts", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -52,11 +53,10 @@ export default async function OpsPage({ searchParams }: { searchParams: Promise<
     supabase.from("ops_events").select("kind, source, code, at").gte("at", since).order("at", { ascending: false }).limit(200),
   ]);
   if (alertsRes.error) console.error("admin_ops_alerts_failed", alertsRes.error.code ?? "");
-  if (eventsRes.error) console.error("admin_ops_events_failed", eventsRes.error.code ?? "");
   const alerts = (alertsRes.data ?? []) as AlertRow[];
   const open = alerts.filter((a) => !a.acknowledged_at);
   const closed = alerts.filter((a) => a.acknowledged_at).slice(0, 20);
-  const events = (eventsRes.data ?? []) as EventRow[];
+  const events = rowsOf(eventsRes, "admin_ops_events") as EventRow[];
 
   const counts = new Map<string, number>();
   for (const e of events) counts.set(e.kind, (counts.get(e.kind) ?? 0) + 1);
