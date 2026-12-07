@@ -95,15 +95,18 @@ async function CancelBody({
   const pauseLines = periodEnd
     ? PAUSE_MONTHS.map((m) => ({ months: m, button: m === 1 ? "Pause for 1 month" : `Pause for ${m} months`, line: pauseOptionLine(periodEnd, m).replace(/^\d+ months?: /, "") }))
     : [];
-  // The webhook's own rule (M11): 14 days from the first payment, which after a trial is the day the trial ended.
-  const cooling = coolingOffForRow({ status: subject.status, startedAt: subject.startedAt, trialEnd: subject.trialEnd, createdAt: subject.createdAt }, now);
+  // The webhook's own rule (M11, MO-06): 14 days from the first payment (after a trial, the day it ended), and for a yearly plan from each renewal.
+  const cooling = coolingOffForRow(
+    { status: subject.status, startedAt: subject.startedAt, trialEnd: subject.trialEnd, createdAt: subject.createdAt, plan: subject.plan, currentPeriodEnd: subject.currentPeriodEnd },
+    now,
+  );
   return (
     <>
       <p>{CANCEL_COPY.lead}</p>
       <CancelForm
         view={view}
         pauseLines={view.pausable ? pauseLines : []}
-        consequence={cancelConsequence(view, cooling.applies, longDate, cooling.afterTrial)}
+        consequence={cancelConsequence(view, cooling.applies, longDate, cooling.afterTrial, cooling.renewal === true)}
       />
     </>
   );
