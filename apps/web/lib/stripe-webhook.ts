@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import { isDeletionHold } from "@/lib/deletion-billing";
 import { subscriptionStateFrom, type SubscriptionState } from "@/lib/membership";
 import { coolingOffCancelApplies, type CoolingOffCancelResult, type RefundOutcome, type RefundState } from "@/lib/membership-refund";
 import type { MembershipPricePointId } from "@/lib/pricing";
@@ -117,6 +118,8 @@ export interface PurchaseRef {
   status: PurchaseStatus;
   /** The buyer, when the repo reads it. Used only to find the sign-in address. */
   userId?: string | null;
+  /** The white-label site the sale was made on (0083), null for the Akana site. Undefined when the repo does not read it. */
+  saleTenantId?: string | null;
 }
 
 /** Where a reader email goes: the sign-in address and first name. */
@@ -153,6 +156,24 @@ export interface PurchaseRepo {
   readerContact?(userId: string): Promise<ReaderContact | null>;
   /** Every refund Stripe holds for a payment. Optional: without it no refund email is asked for. */
   listRefunds?(paymentIntentId: string): Promise<RefundSummary[]>;
+  /**
+   * MO-03: public.purchase_mark_duplicate (0079). The purchase kept when this
+   * paid purchase is a second one of the same title, else null. Optional.
+   */
+  markDuplicate?(purchaseId: string): Promise<string | null>;
+  /** MO-03: refund a duplicate purchase in full in Stripe, once. Optional. */
+  refundDuplicate?(purchaseId: string, paymentIntentId: string): Promise<"refunded" | "already_refunded">;
+  /**
+   * RX2-5: public.tenant_sale_open (0084). Is checkout still open on the site
+   * a sale was made on? Without it a tenant sale is never granted.
+   */
+  tenantSaleOpen?(saleTenantId: string): Promise<boolean>;
+  /**
+   * RX2-5: refund the payment (or cancel the membership and refund its
+   * invoice) in Stripe, once, then close the purchase as refunded without a
+   * grant (public.purchase_refuse_tenant_sale). Throws on any error.
+   */
+  refuseTenantSale?(purchaseId: string, s: { mode: string; paymentIntentId: string | null; subscriptionId: string | null }): Promise<void>;
 }
 
 export type WebhookAction =
@@ -183,6 +204,9 @@ export type WebhookAction =
   | "subscription_duplicate_closed"
   | "refund_failed_restored"
   | "refund_failed_flagged"
+  | "purchase_duplicate_refunded"
+  | "sale_tenant_mismatch"
+  | "tenant_sale_refused"
   | "ignored";
 
 export type SubscriptionUpsertResult = "applied" | "unchanged" | "stale" | "unlinked" | "duplicate_closed";
@@ -236,7 +260,8 @@ export interface MembershipRepo {
 
 /** What public.dispute_open and public.dispute_close answer (0075). */
 export interface DisputeResult {
-  kind: "workbook" | "membership" | "unmatched";
+  /** gift and bundle (0079, MO-10): recorded by the conversion webhook when the dispute opened. */
+  kind: "workbook" | "membership" | "unmatched" | "gift" | "bundle";
   status: "open" | "won" | "lost";
   changed: boolean;
   /** The Stripe subscription, for a membership payment. */
@@ -267,6 +292,9 @@ export interface OpsNotice {
 export const DISPUTE_ALERT_SOURCE = "api/stripe/webhook/dispute";
 export const REFUND_FAILED_ALERT_SOURCE = "api/stripe/webhook/refund-failed";
 export const DUPLICATE_ALERT_SOURCE = "api/stripe/webhook/duplicate-subscription";
+export const DUPLICATE_PURCHASE_ALERT_SOURCE = "api/stripe/webhook/duplicate-purchase";
+export const SALE_TENANT_ALERT_SOURCE = "api/stripe/webhook/sale-tenant";
+export const TENANT_SALE_REFUSED_ALERT_SOURCE = "api/stripe/webhook/tenant-sale-closed";
 
 /** An email the route should send. Never carries a title; the template has no title prop (F-098). */
 export interface PaymentFailedNotice {
@@ -421,6 +449,20 @@ export async function handleStripeEvent(
       const purchase = await repo.findBySessionId(session.id);
       if (!purchase) return { ...base, action: "purchase_not_found", purchaseId: null };
       if (purchase.status === "refunded") return { ...base, action: "already_refunded", purchaseId: purchase.id };
+      // Tenant checkout (0083): the site in the metadata Akana wrote must be the purchase row's.
+      if (saleTenantMismatch(session, purchase)) return { ...base, action: "sale_tenant_mismatch", purchaseId: purchase.id, alerts: [saleTenantAlert()] };
+      // RX2-5: a tenant sale completed after its site was suspended or its
+      // checkout switched off is refunded, never granted. Without the check
+      // (a repo that cannot ask) it is not granted either, and staff are told.
+      if (purchase.saleTenantId && purchase.status !== "paid") {
+        const open = repo.tenantSaleOpen ? await repo.tenantSaleOpen(purchase.saleTenantId) : false;
+        if (!open) {
+          if (repo.refuseTenantSale) {
+            await repo.refuseTenantSale(purchase.id, { mode: session.mode, paymentIntentId: idOf(session.payment_intent), subscriptionId: idOf(session.subscription) });
+          }
+          return { ...base, action: "tenant_sale_refused", purchaseId: purchase.id, alerts: [{ kind: "webhook_failure", source: TENANT_SALE_REFUSED_ALERT_SOURCE, code: repo.refuseTenantSale ? "tenant_sale_refunded" : "tenant_sale_not_granted" }] };
+        }
+      }
       const already = purchase.status === "paid";
       if (!already) await repo.grant(purchase.id, grantDetailsFrom(session));
       // A membership: bring the subscription mirror and the entitlement into
@@ -429,6 +471,27 @@ export async function handleStripeEvent(
       // F-100: the sale's receipt and royalty line. Memberships reach the
       // ledger through invoice.paid instead.
       if (ledger && session.mode === "payment") await ledger.recordSale(purchase.id, idOf(session.payment_intent), event.livemode);
+      const pi = session.mode === "payment" ? idOf(session.payment_intent) : null;
+      // MO-11: a refund can arrive before this event, when no purchase carried
+      // the payment yet. Look again now the sale is recorded.
+      if (pi) {
+        const early = await refundedBeforeSale(pi, session, purchase, repo, ledger, event.livemode);
+        if (early) return { ...base, ...early };
+      }
+      // MO-03: a second paid purchase of a title the reader already holds is
+      // refunded in full and staff are told, like a second membership (M9).
+      if (pi && repo.markDuplicate && repo.refundDuplicate) {
+        const kept = await repo.markDuplicate(purchase.id);
+        if (kept) {
+          await repo.refundDuplicate(purchase.id, pi);
+          return {
+            ...base,
+            action: "purchase_duplicate_refunded",
+            purchaseId: purchase.id,
+            alerts: [{ kind: "webhook_failure", source: DUPLICATE_PURCHASE_ALERT_SOURCE, code: "duplicate_purchase_refunded" }],
+          };
+        }
+      }
       const outcome: WebhookOutcome = { ...base, action: already ? "already_paid" : "granted", purchaseId: purchase.id };
       // The purchase email. Asked for on a replay too: the claim keeps it to one.
       if (session.mode === "payment") {
@@ -668,6 +731,54 @@ export async function handleStripeEvent(
   }
 }
 
+/**
+ * MO-11. Refunds Stripe already holds for a payment whose sale has just been
+ * recorded. They reach the ledger now; a full refund closes access and the
+ * reader gets the refund email, not a purchase receipt. Null when nothing
+ * was refunded, so the sale goes on as normal. A partial refund keeps access;
+ * it reaches the ledger here, and its email is not sent (a known gap, listed).
+ */
+async function refundedBeforeSale(
+  pi: string,
+  session: Stripe.Checkout.Session,
+  purchase: PurchaseRef,
+  repo: PurchaseRepo,
+  ledger: LedgerRepo | undefined,
+  livemode: boolean,
+): Promise<Omit<WebhookOutcome, "eventId" | "type"> | null> {
+  if (!repo.listRefunds || typeof session.amount_total !== "number") return null;
+  const refunds = (await repo.listRefunds(pi)).filter((r) => (r.status === "succeeded" || r.status === "pending") && r.amountMinor > 0);
+  if (!refunds.length) return null;
+  if (ledger) await ledger.syncRefunds(pi, livemode);
+  const refunded = refunds.reduce((sum, r) => sum + r.amountMinor, 0);
+  const full = refunded >= session.amount_total;
+  if (!full) return null;
+  await repo.revoke(purchase.id, "charge.refunded");
+  const mail = await refundsConfirmed(pi, purchase, true, session.customer_details?.email ?? session.customer_email ?? null, repo);
+  return { action: "revoked", purchaseId: purchase.id, ...(mail.length ? { mail } : {}) };
+}
+
+/**
+ * Tenant checkout (0083, docs/TENANT_CHECKOUT.md). Fulfilment trusts no
+ * tenant: the grant reads the purchase row only. This check compares the
+ * site Akana wrote into the session metadata (sale_tenant_id) with the site
+ * on the purchase row found by the session id. Both absent: a sale on the
+ * Akana site, unchanged. Anything else that differs (one side only, or two
+ * different sites, or a repo that did not read the column) is not granted,
+ * and staff are alerted so the payment can be refunded.
+ */
+export function saleTenantMismatch(session: Pick<Stripe.Checkout.Session, "metadata">, purchase: Pick<PurchaseRef, "saleTenantId">): boolean {
+  const raw = session.metadata?.sale_tenant_id;
+  const fromSession = typeof raw === "string" && raw !== "" ? raw.toLowerCase() : null;
+  if (purchase.saleTenantId === undefined) return fromSession !== null;
+  const fromRow = purchase.saleTenantId ? purchase.saleTenantId.toLowerCase() : null;
+  return fromSession !== fromRow;
+}
+
+function saleTenantAlert(): OpsNotice {
+  return { kind: "webhook_failure", source: SALE_TENANT_ALERT_SOURCE, code: "sale_tenant_mismatch" };
+}
+
 function duplicateAlert(): OpsNotice {
   return { kind: "webhook_failure", source: DUPLICATE_ALERT_SOURCE, code: "duplicate_closed_and_refunded" };
 }
@@ -711,6 +822,8 @@ async function refundFailed(
  */
 export function cancelRequestedInCoolingOff(sub: Stripe.Subscription, event: Pick<Stripe.Event, "created">): boolean {
   if (sub.status !== "active" && sub.status !== "trialing") return false;
+  // PO-04: the deletion request set this end, not the reader. It stays undoable for 7 days.
+  if (isDeletionHold(sub)) return false;
   if (!sub.cancel_at_period_end && !sub.cancel_at) return false;
   if (typeof sub.start_date !== "number") return false;
   const requestedAt = new Date((sub.canceled_at ?? event.created) * 1000);
@@ -724,8 +837,10 @@ export function cancelRequestedInCoolingOff(sub: Stripe.Subscription, event: Pic
  * period end, or a cancel_at date. An ended subscription (a cooling-off
  * cancel or account deletion) is false.
  */
-export function cancelAtPeriodEndRequested(sub: Pick<Stripe.Subscription, "status" | "cancel_at_period_end" | "cancel_at">): boolean {
+export function cancelAtPeriodEndRequested(sub: Pick<Stripe.Subscription, "status" | "cancel_at_period_end" | "cancel_at"> & Partial<Pick<Stripe.Subscription, "metadata">>): boolean {
   if (sub.status !== "active" && sub.status !== "trialing" && sub.status !== "past_due") return false;
+  // PO-04: a deletion hold is not a cancel the reader asked for, so no "your membership will end" email.
+  if (isDeletionHold(sub)) return false;
   return Boolean(sub.cancel_at_period_end || sub.cancel_at);
 }
 

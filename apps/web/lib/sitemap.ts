@@ -38,7 +38,7 @@ export const STATIC_PUBLIC_PATHS = [
   "/how-to-write",
   "/book-clubs",
   "/newsletter",
-  "/tell-your-minister",
+  "/for-groups",
 ] as const;
 
 /** Paths crawlers are asked not to visit: signed-in, staff, API and one-time link routes. */

@@ -62,7 +62,8 @@ describe("sitemap (F-011)", () => {
     expect(withExtras).toContain("/collections/start-here");
     expect(withExtras).toContain("/book-clubs/real-book");
     expect(withExtras).not.toContain("/book-clubs/demo-book");
-    for (const p of ["/book-clubs", "/newsletter", "/tell-your-minister"]) expect(withExtras).toContain(p);
+    for (const p of ["/book-clubs", "/newsletter", "/for-groups"]) expect(withExtras).toContain(p);
+    expect(withExtras).not.toContain("/tell-your-minister");
     // Without the optional lists nothing is added and nothing breaks.
     expect(paths.some((p) => p.startsWith("/shelves/") || p.startsWith("/collections/"))).toBe(false);
   });
