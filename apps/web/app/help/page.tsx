@@ -26,6 +26,7 @@ export const metadata: Metadata = {
   title: "Help centre",
   description: `Answers about your ${brand.name} account, membership, cancelling, refunds, privacy, Help now and check-in partners.`,
   alternates: { canonical: "/help" },
+  openGraph: { title: "Help centre", description: `Answers about your ${brand.name} account, membership, cancelling, refunds, privacy, Help now and check-in partners.`, url: "/help", type: "website" },
   robots: publicRobots(),
 };
 
