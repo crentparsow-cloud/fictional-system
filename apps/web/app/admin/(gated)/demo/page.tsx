@@ -8,6 +8,7 @@ import { getStaffSession } from "@/lib/staff";
 import { createUserClient } from "@/lib/supabase/server";
 import { DEMO_TENANT_ID, demoTenantHosts } from "@/lib/tenant";
 import { DEMO_LOOKS } from "@/lib/tenant-brand";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Demo", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ export default async function DemoAdminPage({ searchParams }: { searchParams: Pr
     can.resetDemo ? supabase.rpc("demo_account_list") : Promise.resolve({ data: [] as unknown[], error: null }),
   ]);
   const workbooks = (wbs ?? []) as { code: string; title: string; status: string }[];
-  const accounts = ((logins.data ?? []) as { user_id: string; email: string; kind: string; created_at: string }[]) ?? [];
+  const accounts = (rowsOf(logins, "admin_gated_demo_logins") as { user_id: string; email: string; kind: string; created_at: string }[]) ?? [];
   const apex = process.env.TENANT_APEX ? `demo.${process.env.TENANT_APEX}` : null;
   const hosts = [...demoTenantHosts(), ...(apex ? [apex] : [])];
 
