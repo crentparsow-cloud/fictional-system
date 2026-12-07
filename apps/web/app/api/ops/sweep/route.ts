@@ -8,7 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  *
  *   GET or POST /api/ops/sweep
  *   Authorization: Bearer <CRON_SECRET>   (Vercel Cron sends this itself)
- *   -> { funnel_pruned, visitors_pruned, ops_pruned, rate_pruned, orgs_offboarded, retention }
+ *   -> { funnel_pruned, visitors_pruned, ops_pruned, rate_pruned, orgs_offboarded, retention, rollup_rows }
  *
  * Deletes funnel counts older than 13 months (public.prune_funnel_counts),
  * daily visitor hashes older than yesterday (public.prune_funnel_visitors, 0036),
@@ -25,6 +25,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * staff-privilege entries are never pruned. While a legal hold is in place
  * (public.legal_hold_set, platform owner only) the retention prune removes
  * nothing and every count is nought.
+ * Last, it rebuilds the publisher roll-up's closed months
+ * (public.refresh_publisher_rollup, 0081, ST-08), so the console reads them
+ * from a small table instead of every progress event.
  * It never touches answers, purchases or any ledger. "retention" in the
  * answer holds counts only. A failure is
  * itself reported as a cron failure, which opens an alert and sends one
@@ -55,13 +58,15 @@ async function run(request: NextRequest) {
   const offboard = await admin.rpc("org_offboard_sweep");
   // M21 (0076): the periods are rows in public.retention_periods.
   const retention = await admin.rpc("prune_retention");
-  const failed = funnel.error ?? visitors.error ?? ops.error ?? rate.error ?? offboard.error ?? retention.error;
+  // ST-08 (0081): closed months of the publisher roll-up.
+  const rollup = await admin.rpc("refresh_publisher_rollup");
+  const failed = funnel.error ?? visitors.error ?? ops.error ?? rate.error ?? offboard.error ?? retention.error ?? rollup.error;
   if (failed) {
     console.error("ops_sweep_failed", failed.code ?? "unknown");
     await reportOps(admin, "cron_failure", "api/ops/sweep", failed.code ?? "unknown");
     return NextResponse.json({ error: "sql_failed" }, { status: 500, headers: NO_STORE });
   }
-  return NextResponse.json({ funnel_pruned: Number(funnel.data ?? 0), visitors_pruned: Number(visitors.data ?? 0), ops_pruned: Number(ops.data ?? 0), rate_pruned: Number(rate.data ?? 0), orgs_offboarded: Number(offboard.data ?? 0), retention: retentionCounts(retention.data) }, { headers: NO_STORE });
+  return NextResponse.json({ funnel_pruned: Number(funnel.data ?? 0), visitors_pruned: Number(visitors.data ?? 0), ops_pruned: Number(ops.data ?? 0), rate_pruned: Number(rate.data ?? 0), orgs_offboarded: Number(offboard.data ?? 0), retention: retentionCounts(retention.data), rollup_rows: Number(rollup.data ?? 0) }, { headers: NO_STORE });
 }
 
 /** Counts only: anything that is not a whole number is dropped. */
