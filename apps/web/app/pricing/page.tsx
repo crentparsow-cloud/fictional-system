@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
+import { publicMeta } from "@/lib/seo";
 import Link from "next/link";
 import { brand } from "@/lib/brand";
 import { TrustStrip } from "@/components/TrustStrip";
+import { PricingJoin } from "@/components/pricing/PricingJoin";
 import { membershipPlansOpen } from "@/lib/membership";
 import { ENQUIRY_HREF, type PricePointRowLike } from "@/lib/plans";
-import { FAQ, WHICH_TO_PICK, planCards } from "@/lib/pricing-page";
+import { FAQ, PLAN_ANCHORS, WHICH_TO_PICK, planCards } from "@/lib/pricing-page";
 import { sharedPlanOpen, sharedYearlyPlanOpen } from "@/lib/shared-membership";
 import { loadTrialConfig } from "@/lib/membership-trial-server";
 import { siteProof } from "@/lib/social-proof-server";
 import { studentEnabled } from "@/lib/student";
 import { MARKETPLACE_TENANT_ID } from "@/lib/tenant";
 import { createUserClient } from "@/lib/supabase/server";
+import { PageViewCount } from "@/components/PageViewCount";
 
 /**
  * Pricing (F-009). Readers see the membership price from public.price_points
@@ -21,11 +24,11 @@ import { createUserClient } from "@/lib/supabase/server";
  */
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMeta({
   title: "Pricing",
   description: `How ${brand.name} membership and workbooks are priced, and how publishers and organisations work with us.`,
-  alternates: { canonical: "/pricing" },
-};
+  path: "/pricing",
+});
 
 async function membershipRows(): Promise<PricePointRowLike[]> {
   try {
@@ -50,6 +53,7 @@ export default async function PricingPage() {
   const anyMembership = cards.some((c) => c.id !== "workbook");
   return (
     <main className="b-pricing">
+      <PageViewCount page="pricing" />
       <header className="b-band-hero">
         <div className="wrap b-centre">
           <h1>Pick what suits you. Week 1 is free.</h1>
@@ -65,7 +69,7 @@ export default async function PricingPage() {
           </h2>
           <div className="b-plans">
             {cards.map((c) => (
-              <div className={`b-plan${c.badge ? " b-plan-hi" : ""}`} key={c.id} id={c.id === "two" ? "two-people" : undefined}>
+              <div className={`b-plan${c.badge ? " b-plan-hi" : ""}`} key={c.id} id={PLAN_ANCHORS[c.id]}>
                 {c.badge ? <p className="b-plan-badge">{c.badge}</p> : null}
                 <h3>{c.heading}</h3>
                 <p className="b-plan-price">
@@ -78,11 +82,15 @@ export default async function PricingPage() {
                     <li key={t}>{t}</li>
                   ))}
                 </ul>
-                {c.href || c.checkout ? (
-                  <Link className={c.badge ? "btn b-plan-btn" : "btn secondary b-plan-btn"} href={c.href ?? "/explore"}>
-                    {c.id === "workbook" ? "Look at the library" : "Start from the library"}
+                {c.checkout && c.joinLabel ? (
+                  <PricingJoin plan={c.checkout} label={c.joinLabel} anchor={PLAN_ANCHORS[c.id]} />
+                ) : c.href ? (
+                  <Link className="btn secondary b-plan-btn" href={c.href}>
+                    Look at the library
                   </Link>
-                ) : null}
+                ) : (
+                  <p className="b-small">Not open to join yet.</p>
+                )}
               </div>
             ))}
             {!anyMembership ? (
