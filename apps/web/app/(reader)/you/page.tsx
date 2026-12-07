@@ -350,7 +350,7 @@ export default async function YouPage({ searchParams }: Props) {
 
       <section className="you-section" id="your-data" aria-labelledby="you-data">
         <h2 id="you-data">Your data</h2>
-        <p className="note">Your answers are encrypted when stored. Only Akana&apos;s secure server can unlock them, and only to show them to you.</p>
+        <p className="note">Your answers are encrypted when stored. Only Akana&apos;s secure server can open them, and only to show them to you.</p>
         <ul className="you-links">
           <li>
             <Link href="/legal/privacy">Privacy notice</Link>
