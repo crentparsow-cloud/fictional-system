@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { readBoundedText, SMALL_BODY_MAX_BYTES } from "@/lib/request-body";
 import { isOneClickUnsubscribeRequest } from "@akana/emails";
 import { isNewsletterToken } from "@/lib/newsletter";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -19,7 +20,9 @@ const NO_STORE = { "Cache-Control": "no-store" } as const;
 
 export async function POST(request: NextRequest) {
   const token = request.nextUrl.searchParams.get("t");
-  const body = await request.text().catch(() => "");
+  // Review AS-01: read with a hard cap. Anything larger is treated as no body.
+  const read = await readBoundedText(request, SMALL_BODY_MAX_BYTES);
+  const body = read.ok ? read.value : "";
   if (!isOneClickUnsubscribeRequest(request.method, body) || !isNewsletterToken(token)) {
     return NextResponse.json({ error: "bad_request" }, { status: 400, headers: NO_STORE });
   }
