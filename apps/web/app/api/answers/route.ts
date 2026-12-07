@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { getReaderSession } from "@/lib/auth";
 import { FIELD_PATTERN } from "@/lib/answer-fields";
 import { MAX_ANSWER_BYTES, seal, unseal } from "@/lib/answers";
 import { answerWriteDecision, faithAnswerWriteDecision } from "@/lib/consent";
@@ -8,6 +9,7 @@ import { NO_STORE, requireOwnedEnrolment } from "@/lib/enrolment";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { countFunnelEvent } from "@/lib/funnel";
 import { tenantAnswerFacts } from "@/lib/tenant-reader";
+import { isBoundedJson, readBoundedJson } from "@/lib/request-body";
 
 /**
  * Reader answers, sealed (F-134).
@@ -36,13 +38,24 @@ import { tenantAnswerFacts } from "@/lib/tenant-reader";
  * cannot read profiles, workbooks or deletion requests, so the facts the
  * decisions need come from lib/tenant-reader.ts instead; if they cannot be
  * read the write is refused. Nothing is counted for the funnel there.
+ *
+ * Review AS-01: a PUT is checked for a session before its body is read, the
+ * body is read with a hard cap (the answer limit plus room for the envelope),
+ * and the value is checked without recursion (lib/request-body.ts). Too big
+ * is a 413, malformed is a 400, and neither can throw.
  */
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const jsonValue: z.ZodType<unknown> = z.lazy(() =>
-  z.union([z.string(), z.number().finite(), z.boolean(), z.null(), z.array(jsonValue), z.record(z.string(), jsonValue)]),
-);
+/** The body: the answer value at most MAX_ANSWER_BYTES, plus the enrolment id, field path and unit. */
+const BODY_MAX_BYTES = MAX_ANSWER_BYTES + 1024;
+/**
+ * The deepest answer shape is a decision matrix (an object of arrays of
+ * arrays, depth 3) and the largest a full table (20 rows of 6 cells, about
+ * 150 values). These bounds leave room above both and stop a hostile value early.
+ */
+const VALUE_BOUNDS = { maxDepth: 8, maxNodes: 4096 } as const;
+const jsonValue = z.custom<unknown>((v) => isBoundedJson(v, VALUE_BOUNDS));
 
 const PutBody = z
   .object({
@@ -77,13 +90,14 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    return NextResponse.json({ error: "invalid_json" }, { status: 400, headers: NO_STORE });
+  // AS-01: who is asking comes first. Nothing is read from a signed-out caller.
+  const session = await getReaderSession();
+  if (!session) return NextResponse.json({ error: "sign_in_required" }, { status: 401, headers: NO_STORE });
+  const body = await readBoundedJson(request, BODY_MAX_BYTES);
+  if (!body.ok) {
+    return NextResponse.json(body.error === "too_large" ? { error: "too_large", max_bytes: MAX_ANSWER_BYTES } : { error: body.error }, { status: body.status, headers: NO_STORE });
   }
-  const parsed = PutBody.safeParse(raw);
+  const parsed = PutBody.safeParse(body.value);
   if (!parsed.success) return NextResponse.json({ error: "invalid_body" }, { status: 400, headers: NO_STORE });
   const { enrolment: enrolmentId, field, value, unit } = parsed.data;
 
@@ -91,7 +105,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: "too_large", max_bytes: MAX_ANSWER_BYTES }, { status: 413, headers: NO_STORE });
   }
 
-  const check = await requireOwnedEnrolment(enrolmentId);
+  const check = await requireOwnedEnrolment(enrolmentId, session);
   if (!check.ok) return check.response;
   const { enrolment, tenantId } = check;
 
