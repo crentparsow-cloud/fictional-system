@@ -8,6 +8,7 @@ import { getStaffSession } from "@/lib/staff";
 import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack } from "../_components/Bits";
 import { createCustomerOrganisation } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Customers", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -43,7 +44,7 @@ export default async function AdminBusinessPage({ searchParams }: { searchParams
     .order("created_at", { ascending: false })
     .limit(500);
   if (error) console.error("admin_customers_read_failed", error.code ?? "");
-  const rows = (data ?? []) as Row[];
+  const rows = rowsOf({ data, error }, "admin_gated_business") as Row[];
 
   return (
     <div className="admin-page">
@@ -106,7 +107,7 @@ export default async function AdminBusinessPage({ searchParams }: { searchParams
                 </option>
               ))}
             </select>
-            <p className="muted small">No church offer goes out until faith titles exist. A church can be set up for general titles only.</p>
+            <p className="muted small">Church plans are withdrawn from sale. A church can be set up as an organisation on the ordinary plans, for general titles only.</p>
             <label htmlFor="c-display">Display name</label>
             <input id="c-display" name="display_name" maxLength={200} required />
             <label htmlFor="c-legal">Legal name</label>
