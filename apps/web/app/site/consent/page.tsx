@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { HealthConsentText, healthConsentCheckboxLabel } from "@/components/consent/HealthConsentText";
 import { TenantShell } from "@/components/tenant/TenantShell";
 import { safeNextPath } from "@/lib/auth";
 import { brand } from "@/lib/brand";
@@ -10,9 +11,10 @@ import { giveTenantHealthConsent } from "./action";
 
 /**
  * Health data consent on a tenant site (F-026, F-133). Shown before a
- * reader's first wellbeing workbook. The words are the Akana site's, from
- * the privacy notice, with one change: consent is withdrawn on the Akana
- * site, because a tenant site has no You page. One checkbox, not pre-ticked.
+ * reader's first wellbeing workbook. The consent words are the Akana site's,
+ * from one shared component (PR-05, lib/consent-text.ts), so the version
+ * recorded means the same text on both. "You" links to the Akana site,
+ * because a tenant site has no You page. One checkbox, not pre-ticked.
  * Help now is in the header. The workbook's topic is not named.
  */
 export const dynamic = "force-dynamic";
@@ -50,32 +52,21 @@ export default async function TenantConsentPage({ searchParams }: { searchParams
         <div className="card consent-card">
           {!gates ? (
             <>
-              <h1>Something went wrong</h1>
+              <h1>We&apos;re sorry. That did not work just now.</h1>
               <p>We could not check your account just now. Please try again in a few minutes.</p>
             </>
           ) : (
             <>
               <h1>Before you begin</h1>
-              <p>
-                Some workbooks are about wellbeing. What you write in them may reveal information about your mental or physical health. The law treats that as special
-                category data, so we ask for your explicit consent before we store it.
+              <p className="muted">
+                Your account on {site.name} is an {brand.name} account, and {brand.name} stores what you write.
               </p>
-              <p>
-                Your account is an {brand.name} account and {brand.name} stores what you write. Your answers are encrypted when stored. Only {brand.name}&apos;s secure
-                server can unlock them, and only to show them to you.
-              </p>
-              <p>
-                No author, publisher or member of {brand.name} staff can read what you write. Nor can {site.name}.
-              </p>
-              <p>
-                You can withdraw your consent at any time on the <a href={`${siteOrigin()}/you`}>{brand.name} site</a>, under You. If you do, you can no longer add to
-                wellbeing workbooks, and you can choose to delete what you have written.
-              </p>
+              <HealthConsentText youHref={`${siteOrigin()}/you`} />
               <form action={giveTenantHealthConsent}>
                 <input type="hidden" name="next" value={next} />
                 <div className="check">
                   <input id="consent" name="consent" type="checkbox" value="yes" aria-describedby={error ? "consent-error" : undefined} />
-                  <label htmlFor="consent">Yes, store what I write in wellbeing workbooks.</label>
+                  <label htmlFor="consent">{healthConsentCheckboxLabel()}</label>
                 </div>
                 {error ? (
                   <p id="consent-error" className="form-error" role="alert">
