@@ -53,7 +53,7 @@ Work from the top. Stop when the harm is contained.
 **If the site must be taken offline.** There is no maintenance switch in the code. The options that exist are:
 
 1. Vercel. Roll back to a known good deployment (`docs/ROLLBACK.md`). To take the site down entirely, pause the project or remove the production domain in the Vercel dashboard: TO CONFIRM the exact control on the current plan, and try it once on a preview.
-2. Features. Cohort flags such as `web_push` and `programme_friends` can be switched off by a platform owner at `/admin/flags`, and each change is written to the audit log (migration 0064). The `live_payments` flag cannot be moved from that page. To stop payments, the routes to check are that flag in the database and the Stripe keys in Vercel: TO CONFIRM the quickest safe way and write it here.
+2. Features. Cohort flags such as `web_push` and `programme_friends` can be switched off by a platform owner at `/admin/flags`, and each change is written to the audit log (migration 0064). There is no payments flag: the old `live_payments` row was never read by any code and migration 0082 removed it. To stop payments, the switch is the Stripe keys and price ids in Vercel: TO CONFIRM the quickest safe way and write it here.
 3. Scheduled jobs. Blank `CRON_SECRET` in Vercel and redeploy. Every cron route then answers 503 and does nothing (`.env.example`).
 4. Email. Set `EMAIL_MODE` to anything other than `live`, or remove `RESEND_API_KEY`, and redeploy. Mail then goes only to the test recipient or nowhere.
 5. Database. Restricting or pausing the Supabase project stops everything, including sign-in: TO CONFIRM how on the current plan. Use only if the database itself is being read by an attacker.
