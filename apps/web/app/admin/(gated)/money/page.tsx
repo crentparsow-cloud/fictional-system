@@ -12,6 +12,7 @@ import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack } from "../_components/Bits";
 import { closeDueMonths, resolveReconciliationItem, saveRoyaltyConfig } from "./actions";
 import { ModeBanner, MoneyNav, MoneyNotice } from "./MoneyBits";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Money", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -93,9 +94,9 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
   for (const [tag, r] of [["balances", balancesRes], ["runs", runsRes], ["items", itemsRes]] as const) {
     if (r.error) console.error(`money_${tag}_read_failed`, r.error.code ?? "");
   }
-  const balances = (balancesRes.data ?? []) as BalanceRow[];
-  const runs = (runsRes.data ?? []) as RunRow[];
-  const items = (itemsRes.data ?? []) as ItemRow[];
+  const balances = rowsOf(balancesRes, "admin_gated_money_balancesRes") as BalanceRow[];
+  const runs = rowsOf(runsRes, "admin_gated_money_runsRes") as RunRow[];
+  const items = rowsOf(itemsRes, "admin_gated_money_itemsRes") as ItemRow[];
 
   const orgIds = [...new Set(balances.map((b) => b.org_id))];
   const names = new Map<string, string>();
