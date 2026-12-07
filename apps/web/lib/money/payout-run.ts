@@ -8,8 +8,13 @@
  *    minimum, first-payout hold, placeholder rates in live mode) and writes
  *    a pending or awaiting_approval payout row.
  * 2. Every pending payout gets one Stripe transfer to the organisation's
- *    Connect account. The idempotency key is the payout id, so a retry after
- *    a crash never pays twice.
+ *    Connect account. Before creating one, the run asks Stripe for a
+ *    transfer already made for this payout (its transfer_group, or the
+ *    akana_payout metadata) and records that one instead (MO-04). Stripe
+ *    may forget an idempotency key after 24 hours, and the next run is a
+ *    week later, so the key alone does not stop a second transfer. The key
+ *    is still sent, for two runs racing within the day. When Stripe cannot
+ *    be asked, the payout stays pending and nothing is sent.
  * 3. complete_payout marks it paid and posts the payout ledger line;
  *    fail_payout records a refusal with Stripe's code.
  */
@@ -31,7 +36,16 @@ export interface PayoutStore {
   finish(runId: string, outcome: Record<string, number>): Promise<void>;
 }
 
+/** A transfer as the run reads it back from Stripe. */
+export interface ExistingTransfer {
+  id: string;
+  transfer_group?: string | null;
+  metadata?: Record<string, string> | null;
+}
+
 export interface TransferApi {
+  /** Transfers already made in a transfer group (Stripe transfers.list). */
+  list(params: { transfer_group: string; limit: number }): PromiseLike<{ data: ExistingTransfer[] }>;
   create(
     params: { amount: number; currency: string; destination: string; transfer_group: string; description: string; metadata: Record<string, string> },
     options: { idempotencyKey: string },
@@ -63,31 +77,45 @@ export async function executePayouts(store: PayoutStore, transfers: TransferApi,
       outcome.failed++;
       continue;
     }
-    let transferId: string;
+    const group = `payout_${p.id}`;
+    // MO-04: a transfer already made for this payout (the record failed last
+    // time) is recorded, not made again.
+    let earlier: ExistingTransfer | undefined;
     try {
-      const t = await transfers.create(
-        {
-          amount: p.amount_minor,
-          currency: p.currency.toLowerCase(),
-          destination: p.stripe_destination,
-          transfer_group: `payout_${p.id}`,
-          description: "Akana royalties",
-          metadata: { akana_payout: p.id, akana_org: p.org_id },
-        },
-        { idempotencyKey: `akana-payout-${p.id}` },
-      );
-      transferId = t.id;
-    } catch (err) {
-      await store.fail(p.id, stripeErrorCode(err));
-      outcome.failed++;
+      const found = await transfers.list({ transfer_group: group, limit: 10 });
+      earlier = found.data.find((t) => t.transfer_group === group || t.metadata?.akana_payout === p.id);
+    } catch {
+      // Stripe cannot say whether this payout was paid: leave it pending for the next run.
+      outcome.errors++;
       continue;
+    }
+    let transferId = earlier?.id ?? null;
+    if (!transferId) {
+      try {
+        const t = await transfers.create(
+          {
+            amount: p.amount_minor,
+            currency: p.currency.toLowerCase(),
+            destination: p.stripe_destination,
+            transfer_group: group,
+            description: "Akana royalties",
+            metadata: { akana_payout: p.id, akana_org: p.org_id },
+          },
+          { idempotencyKey: `akana-payout-${p.id}` },
+        );
+        transferId = t.id;
+      } catch (err) {
+        await store.fail(p.id, stripeErrorCode(err));
+        outcome.failed++;
+        continue;
+      }
     }
     try {
       await store.complete(p.id, transferId);
       outcome.paid++;
     } catch {
       // The transfer exists; the payout stays pending and the next run
-      // retries with the same idempotency key, which returns this transfer.
+      // finds this transfer by its group and records it.
       outcome.errors++;
     }
   }
