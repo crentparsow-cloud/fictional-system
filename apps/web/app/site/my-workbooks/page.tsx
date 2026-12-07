@@ -5,6 +5,7 @@ import { TenantShell } from "@/components/tenant/TenantShell";
 import { tenantReaderPage } from "@/lib/tenant-page";
 import { getTenantReader, loadTenantGates, nextTenantGate, tenantGateHref } from "@/lib/tenant-reader";
 import { listTenantCatalogue, type TenantCard } from "@/lib/tenant-site";
+import { rowsOf } from "@/lib/query";
 
 /**
  * The reader's workbooks on this tenant site, and only this one (F-133).
@@ -41,7 +42,7 @@ export default async function TenantMyWorkbooksPage() {
     ]);
     if (error) throw new Error(error.code ?? "enrolments");
     const byId = new Map(cards.map((c) => [c.workbookId, c]));
-    mine = ((data ?? []) as { workbook_id: string; status: string }[]).flatMap((e) => {
+    mine = (rowsOf({ data, error }, "site_my_workbooks") as { workbook_id: string; status: string }[]).flatMap((e) => {
       const card = byId.get(e.workbook_id);
       return card ? [{ card, finished: e.status === "finished" }] : [];
     });
