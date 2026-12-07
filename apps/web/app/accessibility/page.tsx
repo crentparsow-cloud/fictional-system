@@ -17,6 +17,7 @@ export const metadata: Metadata = {
   title: "Accessibility statement",
   description: `What ${brand.name} has tested against ${A.standard}, what falls short, and how to tell us about a problem.`,
   alternates: { canonical: "/accessibility" },
+  openGraph: { title: "Accessibility statement", description: `What ${brand.name} has tested against ${A.standard}, what falls short, and how to tell us about a problem.`, url: "/accessibility", type: "website" },
 };
 
 function Items({ items }: { items: readonly { title: string; body: string }[] }) {
