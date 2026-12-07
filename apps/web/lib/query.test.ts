@@ -22,10 +22,21 @@ describe("failed queries are errors, not empty states (PR-07)", () => {
     expect(s).not.toMatch(/\(report\.data \?\? \[\]\)/);
   });
 
-  it("each data section has a loading state and an error state inside its shell", () => {
+  it("each data section has an error state inside its shell", () => {
     for (const d of ["app/(reader)", "app/studio", "app/org", "app/admin/(gated)", "app/console", "app/payouts", "app/explore", "app/library", "app/site"]) {
-      expect(existsSync(join(web, d, "loading.tsx")), `${d}/loading.tsx`).toBe(true);
       expect(read(`${d}/error.tsx`), `${d}/error.tsx`).toContain("<SectionError");
+    }
+  });
+
+  // A loading.tsx wraps the page in a Suspense boundary, so a redirect() thrown by the
+  // page is streamed as a soft redirect with status 200 instead of a 307. Sections whose
+  // pages redirect (sign-in, consent, tenant gates, old addresses) therefore have none.
+  it("sections whose pages redirect have no loading state", () => {
+    for (const d of ["app/(reader)", "app/studio", "app/org", "app/payouts", "app/library", "app/site"]) {
+      expect(existsSync(join(web, d, "loading.tsx")), `${d}/loading.tsx`).toBe(false);
+    }
+    for (const d of ["app/admin/(gated)", "app/console", "app/explore"]) {
+      expect(existsSync(join(web, d, "loading.tsx")), `${d}/loading.tsx`).toBe(true);
     }
   });
 
