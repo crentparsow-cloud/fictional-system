@@ -7,6 +7,7 @@ import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack, labelFor } from "../_components/Bits";
 import { Notice } from "../_components/Notice";
 import { createOrganisation } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Organisations", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -44,7 +45,7 @@ export default async function AdminOrganisationsPage({ searchParams }: { searchP
     .order("created_at", { ascending: false })
     .limit(LIMIT);
   if (error) console.error("admin_orgs_read_failed", error.code ?? "");
-  const orgs = (data ?? []) as OrgRow[];
+  const orgs = rowsOf({ data, error }, "admin_gated_organisations") as OrgRow[];
 
   const formOpen = can.createOrganisations && ORGANISATION_INSERT_ALLOWED;
 
