@@ -13,6 +13,7 @@ import { tenantReaderPage } from "@/lib/tenant-page";
 import { getTenantReader, loadTenantGates, nextTenantGate, tenantGateHref } from "@/lib/tenant-reader";
 import { tenantListing, type TenantSite } from "@/lib/tenant-site";
 import { tenantPriceLine } from "@/lib/tenant-standards";
+import { paidSectionsFor, tenantCheckoutOpen, tenantReaderHoldings } from "@/lib/tenant-checkout-server";
 import { titleCopyFor } from "@/lib/title-copy";
 import { TenantReadClient } from "./TenantReadClient";
 
@@ -36,8 +37,16 @@ import { TenantReadClient } from "./TenantReadClient";
  *
  * Gates, in order: sign-in; 18 or over and the reader terms (/welcome);
  * health data consent for a wellbeing workbook (/consent, F-026). A workbook
- * that needs faith consent (F-150) cannot be read here yet. Nothing is sold
- * on a tenant site, so a locked part says so and offers no checkout.
+ * that needs faith consent (F-150) cannot be read here yet.
+ *
+ * Checkout (fix plan 2, 0083). Where it is off for the tenant, a locked part
+ * says it is not on sale here, as before. Where it is on, a locked part
+ * offers Buy and Join, and a title the reader's Akana account holds (bought
+ * here, on the Akana site or on another site, or opened by a membership)
+ * opens in full: the database says what the reader holds
+ * (tenant_checkout_reader_state) and the paid sections are read with the
+ * service role for that reader and version only. The tenant session itself
+ * still opens the free part alone.
  */
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Workbook", robots: { index: false, follow: false } };
@@ -98,7 +107,7 @@ export default async function TenantReadPage({ params }: { params: Promise<Param
   const gates = await loadTenantGates(reader.supabase);
   if (!gates) {
     return (
-      <Notice site={site} title="Something went wrong">
+      <Notice site={site} title="We're sorry. This could not be loaded just now.">
         <p>We could not check your account just now. Please try again in a few minutes.</p>
       </Notice>
     );
@@ -157,7 +166,11 @@ export default async function TenantReadPage({ params }: { params: Promise<Param
 
   // Sections for the pinned version, as the database opens them to this reader on this tenant.
   const { data: sectionRows } = await supabase.from("workbook_sections").select("kind, unit_number, body, free").eq("version_id", enrolment.version_id);
-  const rebuilt = rebuildWorkbook((sectionRows ?? []) as SectionRow[]);
+  // With checkout on, a title the account holds opens in full here too.
+  const onSale = await tenantCheckoutOpen(reader.tenantId);
+  const held = onSale ? await tenantReaderHoldings(reader.userId, reader.tenantId, card.workbookId) : null;
+  const fullRows = held?.opens ? await paidSectionsFor(enrolment.version_id) : null;
+  const rebuilt = rebuildWorkbook((fullRows ?? sectionRows ?? []) as SectionRow[]);
   if (!rebuilt) notFound();
 
   // Progress events for this enrolment: ids and timestamps only (F-020).
@@ -174,7 +187,15 @@ export default async function TenantReadPage({ params }: { params: Promise<Param
         workbook={withTitleCopy(rebuilt.workbook, titleCopyFor(card.code))}
         enrolmentId={enrolment.id}
         lockedUnits={rebuilt.lockedUnits}
-        lockedLine={`This part is not open on this site. ${tenantPriceLine(card)}`}
+        lockedLine={onSale && !card.isDemo && card.pricePointId ? `This part is in the full workbook. ${tenantPriceLine(card, { onSale: true })}` : `This part is not open on this site. ${tenantPriceLine(card)}`}
+        lockedActions={
+          onSale && !card.isDemo && card.pricePointId
+            ? [
+                { href: `/buy/${card.slug}`, label: "Buy this workbook" },
+                { href: `/join?w=${card.slug}`, label: `Join the ${brand.name} membership` },
+              ]
+            : undefined
+        }
         events={events}
         readOnly={gates.readOnly}
       />

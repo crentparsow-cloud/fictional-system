@@ -13,8 +13,10 @@ interface Props {
   workbook: WorkbookV3;
   enrolmentId: string;
   lockedUnits: number[];
-  /** What a locked part says: nothing is sold on a tenant site yet. */
+  /** What a locked part says. */
   lockedLine: string;
+  /** Buy and Join, where checkout is on for this site (fix plan 2, 0083). Paths on this host. */
+  lockedActions?: { href: string; label: string }[];
   /** Stored progress events for this enrolment, ids and timestamps only. */
   events: ProgressEvent[];
   /** An account deletion is pending: the work opens, nothing can be added (F-025). */
@@ -33,7 +35,7 @@ interface Props {
  * ref. Nothing here counts a streak. The higher-tier note is shown on each
  * visit and acknowledged for that visit.
  */
-export function TenantReadClient({ workbook, enrolmentId, lockedUnits, lockedLine, events, readOnly }: Props) {
+export function TenantReadClient({ workbook, enrolmentId, lockedUnits, lockedLine, lockedActions, events, readOnly }: Props) {
   const [store, setStore] = useState<SupabaseAnswerStore | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -130,6 +132,16 @@ export function TenantReadClient({ workbook, enrolmentId, lockedUnits, lockedLin
         lockedNotice={
           <div className="card" role="note">
             <p>{lockedLine}</p>
+            {lockedActions?.length ? (
+              <p className="wb-actions">
+                {lockedActions.map((a, i) => (
+                  // Plain links: the checkout pages are never prefetched.
+                  <a key={a.href} className={i === 0 ? "btn" : "btn secondary"} href={a.href}>
+                    {a.label}
+                  </a>
+                ))}
+              </p>
+            ) : null}
           </div>
         }
         onViewChange={onViewChange}
