@@ -13,8 +13,8 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 /**
  * The author onboarding pack (build list 14.30): help by task, the monthly
  * live Q&A and up to five short videos. The dates and the videos come from
- * configuration (lib/studio-onboarding.ts). While they are blank the Q&A block
- * says dates will be announced and the video slots do not show at all. Videos
+ * configuration (lib/studio-onboarding.ts). While they are blank neither the
+ * Q&A block nor the video slots show at all. Videos
  * are links that open on their own host. Nothing is embedded.
  */
 export default async function StartHerePage({ searchParams }: { searchParams: Search }) {
@@ -46,32 +46,33 @@ export default async function StartHerePage({ searchParams }: { searchParams: Se
         </p>
       </section>
 
-      <section className="card" aria-labelledby="qa-h">
-        <h2 id="qa-h">Monthly live Q&amp;A</h2>
-        {cfg.qaDates.length ? (
-          <>
-            <p>Bring your questions. Anyone in an author or publisher team can join.</p>
-            <ul className="studio-plain">
-              {cfg.qaDates.map((d) => (
-                <li key={d.iso}>
-                  <time dateTime={d.iso}>{d.label}</time>
-                </li>
-              ))}
-            </ul>
-            {cfg.qaUrl ? (
-              <p>
-                <a className="btn" href={cfg.qaUrl} target="_blank" rel="noopener noreferrer">
-                  Join the Q&amp;A (opens in a new tab)
-                </a>
-              </p>
-            ) : (
-              <p className="muted small">The joining link will be sent to your team before each session.</p>
-            )}
-          </>
-        ) : (
-          <p className="muted">Dates will be announced here. We run one each month.</p>
-        )}
-      </section>
+      {/* Hidden until dates are configured: no blank block (fix plan 2). */}
+      {cfg.qaDates.length ? (
+        <section className="card" aria-labelledby="qa-h">
+          <h2 id="qa-h">Monthly live Q&amp;A</h2>
+          {cfg.qaDates.length ? (
+            <>
+              <p>Bring your questions. Anyone in an author or publisher team can join.</p>
+              <ul className="studio-plain">
+                {cfg.qaDates.map((d) => (
+                  <li key={d.iso}>
+                    <time dateTime={d.iso}>{d.label}</time>
+                  </li>
+                ))}
+              </ul>
+              {cfg.qaUrl ? (
+                <p>
+                  <a className="btn" href={cfg.qaUrl} target="_blank" rel="noopener noreferrer">
+                    Join the Q&amp;A (opens in a new tab)
+                  </a>
+                </p>
+              ) : (
+                <p className="muted small">The joining link will be sent to your team before each session.</p>
+              )}
+            </>
+          ) : null}
+        </section>
+      ) : null}
 
       {cfg.videos.length ? (
         <section aria-labelledby="videos-h">
