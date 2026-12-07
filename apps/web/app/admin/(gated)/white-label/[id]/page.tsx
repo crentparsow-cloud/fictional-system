@@ -6,6 +6,7 @@ import { Notice } from "../../_components/Notice";
 import { addTenantListing, saveTenantBrand, saveTenantListing } from "../actions";
 import { DomainsSection } from "./DomainsSection";
 import { SignInSection } from "./SignInSection";
+import { OffboardingSection } from "./OffboardingSection";
 import { checkedColours, linksToText, LISTING_PRICE_OPTIONS, whiteLabelAbilities } from "@/lib/admin/white-label";
 import { getStaffSession } from "@/lib/staff";
 import { createUserClient } from "@/lib/supabase/server";
@@ -239,6 +240,9 @@ export default async function TenantAdminPage({
       {tenant.is_demo ? null : <DomainsSection tenantId={tenant.id} disabled={disabled} />}
 
       <SignInSection tenantId={tenant.id} canEdit={staff.roles.includes("owner")} />
+      {tenant.kind === "white_label" ? (
+        <OffboardingSection tenantId={tenant.id} slug={tenant.slug} status={tenant.status} canEdit={staff.roles.includes("owner")} />
+      ) : null}
 
       <p>
         <Link href="/admin/demo">Demo publisher and logins</Link>
