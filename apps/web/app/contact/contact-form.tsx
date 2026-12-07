@@ -30,7 +30,14 @@ export function ContactForm() {
     return (
       <div className="card contact-done" role="status">
         <h2>Thank you. Your message is with us.</h2>
-        <p>We reply by email, usually within [support response time].</p>
+        {state.dataProtection ? (
+          <p>
+            Your reference is <strong>{state.dataProtection.reference}</strong>. We will reply by {state.dataProtection.respondBy}, one month from today. We have also
+            emailed you this reference.
+          </p>
+        ) : (
+          <p>We reply by email, usually within [support response time].</p>
+        )}
         {state.worried ? (
           <p>
             <strong>If someone is in danger now, call 999 in the UK, or your local emergency number.</strong> We are not a crisis service and cannot check on

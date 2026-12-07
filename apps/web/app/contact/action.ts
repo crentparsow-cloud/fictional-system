@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { clientIp, leadSalt, processSupport, supportLimiter, type SupportState } from "@/lib/support";
 import { getReaderSession } from "@/lib/auth";
 import { submitSupportAsServer } from "@/lib/public-forms";
+import { acknowledgeDataProtectionServer } from "@/lib/data-protection-ack-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -24,6 +25,7 @@ export async function sendSupportMessage(prev: SupportState, fd: FormData): Prom
     ip: clientIp(h),
     salt,
     limiter: supportLimiter,
+    acknowledge: acknowledgeDataProtectionServer,
     submit: async (args) => {
       const session = await getReaderSession();
       return submitSupportAsServer(createAdminClient, session?.userId ?? null)(args);
