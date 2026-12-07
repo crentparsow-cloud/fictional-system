@@ -115,7 +115,8 @@ export default async function BookClubProgrammePage({ params }: { params: Promis
             The first {word.toLowerCase()} is free for everyone, so each member can try it before the group decides. Each person opens it from the programme page.
           </p>
           <p>
-            Running the group for a church, a charity or a team? <Link href="/organisations">See Akana for organisations</Link>.
+            Six places on this workbook for your group, paid once: see <Link href="/for-groups">Akana for groups</Link>. Running the group for a church, a
+            charity or a team? <Link href="/organisations">See Akana for organisations</Link>.
           </p>
         </section>
 
