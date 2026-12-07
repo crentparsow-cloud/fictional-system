@@ -143,6 +143,10 @@ describe("organisation emails", () => {
     const shown = renderOrganisation("org_monthly_report", { ...sample.org_monthly_report, peopleStarted: 9 } as never);
     expect(shown.text).toContain("9");
     expect(shown.text).not.toContain("Fewer than");
+    // AC-03: nearly everyone started, so the exact figure would name who did not.
+    const nearly = renderOrganisation("org_monthly_report", { ...sample.org_monthly_report, peopleStarted: null, startedNearlyAll: true } as never);
+    expect(nearly.text).toContain("Nearly everyone");
+    expect(nearly.text).not.toContain("Fewer than");
   });
 
   it("the invoice email gives the number, amount, due date and pay link", () => {

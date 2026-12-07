@@ -19,6 +19,7 @@ import { type ReaderProps, type ReaderTemplateName, renderReader } from "./reade
 import { type OrganisationProps, type OrganisationTemplateName, renderOrganisation } from "./organisation";
 import { type GiftProps, renderGift } from "./gift";
 import { type TenantCodeProps, renderTenantCode } from "./tenant-code";
+import { type DataProtectionAckProps, renderDataProtectionAck } from "./data-protection-ack";
 import { type NewsletterProps, type NewsletterTemplateName, renderNewsletter } from "./newsletter";
 import type { FooterLinks } from "./layout";
 
@@ -265,6 +266,12 @@ export function createMailer(o: MailerOptions) {
     async sendTenantCode(props: TenantCodeProps, s: SendOptions): Promise<SendResult> {
       const r = renderTenantCode(props, env.POSTAL_ADDRESS, s.lang);
       return deliver(r, "transactional", "reader", "tenant_sign_in_code", s);
+    },
+
+    /** The acknowledgement of a data protection request (PO-07). Fixed words, no link, nothing the sender typed. */
+    async sendDataProtectionAck(props: DataProtectionAckProps, s: SendOptions): Promise<SendResult> {
+      const r = renderDataProtectionAck(props, env.POSTAL_ADDRESS, s.lang);
+      return deliver(r, "transactional", "reader", "data_protection_ack", s);
     },
   };
 }

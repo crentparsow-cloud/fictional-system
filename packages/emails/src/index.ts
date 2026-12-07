@@ -6,4 +6,5 @@ export * from "./catalogue";
 export * from "./organisation";
 export * from "./gift";
 export * from "./tenant-code";
+export * from "./data-protection-ack";
 export * from "./newsletter";

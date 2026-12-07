@@ -41,13 +41,17 @@ export type OrganisationProps = {
   /**
    * Monthly report (9.3): to owners and finance contacts. Counts only. The
    * started figure is null when it is under the reporting threshold, and then
-   * the email says "fewer than N" instead of a number.
+   * the email says "fewer than N" instead of a number. It is also null when
+   * the number who did not start is under the threshold (AC-03, migration
+   * 0084), and then startedNearlyAll is true and the email says "nearly
+   * everyone", so no one who did not start can be picked out.
    */
   org_monthly_report: OrganisationBase & {
     reportsUrl: string;
     month: string;
     seatsTaken: number;
     peopleStarted: number | null;
+    startedNearlyAll?: boolean;
     groupsMeeting: number;
     threshold: number;
   };
@@ -101,7 +105,7 @@ export const ORGANISATION_TEMPLATES: { [K in OrganisationTemplateName]: (props: 
         {
           title: "Before you accept",
           items: [
-            "You must be 18 or over.",
+            "Everyone taking part is 18 or over.",
             `You can use an ${BRAND} account you already have, or make one.`,
             "If the place ends, you keep everything you wrote.",
           ],
@@ -292,7 +296,7 @@ export const ORGANISATION_TEMPLATES: { [K in OrganisationTemplateName]: (props: 
     const org = clean(x.organisationName, "your organisation");
     const t = Math.max(2, Math.trunc(x.threshold || 5));
     const count = (n: number) => String(Math.max(0, Math.trunc(n)));
-    const started = x.peopleStarted === null ? `Fewer than ${t}` : count(x.peopleStarted);
+    const started = x.peopleStarted !== null ? count(x.peopleStarted) : x.startedNearlyAll ? "Nearly everyone" : `Fewer than ${t}`;
     return {
       subject: `Your ${BRAND} monthly summary`,
       preheader: "Counts only. Nothing anyone wrote.",
