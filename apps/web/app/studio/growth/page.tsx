@@ -8,6 +8,7 @@ import { requireStudio } from "@/lib/studio-server";
 import { siteOrigin } from "@/lib/site-url";
 import { createUserClient } from "@/lib/supabase/server";
 import { recommendAuthor, unrecommendAuthor } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Growth", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -47,9 +48,9 @@ export default async function StudioGrowthPage({ searchParams }: { searchParams:
       : Promise.resolve({ data: [] }),
   ]);
   const code = typeof linkRes.data === "string" ? linkRes.data : null;
-  const summary = ((summaryRes.data ?? []) as { referred: number; paying: number; earned_minor: number | string; currency: string }[])[0];
+  const summary = (rowsOf(summaryRes, "studio_growth_summaryRes") as { referred: number; paying: number; earned_minor: number | string; currency: string }[])[0];
   const share = shareConfigFrom((cfgRes.data as { value?: unknown } | null)?.value);
-  const rows: RecommendationRow[] = ((recsRes.data ?? []) as { direction: "recommends" | "recommended_by"; org_id: string; display_name: string; slug: string }[]).map((r) => ({
+  const rows: RecommendationRow[] = (rowsOf(recsRes, "studio_growth_recsRes") as { direction: "recommends" | "recommended_by"; org_id: string; display_name: string; slug: string }[]).map((r) => ({
     direction: r.direction,
     orgId: r.org_id,
     name: r.display_name,
@@ -58,7 +59,7 @@ export default async function StudioGrowthPage({ searchParams }: { searchParams:
   const mine = rows.filter((r) => r.direction === "recommends");
   const back = recommendBackCandidates(rows);
   const taken = new Set(mine.map((r) => r.orgId));
-  const options = ((authorsRes.data ?? []) as { org_id: string; slug: string; display_name: string }[]).filter(
+  const options = (rowsOf(authorsRes, "studio_growth_authorsRes") as { org_id: string; slug: string; display_name: string }[]).filter(
     (a) => a.org_id !== ctx.org.id && !taken.has(a.org_id),
   );
   const origin = siteOrigin();
