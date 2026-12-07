@@ -6,8 +6,10 @@ import { sendPurchaseEmail, type TrialExtras } from "@/lib/purchase-email";
 import { loadFirstWeekPlan } from "@/lib/first-week-plan-server";
 import { PRICE_LADDER } from "@/lib/pricing";
 import { cancelInCoolingOff } from "@/lib/membership-refund";
-import { closeDuplicateSubscription } from "@/lib/duplicate-subscription";
+import { closeDuplicateSubscription, TENANT_SALE_CLOSE } from "@/lib/duplicate-subscription";
 import { getStripe, getWebhookSecret } from "@/lib/stripe";
+import { checkStripeEvent } from "@/lib/stripe-event-guard";
+import { readBoundedText, WEBHOOK_BODY_MAX_BYTES } from "@/lib/request-body";
 import {
   DuplicateLiveSubscriptionError,
   handleStripeEvent,
@@ -99,21 +101,26 @@ export async function POST(request: NextRequest) {
   const signature = request.headers.get("stripe-signature");
   if (!signature) return NextResponse.json({ error: "missing_signature" }, { status: 400 });
 
-  const raw = await request.text();
-  let event: Stripe.Event;
-  try {
-    event = getStripe().webhooks.constructEvent(raw, signature, getWebhookSecret());
-  } catch (err) {
-    // Connect events (F-099) may come from a Connect endpoint with its own secret.
-    const connectSecret = process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
-    try {
-      if (!connectSecret) throw err;
-      event = getStripe().webhooks.constructEvent(raw, signature, connectSecret);
-    } catch {
-      console.warn("stripe webhook: signature rejected", { reason: err instanceof Error ? err.name : "unknown" });
-      return NextResponse.json({ error: "invalid_signature" }, { status: 400 });
-    }
+  // Review AS-01: read with a hard cap before the signature is checked.
+  const read = await readBoundedText(request, WEBHOOK_BODY_MAX_BYTES);
+  if (!read.ok) return NextResponse.json({ error: read.error }, { status: read.status });
+  const raw = read.value;
+  // Connect events (F-099) may come from a Connect endpoint with its own
+  // secret. Review MO-12: that secret is good for Connect events only, and
+  // every event must match the mode of the secret key (lib/stripe-event-guard.ts).
+  const checked = checkStripeEvent({
+    raw,
+    signature,
+    platformSecret: getWebhookSecret(),
+    connectSecret: process.env.STRIPE_CONNECT_WEBHOOK_SECRET,
+    secretKey: process.env.STRIPE_SECRET_KEY,
+    construct: (body, sig, secret) => getStripe().webhooks.constructEvent(body, sig, secret),
+  });
+  if (!checked.ok) {
+    console.warn("stripe webhook: event refused", { reason: checked.reason });
+    return NextResponse.json({ error: checked.reason }, { status: 400 });
   }
+  const event: Stripe.Event = checked.event;
 
   // Connected account events (account.updated, payout bank changes) go to lib/payouts.
   if (isConnectEvent(event)) return handleConnectWebhook(event, siteOrigin(request));
@@ -159,10 +166,11 @@ type Admin = ReturnType<typeof createAdminClient>;
 
 function supabaseRepo(admin: Admin): PurchaseRepo {
   const find = async (column: string, value: string): Promise<PurchaseRef | null> => {
-    const { data, error } = await admin.from("purchases").select("id, status, user_id").eq(column, value).maybeSingle();
+    const { data, error } = await admin.from("purchases").select("id, status, user_id, sale_tenant_id").eq(column, value).maybeSingle();
     if (error) throw new Error(`purchases lookup failed: ${error.code ?? error.message}`);
-    const row = data as { id: string; status: PurchaseRef["status"]; user_id: string | null } | null;
-    return row ? { id: row.id, status: row.status, userId: row.user_id } : null;
+    const row = data as { id: string; status: PurchaseRef["status"]; user_id: string | null; sale_tenant_id: string | null } | null;
+    // sale_tenant_id (0083): the webhook checks it against the session metadata before granting.
+    return row ? { id: row.id, status: row.status, userId: row.user_id, saleTenantId: row.sale_tenant_id ?? null } : null;
   };
   return {
     findBySessionId: (id) => find("stripe_checkout_session_id", id),
@@ -196,6 +204,44 @@ function supabaseRepo(admin: Admin): PurchaseRepo {
       } catch {
         return null;
       }
+    },
+    // MO-03 (0079): the later of two paid purchases of one title is marked and refunded in full.
+    async markDuplicate(purchaseId: string) {
+      const { data, error } = await admin.rpc("purchase_mark_duplicate", { p_purchase: purchaseId });
+      if (error) throw new Error(`purchase_mark_duplicate failed: ${error.code ?? error.message}`);
+      return typeof data === "string" && data ? data : null;
+    },
+    async refundDuplicate(purchaseId: string, paymentIntentId: string) {
+      const stripe = getStripe();
+      const existing = await stripe.refunds.list({ payment_intent: paymentIntentId, limit: 100 });
+      if (existing.data.some((r) => r.status !== "failed" && r.status !== "canceled" && r.metadata?.akana_reason === "duplicate_purchase")) return "already_refunded";
+      await stripe.refunds.create(
+        { payment_intent: paymentIntentId, reason: "duplicate", metadata: { akana_reason: "duplicate_purchase", akana_purchase: purchaseId } },
+        { idempotencyKey: `akana-duplicate-purchase-${purchaseId}` },
+      );
+      return "refunded";
+    },
+    // RX2-5 (0084): checkout on the sale's site, read when the payment completes.
+    async tenantSaleOpen(saleTenantId: string) {
+      const { data, error } = await admin.rpc("tenant_sale_open", { p_tenant: saleTenantId });
+      if (error) throw new Error(`tenant_sale_open failed: ${error.code ?? error.message}`);
+      return data === true;
+    },
+    async refuseTenantSale(purchaseId, s) {
+      const stripe = getStripe();
+      if (s.mode === "subscription" && s.subscriptionId) {
+        await closeDuplicateSubscription(stripe, s.subscriptionId, TENANT_SALE_CLOSE);
+      } else if (s.paymentIntentId) {
+        const existing = await stripe.refunds.list({ payment_intent: s.paymentIntentId, limit: 100 });
+        if (!existing.data.some((r) => r.status !== "failed" && r.status !== "canceled" && r.metadata?.akana_reason === "tenant_sale_refused")) {
+          await stripe.refunds.create(
+            { payment_intent: s.paymentIntentId, reason: "requested_by_customer", metadata: { akana_reason: "tenant_sale_refused", akana_purchase: purchaseId } },
+            { idempotencyKey: `akana-tenant-sale-refused-${purchaseId}` },
+          );
+        }
+      }
+      const { error } = await admin.rpc("purchase_refuse_tenant_sale", { p_purchase: purchaseId, p_payment_intent: s.paymentIntentId });
+      if (error) throw new Error(`purchase_refuse_tenant_sale failed: ${error.code ?? error.message}`);
     },
     async listRefunds(paymentIntentId: string) {
       try {
