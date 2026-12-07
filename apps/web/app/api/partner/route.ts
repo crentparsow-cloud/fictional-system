@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { readBoundedForm, SMALL_BODY_MAX_BYTES } from "@/lib/request-body";
 import { getReaderSession } from "@/lib/auth";
 import { isSameOriginPost, originFrom, PARTNER_HEADERS, type PartnerNotice } from "@/lib/partner";
 import { invitePartner, inviteLimiter, saveSettings, stopSharing, type Rpc } from "@/lib/partner-flow";
@@ -34,12 +35,10 @@ export async function POST(request: NextRequest) {
   const session = await getReaderSession();
   if (!session) return NextResponse.redirect(`${origin}/sign-in?next=/you`, { status: 303, headers: PARTNER_HEADERS });
 
-  let fd: FormData;
-  try {
-    fd = await request.formData();
-  } catch {
-    return back("failed");
-  }
+  // Review AS-01: the form is read with a hard cap.
+  const form = await readBoundedForm(request, SMALL_BODY_MAX_BYTES);
+  if (!form.ok) return back("failed");
+  const fd = form.value;
   const op = String(fd.get("op") ?? "");
   const user = await createUserClient();
   const userRpc: Rpc = (fn, args) => user.rpc(fn, args);
