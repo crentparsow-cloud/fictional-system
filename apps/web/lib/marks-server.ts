@@ -53,26 +53,38 @@ export async function sealMark(userId: string, tenantId: string, ref: string, va
 
 /**
  * Every mark the reader has, across their workbooks, opened, for the
- * highlights page. Newest 1000 only. RLS returns the reader's own rows; the
- * user filter says so too. Each mark is opened under its own enrolment's
- * tenant, which is what it was sealed with. A row that will not open is
- * counted, never guessed at. Null means the read failed.
+ * highlights page. Newest 1000 only, unless `all` is set: the account export
+ * (PO-05) reads every mark, a page of 1000 at a time. RLS returns the
+ * reader's own rows; the user filter says so too. Each mark is opened under
+ * its own enrolment's tenant, which is what it was sealed with. A row that
+ * will not open is counted, never guessed at. Null means a read failed.
  */
+export const MARKS_PAGE = 1000;
+const MARKS_MAX_PAGES = 100;
+
 export async function loadAllMarks(
   supabase: UserClient,
   userId: string,
+  opts: { all?: boolean } = {},
 ): Promise<{ items: { enrolmentId: string; title: string; mark: Mark }[]; unreadable: number } | null> {
-  const { data, error } = await supabase
-    .from("reader_marks")
-    .select("id, ref, colour, sealed, updated_at, enrolment_id, enrolments(tenant_id, workbooks(title))")
-    .eq("user_id", userId)
-    .order("updated_at", { ascending: false })
-    .limit(1000);
-  if (error) return null;
   type AllRow = Row & { enrolment_id: string; enrolments: { tenant_id: string; workbooks: { title: string | null } | null } | null };
+  const rows: AllRow[] = [];
+  for (let page = 0; page < (opts.all ? MARKS_MAX_PAGES : 1); page += 1) {
+    const { data, error } = await supabase
+      .from("reader_marks")
+      .select("id, ref, colour, sealed, updated_at, enrolment_id, enrolments(tenant_id, workbooks(title))")
+      .eq("user_id", userId)
+      .order("updated_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(page * MARKS_PAGE, (page + 1) * MARKS_PAGE - 1);
+    if (error) return null;
+    const got = (data ?? []) as unknown as AllRow[];
+    rows.push(...got);
+    if (got.length < MARKS_PAGE) break;
+  }
   const items: { enrolmentId: string; title: string; mark: Mark }[] = [];
   let unreadable = 0;
-  for (const row of (data ?? []) as unknown as AllRow[]) {
+  for (const row of rows) {
     try {
       if (!row.enrolments) throw new Error("enrolment");
       const v = (await unseal({ userId, tenantId: row.enrolments.tenant_id, field: markField(row.ref) }, row.sealed)) as { note?: unknown; excerpt?: unknown } | null;

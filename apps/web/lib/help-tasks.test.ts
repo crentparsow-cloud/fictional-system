@@ -32,7 +32,8 @@ describe("help centre by task (7.8)", () => {
     expect(searchTasks("log in")[0]?.task.label).toBe("Sign in or get a new sign-in link");
     expect(searchTasks("money back")[0]?.task.label).toBe("Ask for a refund");
     expect(searchTasks("unsubscribe")[0]?.task.topic).toMatch(/newsletter|privacy/);
-    expect(searchTasks("minister")[0]?.task.label).toBe("Ask my church to use Akana");
+    expect(searchTasks("minister")).toEqual([]); // PR-16: the church note is withdrawn
+    expect(searchTasks("book club")[0]?.task.label).toBeTruthy();
     expect(searchTasks("delete my account")[0]?.task.label).toBe("Delete my account");
     expect(searchTasks("download my answers").map((m) => m.task.label)).toContain("Download my work");
   });
