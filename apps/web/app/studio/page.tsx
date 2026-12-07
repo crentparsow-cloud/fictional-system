@@ -6,6 +6,7 @@ import { earningsLines, programmeCounts, programmeLines, type BalanceRow, type S
 import { checklist, LICENCE_VERSION, ORG_ROLE_LABELS, parseOrgRole, roleCan, withOrg } from "@/lib/studio";
 import { readLicenceTextRow, requireStudio } from "@/lib/studio-server";
 import { createUserClient } from "@/lib/supabase/server";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Studio", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -42,9 +43,9 @@ export default async function StudioHome({ searchParams }: { searchParams: Searc
   const counts = programmeCounts(summary.error ? [] : ((summary.data ?? []) as SummaryRow[]));
   const earnings = earningsLines(balances.error ? [] : ((balances.data ?? []) as BalanceRow[]));
 
-  const authorRows = (authors.data ?? []) as { is_me: boolean; bio_status: string; display_name: string }[];
+  const authorRows = rowsOf(authors, "studio_authors") as { is_me: boolean; bio_status: string; display_name: string }[];
   const mine = authorRows.find((a) => a.is_me) ?? (ctx.org.kind === "individual" ? authorRows[0] : undefined);
-  const statuses = ((licences.data ?? []) as { status: string }[]).map((l) => l.status);
+  const statuses = (rowsOf(licences, "studio_licences") as { status: string }[]).map((l) => l.status);
   const licence = statuses.includes("active") ? "active" : statuses.includes("pending_verification") ? "pending" : statuses.includes("test_only") ? "test_only" : "none";
   const q = withOrg("", orgId, ctx.multi);
   const items = checklist(
@@ -130,7 +131,7 @@ export default async function StudioHome({ searchParams }: { searchParams: Searc
             ))}
           </dl>
           <p>
-            <Link href={withOrg("/studio/earnings", orgId, ctx.multi)}>Earnings and statements</Link>
+            <Link href={withOrg("/studio/money", orgId, ctx.multi)}>Money: earnings, statements and payouts</Link>
           </p>
         </section>
       ) : null}
