@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { INITIAL_SIGNUP_STATE, NEWSLETTER_HONEYPOT } from "@/lib/newsletter-signup";
+import { INITIAL_SIGNUP_STATE, NEWSLETTER_HONEYPOT } from "@/lib/newsletter-signup-state";
 import { subscribeNewsletter } from "./actions";
 
 export function SignupForm() {
