@@ -20,6 +20,12 @@ const MESSAGES: Record<string, { tone: "ok" | "error"; text: string }> = {
   // Reader sign-in on a tenant host (F-133, 0073)
   tenant_sign_in_on: { tone: "ok", text: "Reader sign-in is on for this site. It can take a minute to show." },
   tenant_sign_in_off: { tone: "ok", text: "Reader sign-in is off for this site, and readers signed in there have been signed out." },
+  // Tenant offboarding (AC-08, 0080, docs/TENANT_OFFBOARDING.md)
+  tenant_suspended: { tone: "ok", text: "The site is suspended. Readers signed in there have been signed out." },
+  tenant_reinstated: { tone: "ok", text: "The site is live again. Readers sign in again." },
+  tenant_removed: { tone: "ok", text: "The site is removed. Its domains, listings and reader memberships are gone. Readers keep their Akana accounts." },
+  tenant_remove_order: { tone: "error", text: "Suspend the site and download its export first. Nothing changed." },
+  tenant_remove_slug: { tone: "error", text: "Type the site's slug exactly to confirm. Nothing changed." },
   tenant_sign_in_checks: { tone: "error", text: "Tick the box first: the access token hook must be enabled in Supabase. Nothing changed." },
   stale: { tone: "error", text: "The status changed before your action landed. Check the row and try again." },
   failed: { tone: "error", text: "The change did not save. Try again." },
