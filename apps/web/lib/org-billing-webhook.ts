@@ -8,6 +8,8 @@ import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { countEventServer } from "@/lib/funnel";
 import { MARKETPLACE_TENANT_ID } from "@/lib/tenant";
+import { closeDuplicateSubscription } from "@/lib/duplicate-subscription";
+import { ORG_REFUSED_ALERT_SOURCE, ORG_REFUSED_CLOSE, refundRefusedPack } from "@/lib/org-refusal";
 
 export { isOrgBillingEvent } from "@/lib/org-billing";
 
@@ -26,6 +28,14 @@ export async function handleOrgBillingWebhook(event: Stripe.Event): Promise<Next
     const admin = createAdminClient();
     const outcome = await handleOrgBillingEvent(event, orgBillingRepo(admin, getStripe()));
     console.info("stripe webhook org billing", outcome);
+    // MO-07: a refused sign-up or group licence was refunded; staff are told. Never throws.
+    if (outcome.action === "self_serve_closed") {
+      try {
+        await reportOps(admin, "webhook_failure", ORG_REFUSED_ALERT_SOURCE, `org_refused_${outcome.refused ?? "unknown"}`);
+      } catch {
+        console.error("stripe webhook org billing: ops report unavailable");
+      }
+    }
     // 0031: send the billing emails this event queued. Best effort: the
     // daily job (api/org/billing-mail) sends whatever fails here.
     try {
@@ -116,7 +126,7 @@ export function orgBillingRepo(admin: Admin, stripe: Stripe): OrgBillingRepo {
         p_quantity: s.quantity,
       });
       // Flag off, a field the checkout route should have caught, or an account
-      // set for deletion: retrying will not help. Logged; staff refund it.
+      // set for deletion: retrying will not help. The handler refunds it and alerts staff (MO-07).
       if (error?.code === "AKO13" || error?.code === "AKO02" || error?.code === "AKO06") {
         console.error("org_self_serve_refused", { code: error.code, subscription: s.subscriptionId });
         return "closed";
@@ -142,7 +152,7 @@ export function orgBillingRepo(admin: Admin, stripe: Stripe): OrgBillingRepo {
         p_fee_minor: fee?.fee ?? null,
       });
       // Sign-up closed, a title that can no longer be sold, or an account set for deletion:
-      // retrying will not help. Logged with ids only; staff refund it.
+      // retrying will not help. The handler refunds it and alerts staff (MO-07).
       if (error?.code === "AKO13" || error?.code === "AKO02" || error?.code === "AKO06") {
         console.error("org_pack_refused", { code: error.code, session: s.sessionId });
         return "closed";
@@ -150,6 +160,13 @@ export function orgBillingRepo(admin: Admin, stripe: Stripe): OrgBillingRepo {
       if (error) throw new Error(`org_pack_provision failed: ${error.code ?? "unknown"}`);
       await countEventServer(admin, "pack_bought", { tenantId: MARKETPLACE_TENANT_ID });
       return { licenceId: String(data) };
+    },
+    async refuseSignup(subscriptionId) {
+      const closed = await closeDuplicateSubscription(stripe, subscriptionId, ORG_REFUSED_CLOSE);
+      return closed.refund;
+    },
+    async refusePack(paymentIntent, sessionId) {
+      return refundRefusedPack(stripe, paymentIntent, sessionId);
     },
     async seatOrganiser(licenceId, userId) {
       const { data, error } = await admin.rpc("org_self_serve_seat_organiser", { p_licence: licenceId, p_user: userId });
