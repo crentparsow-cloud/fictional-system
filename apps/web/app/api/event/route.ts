@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { readBoundedJson } from "@/lib/request-body";
 import { countEvent } from "@/lib/funnel-server";
 import { clientIp } from "@/lib/leads";
 import { eventAllowed } from "@/lib/limits";
@@ -25,13 +26,10 @@ export async function POST(request: NextRequest) {
   if (Number(request.headers.get("content-length") ?? "0") > 200) return new NextResponse(null, { status: 413, headers: { "Cache-Control": "no-store" } });
   // Review M5: a generous limit per address, held in memory. Over it, nothing is counted.
   if (!eventAllowed("event", clientIp(request.headers))) return new NextResponse(null, { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": "600" } });
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return new NextResponse(null, { status: 400, headers: { "Cache-Control": "no-store" } });
-  }
-  const event = parseClientEvent(body);
+  // Review AS-01: the 200 byte limit holds whatever the header says.
+  const read = await readBoundedJson(request, 200);
+  if (!read.ok) return new NextResponse(null, { status: read.status, headers: { "Cache-Control": "no-store" } });
+  const event = parseClientEvent(read.value);
   if (!event) return new NextResponse(null, { status: 400, headers: { "Cache-Control": "no-store" } });
   await countEvent(event);
   return new NextResponse(null, NO_CONTENT);
