@@ -22,16 +22,3 @@ export function companyLine(): string {
 export function support() {
   return supportContact();
 }
-
-/**
- * Revenue share, approved as draft wording and printed on the Publish page
- * (it may change before launch). Not live: the live figures sit in
- * royalty_config and are set by staff in the console. See
- * claude/akana-revenue-share-proposal.md.
- */
-export const proposedRevenueShare = {
-  authorSale: 0.5,
-  authorSaleOwnLink: 0.6,
-  authorMembershipPool: 0.5,
-  basis: "net receipts, after tax, payment fees and refunds",
-} as const;

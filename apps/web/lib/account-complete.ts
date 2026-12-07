@@ -22,8 +22,14 @@ export { COOLING_OFF_DAYS, errorCode, proRataRefund, type RefundOutcome } from "
  *      nothing is deleted or redacted this run and the job tries again next
  *      time. The database guards this too: a deletion cannot be marked
  *      complete while the mirror still shows a live subscription.
+ *   2a. Refund (PO-04, 0080). A membership invoice paid on or after the
+ *      deletion request is refunded in full, less any earlier refund on it.
+ *      Billing stopped at the request (lib/deletion-billing.ts); this gives
+ *      back anything Stripe still took. A failure is counted, never fatal.
  *   3. Redact. Every Stripe customer linked to a reader whose deletion is
- *      due (public.due_deletion_customers(), migration 0010) has its name,
+ *      due (public.due_deletion_customers(), migration 0010), and any
+ *      customer a one-off, gift or bundle checkout made for them (PO-05,
+ *      public.due_deletion_checkout_sessions(), 0080), has its name,
  *      email, phone, address and shipping cleared and its metadata emptied
  *      except akana_deleted=true, whether or not a membership was live.
  *      Invoices keep their own copy for the tax record. A failure is logged
@@ -63,6 +69,18 @@ export interface DeletionJobDeps {
   dueCustomers?(): Promise<string[]>;
   /** Clear a Stripe customer, keeping only a deleted flag. Throws on a Stripe error. */
   redactCustomer?(customerId: string): Promise<void>;
+  /**
+   * PO-04 (0080): membership invoices paid on or after the deletion request,
+   * for readers whose deletion is due. Each is refunded in full, less what
+   * was already refunded on it, after the cancel step.
+   */
+  dueRefundInvoices?(): Promise<string[]>;
+  /** Refund what is left of one invoice. Throws on a Stripe error. */
+  refundInvoice?(invoiceId: string): Promise<{ status: string }>;
+  /** PO-05 (0080): the Checkout Session ids of one-off, gift and bundle purchases of readers whose deletion is due. */
+  dueCheckoutSessions?(): Promise<string[]>;
+  /** The Stripe customer a session made, or null for a guest checkout. Throws on a Stripe error. */
+  sessionCustomer?(sessionId: string): Promise<string | null>;
   /** A code and a short reason (a Stripe error code, never an id or an address). */
   log?(code: string, reason: string): void;
   /**
@@ -136,6 +154,26 @@ export async function runDeletionJob(deps: DeletionJobDeps): Promise<DeletionJob
     return result;
   }
 
+  // PO-04: billing stopped at the request. Anything paid since is given back.
+  if (deps.dueRefundInvoices && deps.refundInvoice) {
+    let invoices: string[] = [];
+    try {
+      invoices = [...new Set(await deps.dueRefundInvoices())];
+    } catch (err) {
+      result.refunds_failed += 1;
+      deps.log?.("deletion_refund_lookup_failed", errorCode(err));
+    }
+    for (const inv of invoices) {
+      try {
+        const r = await deps.refundInvoice(inv);
+        if (r.status === "refunded") result.refunds_issued += 1;
+      } catch (err) {
+        result.refunds_failed += 1;
+        deps.log?.("deletion_refund_failed", errorCode(err));
+      }
+    }
+  }
+
   // Redact every linked Stripe customer before the rows that link them go.
   if (deps.dueCustomers && deps.redactCustomer) {
     let customers: string[] = [];
@@ -144,6 +182,26 @@ export async function runDeletionJob(deps: DeletionJobDeps): Promise<DeletionJob
     } catch (err) {
       result.redactions_failed += 1;
       deps.log?.("deletion_redact_lookup_failed", errorCode(err));
+    }
+    // PO-05: a one-off, gift or bundle checkout that made a Stripe customer.
+    if (deps.dueCheckoutSessions && deps.sessionCustomer) {
+      let sessions: string[] = [];
+      try {
+        sessions = [...new Set(await deps.dueCheckoutSessions())];
+      } catch (err) {
+        result.redactions_failed += 1;
+        deps.log?.("deletion_redact_lookup_failed", errorCode(err));
+      }
+      for (const sid of sessions) {
+        try {
+          const c = await deps.sessionCustomer(sid);
+          if (c) customers.push(c);
+        } catch (err) {
+          result.redactions_failed += 1;
+          deps.log?.("deletion_redact_session_failed", errorCode(err));
+        }
+      }
+      customers = [...new Set(customers)];
     }
     for (const c of customers) {
       try {
