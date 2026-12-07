@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { readBoundedJson, SMALL_BODY_MAX_BYTES } from "@/lib/request-body";
 import type Stripe from "stripe";
 import { z } from "zod";
 import { getReaderSession } from "@/lib/auth";
@@ -19,6 +20,7 @@ import { PROMO_MESSAGES, discountedMinor } from "@/lib/promo-code";
 import { lookupPromoCode } from "@/lib/promo-code-server";
 import { ownOrigin } from "@/lib/site-url";
 import { checkoutIdempotencyKey } from "@/lib/checkout-idempotency";
+import { ALREADY_PAID_MESSAGE, settleOpenCheckouts } from "@/lib/checkout-open";
 
 /**
  * Single workbook checkout (F-096). POST /api/checkout { workbook: slug }
@@ -106,13 +108,10 @@ export async function POST(request: NextRequest) {
   const tenantId = await tenantIdForRequest();
   if (!tenantId) return refuse("Unknown storefront.", 404);
 
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    return refuse("Invalid request.", 400);
-  }
-  const parsed = Body.safeParse(raw);
+  // Review AS-01: a small JSON body, read with a hard cap.
+  const body = await readBoundedJson(request, SMALL_BODY_MAX_BYTES);
+  if (!body.ok) return refuse("Invalid request.", body.status);
+  const parsed = Body.safeParse(body.value);
   if (!parsed.success) return refuse("Invalid request.", 400);
   const terms = checkoutTermsDecision(parsed.data.terms);
   if (!terms.ok) return NextResponse.json({ error: terms.error, code: terms.code }, { status: terms.status, headers: NO_STORE });
@@ -167,6 +166,11 @@ export async function POST(request: NextRequest) {
     (e) => e.source !== "team_seat" && (!e.ends_at || Date.parse(e.ends_at) > now) && ((e.source !== "membership" && e.source !== "gift") || workbook.in_membership),
   );
   if (covers) return refuse("You already have this workbook.");
+
+  // MO-03: an earlier session for this title in another tab is expired before a new one is made; a paid one stops this checkout.
+  if ((await openCheckouts(session.userId, tenantId, workbook.id)) === "paid") {
+    return NextResponse.json({ error: ALREADY_PAID_MESSAGE, code: "already_paid" }, { status: 409, headers: NO_STORE });
+  }
 
   // Item 5.9: the code the page showed, looked up again so the page cannot name a discount Stripe would not give.
   let promotionCodeId: string | null = null;
@@ -284,6 +288,30 @@ async function authorLinkChannel(admin: ReturnType<typeof createAdminClient>, us
     return data === true;
   } catch {
     return false;
+  }
+}
+
+/** MO-03: settle the reader's pending sessions for this title from the last day. Never blocks checkout on a lookup failure: the webhook refunds a duplicate. */
+async function openCheckouts(userId: string, tenantId: string, workbookId: string): Promise<"clear" | "paid"> {
+  try {
+    const since = new Date(Date.now() - 25 * 3600 * 1000).toISOString();
+    const { data, error } = await createAdminClient()
+      .from("purchases")
+      .select("stripe_checkout_session_id")
+      .eq("user_id", userId)
+      .eq("tenant_id", tenantId)
+      .eq("workbook_id", workbookId)
+      .eq("kind", "workbook")
+      .eq("status", "pending")
+      .gte("created_at", since);
+    if (error) throw new Error(error.code ?? "unknown");
+    const ids = ((data ?? []) as { stripe_checkout_session_id: string | null }[]).map((r) => r.stripe_checkout_session_id).filter((x): x is string => Boolean(x));
+    if (!ids.length) return "clear";
+    const stripe = getStripe();
+    return await settleOpenCheckouts({ retrieve: (id) => stripe.checkout.sessions.retrieve(id), expire: (id) => stripe.checkout.sessions.expire(id) }, ids);
+  } catch (err) {
+    console.error("checkout: open session check failed", err instanceof Error ? err.message : "unknown");
+    return "clear";
   }
 }
 
