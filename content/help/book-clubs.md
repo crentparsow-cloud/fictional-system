@@ -16,8 +16,4 @@ What each person writes in a workbook is private to them. Nobody in the group, i
 
 ## A group that shares a licence
 
-If a church, a charity or a team wants to pay once for its members, see [Akana for organisations](/organisations) and the help page on [groups](/help/groups).
-
-## Telling your minister
-
-If you would like your church to use Akana, the [Tell your minister](/tell-your-minister) page has a short note you can send yourself.
+Friends, a book club or a study group can share one workbook between six people with [Akana for groups](/for-groups), with no organisation to set up. A church, a charity or a team that wants to pay for its members can join as an organisation: see [Akana for organisations](/organisations) and the help page on [groups](/help/groups).
