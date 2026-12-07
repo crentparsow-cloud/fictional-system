@@ -139,6 +139,8 @@ describe("invitations", () => {
     for (const code of ["AKO10", "AKO04", "AKO06", "AKO07", "XX000", undefined]) {
       expect(CLAIM_ERRORS[claimErrorCode(code)]).toBeTruthy();
     }
+    // 0078 (RT-01): an invitation for another address.
+    expect(claimErrorCode("AKO15")).toBe("address");
   });
 });
 

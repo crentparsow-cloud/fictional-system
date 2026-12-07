@@ -43,8 +43,10 @@ export interface DigestRow {
   orgId: string;
   organisationName: string;
   seatsTaken: number;
-  /** Null when under the threshold. */
+  /** Null when under the threshold, or when nearly everyone started (AC-03). */
   peopleStarted: number | null;
+  /** True when the figure is held back because the number not started is under the threshold. */
+  startedNearlyAll?: boolean;
   groupsMeeting: number;
   threshold: number;
 }
@@ -55,6 +57,7 @@ export interface ReportEmail {
   month: string;
   seatsTaken: number;
   peopleStarted: number | null;
+  startedNearlyAll?: boolean;
   groupsMeeting: number;
   threshold: number;
   supportEmail: string;
@@ -111,6 +114,7 @@ export async function runMonthlyReport(deps: ReportDeps): Promise<ReportRun> {
       month: month.label,
       seatsTaken: row.seatsTaken,
       peopleStarted: row.peopleStarted,
+      startedNearlyAll: row.peopleStarted === null && row.startedNearlyAll === true,
       groupsMeeting: row.groupsMeeting,
       threshold: row.threshold,
       supportEmail: deps.supportEmail,

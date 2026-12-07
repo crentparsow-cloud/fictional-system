@@ -3,14 +3,12 @@ import type Stripe from "stripe";
 import { orgPriceId, type BillingNotice, type OrgPlanId } from "@/lib/org-billing";
 import { testStripe } from "@/lib/org-stripe";
 import {
-  CHURCH_BAND_IDS,
   GROUP_LICENCE_PLAN,
   parsePlanPrices,
   priceOf,
   SMALL_ORG_PLAN,
   stripeLookupKey,
   stripeProductName,
-  type ChurchInput,
   type GroupLicenceInput,
   type PlanPrice,
   type PlanPriceId,
@@ -19,6 +17,7 @@ import {
 } from "@/lib/org-plans";
 import { createUserClient } from "@/lib/supabase/server";
 import { checkoutIdempotencyKey } from "@/lib/checkout-idempotency";
+import { consentMetadata } from "@/lib/checkout-consent";
 
 /**
  * Server side of the Phase B organisation plans (6.6, 9.1, 9.5, 13.14, 14.37).
@@ -78,11 +77,14 @@ export async function resolveStripePrice(stripe: Stripe, plan: PlanPriceId | Org
   return made.id;
 }
 
-type Started = { url: string } | BillingNotice;
+type Started = { url: string; id?: string } | BillingNotice;
 
-async function openFor(plan: PlanPriceId): Promise<{ stripe: Stripe; price: string; row: PlanPrice } | BillingNotice> {
+/** Which switch opens a sale: organisation self-serve (/org/start) or Akana for groups (/for-groups, 0082). */
+export type SaleGate = "org_self_serve_open" | "group_self_serve_open";
+
+async function openFor(plan: PlanPriceId, gate: SaleGate = "org_self_serve_open"): Promise<{ stripe: Stripe; price: string; row: PlanPrice } | BillingNotice> {
   const supabase = await createUserClient();
-  const { data: open } = await supabase.rpc("org_self_serve_open");
+  const { data: open } = await supabase.rpc(gate);
   if (open !== true) return "state";
   const prices = await loadPlanPrices();
   const row = priceOf(prices, plan);
@@ -131,37 +133,17 @@ export async function startSmallOrgCheckout(a: Who & { input: SmallOrgInput }): 
   });
 }
 
-/** Church: one annual subscription of quantity 1 at the band the organiser chose. */
-export async function startChurchCheckout(a: Who & { input: ChurchInput }): Promise<Started> {
-  if (!(CHURCH_BAND_IDS as readonly string[]).includes(a.input.band)) return "invalid";
-  const ready = await openFor(a.input.band);
-  if (typeof ready === "string") return ready;
-  const meta = {
-    akana_kind: "org_signup",
-    user_id: a.userId,
-    plan: a.input.band,
-    org_kind: "church",
-    org_name: a.input.name,
-    quantity: "1",
-    auto_seat: a.input.autoSeat ? "yes" : "no",
-  };
-  return checkout(ready.stripe, {
-    mode: "subscription",
-    line_items: [{ price: ready.price, quantity: 1 }],
-    customer_email: a.email ?? undefined,
-    automatic_tax: { enabled: true },
-    tax_id_collection: { enabled: true },
-    billing_address_collection: "required",
-    metadata: meta,
-    subscription_data: { metadata: meta },
-    success_url: `${a.origin}/org/start?done=1`,
-    cancel_url: `${a.origin}/org/start`,
-  });
-}
-
-/** Six-seat group licence: one payment, no subscription. */
-export async function startGroupLicenceCheckout(a: Who & { input: GroupLicenceInput }): Promise<Started> {
-  const ready = await openFor(GROUP_LICENCE_PLAN);
+/**
+ * Six-seat group licence: one payment, no subscription. MO-08: the buyer's
+ * express-start consent is recorded before this is called; its id goes in
+ * the metadata and the row is linked to the Checkout Session. From
+ * /for-groups the sale is gated by group_self_serve and a cancel returns there.
+ */
+export async function startGroupLicenceCheckout(
+  a: Who & { input: GroupLicenceInput; consent?: { id: number; version: string } | null; from?: "org" | "groups" },
+): Promise<Started> {
+  const groups = a.from === "groups";
+  const ready = await openFor(GROUP_LICENCE_PLAN, groups ? "group_self_serve_open" : "org_self_serve_open");
   if (typeof ready === "string") return ready;
   const meta = {
     akana_kind: "org_pack",
@@ -169,6 +151,7 @@ export async function startGroupLicenceCheckout(a: Who & { input: GroupLicenceIn
     plan: GROUP_LICENCE_PLAN,
     workbook_id: a.input.workbookId,
     org_name: a.input.name,
+    ...(a.consent ? consentMetadata(a.consent.id, a.consent.version) : {}),
   };
   return checkout(ready.stripe, {
     mode: "payment",
@@ -179,7 +162,7 @@ export async function startGroupLicenceCheckout(a: Who & { input: GroupLicenceIn
     metadata: meta,
     payment_intent_data: { metadata: meta },
     success_url: `${a.origin}/org/start?done=group`,
-    cancel_url: `${a.origin}/org/start`,
+    cancel_url: `${a.origin}${groups ? "/for-groups" : "/org/start"}`,
   });
 }
 
@@ -188,7 +171,7 @@ async function checkout(stripe: Stripe, params: Stripe.Checkout.SessionCreatePar
     // L6: the same request inside a minute is one session.
     const userId = String((params.metadata as Record<string, string> | undefined)?.user_id ?? "");
     const session = await stripe.checkout.sessions.create(params, { idempotencyKey: checkoutIdempotencyKey("org_plan", userId, params) });
-    return session.url ? { url: session.url } : "stripe_failed";
+    return session.url ? { url: session.url, id: session.id } : "stripe_failed";
   } catch (e) {
     console.error("org_plan_checkout_failed", { reason: e instanceof Error ? e.name : "unknown" });
     return "stripe_failed";

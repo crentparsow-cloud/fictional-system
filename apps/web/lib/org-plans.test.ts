@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  attendanceRangeText,
-  bandForAttendance,
-  churchBands,
-  churchCard,
   groupLicenceCard,
   monthlyEquivalent,
   organisationsPricing,
-  parseChurchForm,
   parseGroupLicenceForm,
   parsePlanPrices,
   parseSmallOrgForm,
@@ -47,31 +42,13 @@ const ROWS: PlanPriceRow[] = [
 const prices = parsePlanPrices(ROWS);
 
 describe("parsePlanPrices", () => {
-  it("keeps active known rows in order", () => {
-    expect(prices.map((p) => p.id)).toEqual(["small_org_year", "church_band_1", "church_band_2", "church_band_3", "church_band_4", "group_licence_six"]);
+  it("keeps active known rows in order, and refuses church bands (PR-16)", () => {
+    expect(prices.map((p) => p.id)).toEqual(["small_org_year", "group_licence_six"]);
     expect(priceOf(prices, "group_licence_six")?.vatIncluded).toBe(true);
   });
   it("drops odd rows instead of guessing", () => {
     expect(parsePlanPrices(null)).toEqual([]);
     expect(parsePlanPrices([row({ active: false }), row({ plan_id: "mystery" }), row({ amount_minor: 0 }), row({ currency: "pounds" }), row({ kind: "x" })])).toEqual([]);
-  });
-});
-
-describe("church bands", () => {
-  it("lists four bands, smallest first", () => {
-    expect(churchBands(prices).map((b) => b.id)).toEqual(["church_band_1", "church_band_2", "church_band_3", "church_band_4"]);
-  });
-  it("suggests a band from attendance", () => {
-    expect(bandForAttendance(prices, 0)?.id).toBe("church_band_1");
-    expect(bandForAttendance(prices, 49)?.id).toBe("church_band_1");
-    expect(bandForAttendance(prices, 50)?.id).toBe("church_band_2");
-    expect(bandForAttendance(prices, 399)?.id).toBe("church_band_3");
-    expect(bandForAttendance(prices, 5000)?.id).toBe("church_band_4");
-    expect(bandForAttendance(prices, -1)).toBeNull();
-    expect(bandForAttendance(prices, 1.5)).toBeNull();
-  });
-  it("words the ranges", () => {
-    expect(churchBands(prices).map(attendanceRangeText)).toEqual(["Under 50", "50 to 149", "150 to 399", "400 or more"]);
   });
 });
 
@@ -92,13 +69,10 @@ describe("cards", () => {
     expect(g.primary).toBe("£39.00 once");
     expect(g.heading).toContain("6 places");
   });
-  it("builds a church card", () => {
-    expect(churchCard(churchBands(prices)[0]!).primary).toBe("£120.00 a year");
-  });
   it("returns null when nothing is priced", () => {
     expect(organisationsPricing([])).toBeNull();
     expect(smallOrgCard([])).toBeNull();
-    expect(organisationsPricing(prices)?.churches).toHaveLength(4);
+    expect(Object.keys(organisationsPricing(prices) ?? {})).toEqual(["small", "group"]);
   });
   it("keeps pilot and refund wording honest", () => {
     expect(PILOT_AND_REFUND_TEXT.larger).toContain("30-day");
@@ -127,18 +101,6 @@ describe("parseSmallOrgForm", () => {
     expect(parseSmallOrgForm(form({ ...ok, renews: "" }), price)).toEqual({ ok: false, field: "renews" });
     expect(parseSmallOrgForm(form({ ...ok, name: "<b>" }), price)).toEqual({ ok: false, field: "name" });
     expect(parseSmallOrgForm(form({ ...ok, org_kind: "church" }), price)).toEqual({ ok: false, field: "org_kind" });
-  });
-});
-
-describe("parseChurchForm", () => {
-  const ok = { band: "church_band_2", name: "St Mark", adult: "yes", renews: "yes", declared: "yes", auto_seat: "yes" };
-  it("takes the band the organiser chose", () => {
-    expect(parseChurchForm(form(ok), prices)).toEqual({ ok: true, value: { band: "church_band_2", name: "St Mark", autoSeat: true } });
-  });
-  it("rejects a band not on sale and a missing declaration", () => {
-    expect(parseChurchForm(form({ ...ok, band: "church_band_9" }), prices)).toEqual({ ok: false, field: "band" });
-    expect(parseChurchForm(form(ok), prices.filter((p) => p.id !== "church_band_2"))).toEqual({ ok: false, field: "band" });
-    expect(parseChurchForm(form({ ...ok, declared: "" }), prices)).toEqual({ ok: false, field: "declared" });
   });
 });
 
