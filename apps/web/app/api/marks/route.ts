@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { getReaderSession } from "@/lib/auth";
 import { NO_STORE, requireOwnedEnrolment } from "@/lib/enrolment";
+import { readBoundedJson } from "@/lib/request-body";
 import { loadMarks, sealMark } from "@/lib/marks-server";
 import { privateWriteRefusal } from "@/lib/private-writes";
 import { MARK_COLOURS, MARK_REF, MAX_EXCERPT_CHARS, MAX_MARKS_PER_ENROLMENT, MAX_NOTE_CHARS } from "@/lib/reading/marks";
@@ -29,6 +31,9 @@ export const runtime = "nodejs";
 
 const REF = MARK_REF;
 
+/** Note and excerpt at their longest, every character escaped, plus the envelope. */
+const BODY_MAX_BYTES = (MAX_NOTE_CHARS + MAX_EXCERPT_CHARS) * 6 + 1024;
+
 const PutBody = z
   .object({
     enrolment: z.string().uuid(),
@@ -48,17 +53,16 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    return NextResponse.json({ error: "invalid_json" }, { status: 400, headers: NO_STORE });
-  }
-  const parsed = PutBody.safeParse(raw);
+  // Review AS-01: the session first, then a body read with a hard cap.
+  const session = await getReaderSession();
+  if (!session) return NextResponse.json({ error: "sign_in_required" }, { status: 401, headers: NO_STORE });
+  const body = await readBoundedJson(request, BODY_MAX_BYTES);
+  if (!body.ok) return NextResponse.json({ error: body.error }, { status: body.status, headers: NO_STORE });
+  const parsed = PutBody.safeParse(body.value);
   if (!parsed.success) return NextResponse.json({ error: "invalid_body" }, { status: 400, headers: NO_STORE });
   const { enrolment: enrolmentId, ref, colour, note = "", excerpt = "" } = parsed.data;
 
-  const check = await requireOwnedEnrolment(enrolmentId);
+  const check = await requireOwnedEnrolment(enrolmentId, session);
   if (!check.ok) return check.response;
   const { enrolment, tenantId, supabase } = check;
   const refusal = await privateWriteRefusal(check);
