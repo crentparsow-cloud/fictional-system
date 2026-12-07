@@ -32,10 +32,10 @@ describe("failed queries are errors, not empty states (PR-07)", () => {
   // page is streamed as a soft redirect with status 200 instead of a 307. Sections whose
   // pages redirect (sign-in, consent, tenant gates, old addresses) therefore have none.
   it("sections whose pages redirect have no loading state", () => {
-    for (const d of ["app/(reader)", "app/studio", "app/org", "app/payouts", "app/library", "app/site"]) {
+    for (const d of ["app/(reader)", "app/studio", "app/org", "app/payouts", "app/library", "app/site", "app/console"]) {
       expect(existsSync(join(web, d, "loading.tsx")), `${d}/loading.tsx`).toBe(false);
     }
-    for (const d of ["app/admin/(gated)", "app/console", "app/explore"]) {
+    for (const d of ["app/admin/(gated)", "app/explore"]) {
       expect(existsSync(join(web, d, "loading.tsx")), `${d}/loading.tsx`).toBe(true);
     }
   });
