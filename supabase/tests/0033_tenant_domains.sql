@@ -154,13 +154,24 @@ do $$ declare j jsonb; begin
   exception when sqlstate 'AKD06' then null;
   end;
   begin
-    perform public.record_tenant_domain_check('nobody.example.com', 'ok');
+    perform public.record_tenant_domain_check('nobody.example.com', 'missing');
     raise exception 'unknown host should be refused';
   exception when sqlstate 'AKD05' then null;
   end;
-  j := public.record_tenant_domain_check('Books.OrgD.Example.com', 'ok');
+  -- 0078 (AC-09): a pass comes only from the server's own DNS check, which
+  -- records it with the service role. Staff cannot hand one in.
+  begin
+    perform public.record_tenant_domain_check('Books.OrgD.Example.com', 'ok');
+    raise exception 'a staff session recorded a pass';
+  exception when sqlstate 'AKD07' then null;
+  end;
+  reset role;
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  set local role service_role;
+  j := public.record_tenant_domain_check_server('Books.OrgD.Example.com', 'ok', 'staff check');
   if not (j->>'verified')::boolean then raise exception 'ok should verify: %', j; end if;
   reset role;
+  perform set_config('request.jwt.claims', '', true);
 
   if not exists (select 1 from public.resolve_tenant('books.orgd.example.com')) then raise exception 'verified host should resolve'; end if;
   if (select count(*) from public.audit_log where action = 'tenant_domain.verified' and target = 'tenant_domain:books.orgd.example.com') <> 1 then

@@ -136,12 +136,15 @@ end $$;
 -- ---------------------------------------------------------------------------
 -- 5. explore_signals: counts for live workbooks only, open to a visitor.
 -- ---------------------------------------------------------------------------
+-- 0078 (AC-06) shows counts only from social_proof_min starts; lowered here
+-- for the fixture (the file rolls back).
+update public.app_config set value = '1' where key = 'social_proof_min';
 do $$ declare r record; begin
   perform set_config('request.jwt.claim.sub', '', true);
   perform set_config('request.jwt.claims', '{"role": "anon"}'::text, true);
   execute 'set local role anon';
   select * into r from public.explore_signals('00000000-0000-0000-0000-00000000000a') where workbook_id = 'a4300000-0000-0000-0000-0000000000c1';
-  if r.starts <> 4 or r.finishes <> 1 then raise exception 'expected 4 starts and 1 finish, got % and %', r.starts, r.finishes; end if;
+  if r.starts is distinct from 4::bigint or r.finishes is distinct from 1::bigint then raise exception 'expected 4 starts and 1 finish, got % and %', r.starts, r.finishes; end if;
   if exists (select 1 from public.explore_signals('00000000-0000-0000-0000-00000000000a') where workbook_id = 'a4300000-0000-0000-0000-0000000000c2') then
     raise exception 'a draft workbook has no signals';
   end if;

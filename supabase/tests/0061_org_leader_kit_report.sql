@@ -143,7 +143,8 @@ do $$ declare r record; m date := (date_trunc('month', now() at time zone 'Europ
     raise exception 'a mid-month date was accepted'; exception when sqlstate 'AKO02' then null; end;
   select * into r from public.org_report_digest(m) where org_id = 'a0610000-0000-0000-0000-0000000000f2';
   if r.seats_taken <> 11 then raise exception 'seats taken %', r.seats_taken; end if;
-  if r.people_started is distinct from 7 or r.started_shown <> 'exact' then raise exception 'people started % %', r.people_started, r.started_shown; end if;
+  -- 7 of 11 started: the 4 who did not are under the threshold, so the figure is held back (AC-03, 0084).
+  if r.people_started is not null or r.started_shown <> 'nearly_all' then raise exception 'people started % %', r.people_started, r.started_shown; end if;
   if r.groups_meeting <> 1 then raise exception 'groups meeting %', r.groups_meeting; end if;
   if r.organisation_name <> 'Biz 61' then raise exception 'organisation name'; end if;
   -- The small organisation has one seat holder: shown as fewer than the threshold.

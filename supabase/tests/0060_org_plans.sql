@@ -76,7 +76,8 @@ grant execute on function public.t60_hash(text) to anon, authenticated, service_
 select pg_temp.as_anon();
 do $$ declare v text; begin
   select string_agg(plan_id || '=' || amount_minor, ',' order by sort) into v from public.org_plan_prices;
-  if v <> 'small_org_year=6000,church_band_1=12000,church_band_2=24000,church_band_3=48000,church_band_4=90000,group_licence_six=3900' then
+  -- 0082 (PR-16) takes the church bands off sale, so the public sees two plans.
+  if v <> 'small_org_year=6000,group_licence_six=3900' then
     raise exception 'published prices were %', v;
   end if;
   begin
@@ -85,6 +86,10 @@ do $$ declare v text; begin
   exception when insufficient_privilege then null; end;
 end $$;
 reset role;
+-- 0082 (PR-16) takes the church bands off sale. 0060's own church behaviour
+-- is still tested here with them back on, inside this file's transaction, which
+-- rolls back; supabase/tests/0082_journeys.sql checks the withdrawal.
+update public.org_plan_prices set active = true where plan_id like 'church\_band\_%';
 
 select test_as('a0600000-0000-0000-0000-000000000011', array['editor']);
 do $$ declare n int; begin
@@ -109,13 +114,13 @@ do $$ begin
 end $$;
 
 -- An inactive price is hidden from the public.
-update public.org_plan_prices set active = false where plan_id = 'church_band_4';
+update public.org_plan_prices set active = false where plan_id = 'group_licence_six';
 select pg_temp.as_anon();
 do $$ begin
-  if exists (select 1 from public.org_plan_prices where plan_id = 'church_band_4') then raise exception 'an inactive price is public'; end if;
+  if exists (select 1 from public.org_plan_prices where plan_id = 'group_licence_six') then raise exception 'an inactive price is public'; end if;
 end $$;
 reset role;
-update public.org_plan_prices set active = true where plan_id = 'church_band_4';
+update public.org_plan_prices set active = true where plan_id = 'group_licence_six';
 
 -- ---------------------------------------------------------------------------
 -- 2. Church bands by attendance.

@@ -371,6 +371,17 @@ do $$ begin
     raise exception 'has_entitlement said yes before any seat'; end if;
 end $$;
 
+-- 0078 (RT-01): a seat invitation is taken only by the address it was sent
+-- to. Someone else holding the link is refused.
+select test_as('a0240000-0000-0000-0000-000000000005');
+do $$ begin
+  begin
+    perform public.org_seat_claim(public.t24_hash('tok-amy'), true);
+    raise exception 'another address took the seat invitation';
+  exception when sqlstate 'AKO15' then null; end;
+end $$;
+reset role;
+update auth.users set email = 'amy@work.example' where id = 'a0240000-0000-0000-0000-000000000004';
 select test_as('a0240000-0000-0000-0000-000000000004');
 do $$ declare r record; begin
   begin
@@ -385,7 +396,7 @@ do $$ declare r record; begin
     perform public.org_seat_claim(public.t24_hash('tok-cal'), true);
     raise exception 'a revoked invitation was claimed';
   exception when sqlstate 'AKO04' then null; end;
-  -- A's account address is not the invited work address. The link is enough.
+  -- A's account holds the invited work address (0078).
   select * into r from public.org_seat_claim(public.t24_hash('tok-amy'), true);
   if r.already or r.organisation_name <> 'Biz 24' or r.org_id <> public.t24('biz') then raise exception 'claim result is wrong'; end if;
   insert into public.t24_ids values ('seat-amy', r.seat_id);
@@ -430,6 +441,7 @@ do $$ begin
   perform public.org_seat_invite(public.t24('L1'), 'amy.other@work.example', public.t24_hash('tok-amy-2'));
 end $$;
 reset role;
+update auth.users set email = 'amy.other@work.example' where id = 'a0240000-0000-0000-0000-000000000004';
 select test_as('a0240000-0000-0000-0000-000000000004');
 do $$ declare r record; begin
   select * into r from public.org_seat_claim(public.t24_hash('tok-amy-2'), true);
@@ -444,6 +456,7 @@ do $$ begin
 end $$;
 
 -- B takes the list licence seat.
+update auth.users set email = 'ben@work.example' where id = 'a0240000-0000-0000-0000-000000000005';
 select test_as('a0240000-0000-0000-0000-000000000005');
 do $$ declare r record; begin
   select * into r from public.org_seat_claim(public.t24_hash('tok-ben'), true);
@@ -458,6 +471,7 @@ create function public.t24_can(p_user text, p_workbook text, p_tenant uuid defau
 language sql stable as $$
   select app.has_entitlement(('a0240000-0000-0000-0000-' || p_user)::uuid, p_tenant, ('a0240000-0000-0000-0000-' || p_workbook)::uuid, 2)
 $$;
+grant execute on function public.t24_can(text, text, uuid) to public;
 
 do $$ begin
   -- A, membership scope.
@@ -696,6 +710,7 @@ do $$ begin
   perform public.org_seat_invite(public.t24('L1'), 'amy@work.example', public.t24_hash('tok-amy-back'));
 end $$;
 reset role;
+update auth.users set email = 'amy@work.example' where id = 'a0240000-0000-0000-0000-000000000004';
 select test_as('a0240000-0000-0000-0000-000000000004');
 do $$ declare r record; begin
   select * into r from public.org_seat_claim(public.t24_hash('tok-amy-back'), true);
@@ -718,6 +733,7 @@ do $$ begin
   perform public.org_seat_invite(public.t24('L3'), 'pending@church.example', public.t24_hash('tok-pending-church'));
 end $$;
 reset role;
+update auth.users set email = 'amy@church.example' where id = 'a0240000-0000-0000-0000-000000000004';
 select test_as('a0240000-0000-0000-0000-000000000004');
 do $$ declare r record; begin
   select * into r from public.org_seat_claim(public.t24_hash('tok-amy-church'), true);
@@ -854,6 +870,8 @@ do $$ begin
   perform public.org_seat_invite(public.t24('L1'), 'eve@work.example', public.t24_hash('tok-eve'));
 end $$;
 reset role;
+update auth.users set email = 'dee@work.example' where id = 'a0240000-0000-0000-0000-000000000010';
+update auth.users set email = 'eve@work.example' where id = 'a0240000-0000-0000-0000-000000000011';
 select test_as('a0240000-0000-0000-0000-000000000010');
 do $$ declare r record; begin
   select * into r from public.org_seat_claim(public.t24_hash('tok-dee'), true);
