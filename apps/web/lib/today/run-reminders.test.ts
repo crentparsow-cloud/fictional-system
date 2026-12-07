@@ -248,3 +248,47 @@ describe("runReminders and the reader's pace", () => {
     expect(await runReminders(harness([target()]).deps)).toMatchObject({ sent: 1 });
   });
 });
+
+describe("runReminders at scale (ST-04)", () => {
+  const many = (n: number) => Array.from({ length: n }, (_, i) => target({ enrolmentId: `e${i}`, userId: `u${i}` }));
+
+  it("sends in batches, at most batchSize at once", async () => {
+    const h = harness(many(25));
+    let inFlight = 0;
+    let peak = 0;
+    const send = h.deps.send;
+    h.deps.send = async (m) => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((r) => setTimeout(r, 1));
+      inFlight -= 1;
+      return send(m);
+    };
+    const counts = await runReminders({ ...h.deps, batchSize: 5 });
+    expect(counts.sent).toBe(25);
+    expect(peak).toBe(5);
+  });
+
+  it("stops at the cap and leaves the rest for the next run, which sends only those", async () => {
+    const h = harness(many(12));
+    const first = await runReminders({ ...h.deps, maxSends: 5 });
+    expect(first).toMatchObject({ sent: 5, deferred: 7 });
+    const second = await runReminders(h.deps);
+    expect(second).toMatchObject({ sent: 7, already_sent: 5, deferred: 0 });
+    expect(new Set(h.sent.map((m) => m.key)).size).toBe(12);
+  });
+
+  it("starts no new batch after the deadline", async () => {
+    const h = harness(many(30));
+    let t = 0;
+    const counts = await runReminders({ ...h.deps, batchSize: 10, deadline: 2, clock: () => t++ });
+    expect(counts).toMatchObject({ sent: 20, deferred: 10 });
+  });
+
+  it("skips a target already reminded today without sending", async () => {
+    const h = harness([target({ sentToday: true }), target({ enrolmentId: "e2", userId: "u2" })]);
+    const counts = await runReminders(h.deps);
+    expect(counts).toMatchObject({ sent: 1, already_sent: 1 });
+    expect(h.sent.map((m) => m.target.enrolmentId)).toEqual(["e2"]);
+  });
+});
