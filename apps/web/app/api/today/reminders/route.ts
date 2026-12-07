@@ -9,7 +9,7 @@ import { runReminders } from "@/lib/today/run-reminders";
  *
  *   GET or POST /api/today/reminders
  *   Authorization: Bearer <CRON_SECRET>
- *   -> { considered, not_due, sent, stopped, already_sent, no_step, failed }
+ *   -> { considered, not_due, sent, stopped, already_sent, no_step, failed, deferred }
  *
  * Meant to run every 15 minutes. Supabase Cron (migration 0040, job
  * akana-today-reminders) does that. A reminder goes from the chosen time for
@@ -28,6 +28,10 @@ import { runReminders } from "@/lib/today/run-reminders";
  */
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+// ST-04: a run stops starting new batches after RUN_BUDGET_MS; the rest wait
+// for the next run, 15 minutes later, and nothing is sent twice.
+export const maxDuration = 60;
+const RUN_BUDGET_MS = 45_000;
 
 async function run(request: NextRequest) {
   const setup = cronSetup(request);
@@ -35,7 +39,8 @@ async function run(request: NextRequest) {
   const { admin, origin } = setup;
   try {
     const stopAfter = await configNumber(admin, "reminder_stop_after", DEFAULT_STOP_AFTER);
-    const counts = await runReminders(reminderDeps(admin, origin, new Date(), stopAfter));
+    const started = Date.now();
+    const counts = await runReminders(reminderDeps(admin, origin, new Date(), stopAfter, undefined, { deadline: started + RUN_BUDGET_MS }));
     if (counts.failed) await reportOps(admin, "email_failure", "api/today/reminders", "send_failed");
     return NextResponse.json(counts, { headers: NO_STORE });
   } catch (err) {
