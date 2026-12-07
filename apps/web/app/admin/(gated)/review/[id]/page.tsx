@@ -42,6 +42,7 @@ import {
   sendBack,
   setLicenceRecord,
 } from "../actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Review", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -194,10 +195,10 @@ export default async function ReviewVersionPage({
   const requirements = ((reqAfter ?? reqRes.data ?? []) as Requirement[]).filter((r) => r.required);
   const unmet = unmetRequirements(requirements);
 
-  const signoffs = (signRes.data ?? []) as SignoffRow[];
-  const notes = (noteRes.data ?? []) as NoteRow[];
-  const overrides = (ovrRes.data ?? []) as OverrideRow[];
-  const staffList = (staffRes.data ?? []) as { user_id: string; email: string | null; roles: string[] }[];
+  const signoffs = rowsOf(signRes, "admin_gated_review_id_signRes") as SignoffRow[];
+  const notes = rowsOf(noteRes, "admin_gated_review_id_noteRes") as NoteRow[];
+  const overrides = rowsOf(ovrRes, "admin_gated_review_id_ovrRes") as OverrideRow[];
+  const staffList = rowsOf(staffRes, "admin_gated_review_id_staffRes") as { user_id: string; email: string | null; roles: string[] }[];
   const emailOf = (uid: string | null) => (uid ? staffList.find((s) => s.user_id === uid)?.email || "A member of staff" : "");
   const assignment = assignRes.data as { assignee: string; assigned_at: string } | null;
   const kinds = signoffKindsFor(staff.roles);
