@@ -240,7 +240,7 @@ Every reader page is drawn in `TenantShell`: Help now in the header, the locked 
 
 ## 8. What is not built
 
-- **Checkout and membership on tenant hosts.** Paid parts say "Not on sale on this site yet". Only what is free opens: the free part of a listed title, and demo titles in the demo period.
+- **Checkout and membership on tenant hosts.** Built in fix plan 2, batch 6, behind its own switch: docs/TENANT_CHECKOUT.md. With that switch off, paid parts say "Not on sale on this site yet" and only what is free opens: the free part of a listed title, and demo titles in the demo period.
 - **Tenant-branded email.** The code email is Akana's template. It names the tenant's site and no workbook.
 - **Google sign-in** and **sign-in by link** on tenant hosts.
 - **Faith consent** (F-150). A workbook that needs it shows "cannot be read on this site yet".

@@ -896,3 +896,13 @@ Pricing and Direction B branches merged into `phase-a`. Both touched the pricing
 **Pushed as a new branch.** GitHub cannot merge main into the old branch without the ten conflicts, and files reach GitHub one directory at a time. The work is on f133-tenant-signin-v2, cut from main, with only the 82 files that differ.
 
 **Retest on the new branch.** The test address was moved to f133-tenant-signin-v2. On that build: the button locked on the first press, five wrong codes killed a code, sign-in worked, the saved answer was still there, the Akana staging site was not signed in, and sign-out removed the scope. PR 27 replaces PR 12.
+
+## Saturday 6 and Sunday 7 December 2026 (second Syracuse review, fix plan 2)
+
+**Second review, 6 December.** Main plus PR 27 (5b21d6a) reviewed at tier 4: five seat groups, a stress team on a 1 GB local database, a red team, an independent proof writer, read-only live checks and a capped staging load run. Result: no critical, 2 high (the signed-out answers route could be made to spend a minute of CPU; the ledger paid authors 65% and 80% while the offer said 50% and 60%), 31 medium, 33 low. Report and plan: the Claude doc "Akana second review and build plan".
+
+**Crent's decisions, 6 December.** Keep 65% and 80% and change the offer. Spread annual membership payments over 12 months in the pool. Keep the gift share at half the VAT-inclusive price. Build checkout on tenant domains before launch. Withdraw church plans. Vercel: Standard Protection on previews, a $20 metered budget with production pause, a separate production cron secret (made inside Supabase, production redeployed 7 December).
+
+**Fix plan 2, 7 December.** Six batches built in parallel worktrees and merged as branch fix2-all: 0078 close the doors, 0079 money right, 0080 privacy truth, 0081 fast at scale, 0082 journeys that sell, 0083 tenant checkout. An independent retest found 59 of 66 held and five new faults, among them one that had been there since 0021: nobody who had bought anything could be erased, because the append-only ledger refused the user link going to null. A fix round (0084) closed all of them. Checks on the final tree: typecheck, lint, unit tests (web 2,815), validate, the web build, and the database suite in both migration orders.
+
+**Lessons.** Run the database suite in the order production applied the migrations, not only by number (now a CI job). Erasure must be tested end to end for a person who has bought something, not only for a reader. A proxy that marks pages public must also know when the page fell back to an error.
