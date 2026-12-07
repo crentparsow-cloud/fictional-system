@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicMeta } from "@/lib/seo";
 import { redirect } from "next/navigation";
 import { requestMagicLink, verifyEmailCode } from "./action";
 import { StandaloneNote } from "@/components/auth/StandaloneNote";
@@ -6,10 +7,11 @@ import { GoogleSignIn } from "@/components/auth/GoogleSignIn";
 import { brand } from "@/lib/brand";
 import { getReaderSession, safeNextPath } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
+import { PageViewCount } from "@/components/PageViewCount";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
-  return { title: t("signIn.title") };
+  return publicMeta({ title: t("signIn.title"), description: `Sign in to ${brand.name} with your email. No password needed.`, path: "/sign-in" });
 }
 
 type Search = { sent?: string; error?: string; next?: string };
@@ -31,6 +33,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   if (sp.sent === "1") {
     return (
       <main className="auth-page wrap">
+      <PageViewCount page="sign_in" />
         <section className="card auth-card" aria-live="polite">
           <p className="eyebrow">{brand.name}</p>
           <h1>{t("signIn.sentTitle")}</h1>
