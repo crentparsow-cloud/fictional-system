@@ -6,6 +6,7 @@ import { sendGiftReceived, sendGiftSent } from "@/lib/conversion-mail";
 import { openGiftLink } from "@/lib/gift-link";
 import { handleGiftEvent, type GiftMail, type GiftRepo, type PaidGift } from "@/lib/gift-webhook";
 import { reportOps } from "@/lib/ops-alerts";
+import { DISPUTE_ALERT_SOURCE } from "@/lib/stripe-webhook";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { countEventServer } from "@/lib/funnel";
 import { MARKETPLACE_TENANT_ID } from "@/lib/tenant";
@@ -85,6 +86,10 @@ export function giftRepo(admin: Admin): GiftRepo {
       const r = data as { changed?: boolean; was_claimed?: boolean };
       return { changed: Boolean(r?.changed), wasClaimed: Boolean(r?.was_claimed) };
     },
+    async recordDispute(disputeId, pi) {
+      const { error } = await admin.rpc("dispute_record_conversion", { p_dispute: disputeId, p_payment_intent: pi, p_kind: "gift" });
+      if (error) throw new Error(`dispute_record_conversion failed: ${error.code ?? error.message}`);
+    },
     async buyerContact(userId) {
       try {
         const { data, error } = await admin.auth.admin.getUserById(userId);
@@ -140,6 +145,10 @@ export function bundleRepo(admin: Admin): BundleRepo {
       if (error) throw new Error(`bundle_refund failed: ${error.code ?? error.message}`);
       return { changed: Boolean((data as { changed?: boolean })?.changed) };
     },
+    async recordDispute(disputeId, pi) {
+      const { error } = await admin.rpc("dispute_record_conversion", { p_dispute: disputeId, p_payment_intent: pi, p_kind: "bundle" });
+      if (error) throw new Error(`dispute_record_conversion failed: ${error.code ?? error.message}`);
+    },
   };
 }
 
@@ -165,12 +174,15 @@ export async function handleConversionEvent(event: Stripe.Event, origin: string)
     const tenantId = (event.data.object as { metadata?: Record<string, string> | null }).metadata?.tenant_id ?? MARKETPLACE_TENANT_ID;
     if (gift) {
       if (gift.action === "gift_paid") await countEventServer(admin, "gift_bought", { tenantId });
+      // MO-10: the same alert as a workbook or membership dispute. Never throws.
+      if (event.type === "charge.dispute.created") await reportOps(admin, "webhook_failure", DISPUTE_ALERT_SOURCE, "dispute_opened_gift");
       console.info("stripe webhook gift", { event: event.id, type: event.type, action: gift.action, gift: gift.giftId });
       return NextResponse.json({ received: true, action: gift.action });
     }
     const bundle = await handleBundleEvent(event, bundleRepo(admin));
     if (bundle) {
       if (bundle.action === "bundle_paid") await countEventServer(admin, "bundle_bought", { tenantId });
+      if (event.type === "charge.dispute.created") await reportOps(admin, "webhook_failure", DISPUTE_ALERT_SOURCE, "dispute_opened_bundle");
       console.info("stripe webhook bundle", { event: event.id, type: event.type, action: bundle.action, bundle: bundle.bundleId });
       return NextResponse.json({ received: true, action: bundle.action });
     }

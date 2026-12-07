@@ -42,10 +42,28 @@ export interface StripeDuplicateApi {
 
 const ENDED = new Set(["canceled", "incomplete_expired"]);
 
-export async function closeDuplicateSubscription(api: StripeDuplicateApi, subscriptionId: string): Promise<DuplicateClosed> {
+/**
+ * Why a subscription is closed and refunded. A duplicate membership (M9), or
+ * an organisation plan paid for when self-serve sign-up was off or the plan
+ * had been withdrawn (MO-07). The mark goes on the subscription in Stripe and
+ * the reason on the refund, so a retry finds what it did before.
+ */
+export interface CloseReason {
+  mark: string;
+  refundReason: "duplicate_membership" | "org_signup_refused" | "tenant_sale_refused";
+  stripeReason: "duplicate" | "requested_by_customer";
+}
+
+export const DUPLICATE_CLOSE: CloseReason = { mark: DUPLICATE_MARK, refundReason: "duplicate_membership", stripeReason: "duplicate" };
+
+/** RX2-5: a membership bought on a tenant site that was suspended, or whose checkout was switched off, before it was paid. */
+export const TENANT_SALE_REFUSED_MARK = "akana_tenant_sale_refused";
+export const TENANT_SALE_CLOSE: CloseReason = { mark: TENANT_SALE_REFUSED_MARK, refundReason: "tenant_sale_refused", stripeReason: "requested_by_customer" };
+
+export async function closeDuplicateSubscription(api: StripeDuplicateApi, subscriptionId: string, why: CloseReason = DUPLICATE_CLOSE): Promise<DuplicateClosed> {
   let sub = await api.subscriptions.retrieve(subscriptionId);
   if (!ENDED.has(sub.status)) {
-    sub = await api.subscriptions.cancel(subscriptionId, { invoice_now: false, prorate: false, cancellation_details: { comment: DUPLICATE_MARK } });
+    sub = await api.subscriptions.cancel(subscriptionId, { invoice_now: false, prorate: false, cancellation_details: { comment: why.mark } });
     if (!ENDED.has(sub.status)) throw new Error(`duplicate subscription still ${sub.status}`);
   }
 
@@ -62,15 +80,15 @@ export async function closeDuplicateSubscription(api: StripeDuplicateApi, subscr
 
   const existing = await api.refunds.list({ ...target, limit: 100 });
   const live = existing.data.filter((r) => r.status !== "failed" && r.status !== "canceled");
-  if (live.some((r) => r.metadata?.akana_refund_invoice === invoice.id && r.metadata?.akana_reason === "duplicate_membership")) {
+  if (live.some((r) => r.metadata?.akana_refund_invoice === invoice.id && r.metadata?.akana_reason === why.refundReason)) {
     return { subscription: sub, refund: "already_refunded" };
   }
   const remaining = invoice.amount_paid - live.reduce((sum, r) => sum + (r.amount ?? 0), 0);
   if (remaining <= 0) return { subscription: sub, refund: "already_refunded" };
 
   await api.refunds.create(
-    { ...target, amount: remaining, reason: "duplicate", metadata: { akana_reason: "duplicate_membership", akana_refund_invoice: invoice.id } },
-    { idempotencyKey: `akana-duplicate-refund-${invoice.id}` },
+    { ...target, amount: remaining, reason: why.stripeReason, metadata: { akana_reason: why.refundReason, akana_refund_invoice: invoice.id } },
+    { idempotencyKey: why === DUPLICATE_CLOSE ? `akana-duplicate-refund-${invoice.id}` : `akana-${why.refundReason}-${invoice.id}` },
   );
   return { subscription: sub, refund: "refunded" };
 }
