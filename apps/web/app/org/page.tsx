@@ -16,6 +16,7 @@ import {
 import { requireOrgConsole, withOrgParam } from "@/lib/org-pilot-server";
 import { createUserClient } from "@/lib/supabase/server";
 import { inviteToSeat, releaseSeat, resendSeatInvite, revokeSeatInvite } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Seats", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -70,8 +71,7 @@ export default async function OrgConsolePage({ searchParams }: { searchParams: S
   const supabase = await createUserClient();
 
   const summary = canRead ? await supabase.rpc("org_seat_summary", { p_org: ctx.org.id }) : { data: [], error: null };
-  if (summary.error) console.error("org_summary_failed", summary.error.code ?? "");
-  const licences = (summary.data ?? []) as Summary[];
+  const licences = rowsOf(summary, "org_summary") as Summary[];
 
   const invites = canManage
     ? (((
@@ -93,7 +93,7 @@ export default async function OrgConsolePage({ searchParams }: { searchParams: S
         .filter((l) => l.status !== "ended")
         .map(async (l) => {
           const r = await supabase.rpc("org_seat_roster", { p_licence: l.licence_id });
-          rosters.set(l.licence_id, (r.data ?? []) as Seat[]);
+          rosters.set(l.licence_id, rowsOf(r, "org_r") as Seat[]);
         }),
     );
   }
@@ -277,7 +277,7 @@ export default async function OrgConsolePage({ searchParams }: { searchParams: S
                   </table>
                   {canManage ? (
                     <p className="muted small">
-                      Releasing a seat frees it for someone else. The person keeps their account and everything they wrote, which stays private.
+                      Releasing a seat frees it for someone else. The person keeps their account and everything they wrote, which stays private. They cannot take a seat on this licence again with a join link. To bring them back, send them an invitation.
                     </p>
                   ) : null}
                 </div>
