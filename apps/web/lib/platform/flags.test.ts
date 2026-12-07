@@ -54,7 +54,7 @@ describe("flagOn", () => {
 describe("helpers", () => {
   it("knows its flags", () => {
     expect(COHORT_FLAGS.every(isCohortFlag)).toBe(true);
-    expect(isCohortFlag("live_payments")).toBe(false);
+    expect(isCohortFlag("demo_visible")).toBe(false);
     expect(isCohortFlag(7)).toBe(false);
   });
   it("parses a percentage", () => {
