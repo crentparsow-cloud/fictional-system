@@ -9,6 +9,9 @@
 # default is number order, as staging and a fresh project have them.
 # DB_PREFIX names the throwaway database (default akana_test).
 set -euo pipefail
+# Migrations are also run in the Supabase SQL editor, which does not understand
+# psql meta-commands. A line starting with a backslash fails there (7 December 2026).
+if grep -n '^\\' supabase/migrations/*.sql; then echo "psql meta-command in a migration: remove it" >&2; exit 1; fi
 cd "$(dirname "$0")/.."
 
 : "${DATABASE_URL:?set DATABASE_URL}"
