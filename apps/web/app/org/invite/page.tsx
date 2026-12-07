@@ -5,6 +5,7 @@ import { requireOrgConsole } from "@/lib/org-pilot-server";
 import { createUserClient } from "@/lib/supabase/server";
 import { revokeJoinLink } from "./actions";
 import { CsvInvite, JoinLinkMaker, StandingLinkMaker } from "./InviteTools";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Invite in bulk", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -61,8 +62,8 @@ export default async function OrgInvitePage({ searchParams }: { searchParams: Se
         .order("created_at", { ascending: false })
         .limit(50),
     ]);
-    licences = ((l.data ?? []) as Licence[]).filter((x) => !isPastIso(x.ends_at));
-    links = (k.data ?? []) as Link[];
+    licences = (rowsOf(l, "org_invite_l") as Licence[]).filter((x) => !isPastIso(x.ends_at));
+    links = rowsOf(k, "org_invite_k") as Link[];
   }
 
   return (
