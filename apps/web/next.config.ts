@@ -5,6 +5,7 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import { buildCsp, ONE_TAP_PATHS, sentryOrigin } from "./csp.mjs";
 import { cacheHeaderRules, IMAGE_CONFIG } from "./cache-headers.mjs";
 import { resolveDirection } from "./design-direction.mjs";
+import { hstsHeaderRules } from "./hsts.mjs";
 
 /**
  * Security headers (F-125). No third-party scripts or pixels on any host, by
@@ -21,7 +22,6 @@ const oneTapCsp = buildCsp({ oneTap: true, sentry });
 
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
-  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(self \"https://checkout.stripe.com\"), interest-cohort=()" },
@@ -49,7 +49,7 @@ const nextConfig: NextConfig = {
     return config;
   },
   // The Satori renderer reads its subset faces from disk (lib/design/og-fonts).
-  outputFileTracingIncludes: { "/og/[slug]": ["./lib/design/og-fonts/**"], "/covers/[code]": ["./lib/design/og-fonts/**"], "/dev/kit/cover": ["./lib/design/og-fonts/**"] },
+  outputFileTracingIncludes: { "/og/[slug]": ["./lib/design/og-fonts/**"], "/covers/[code]": ["./lib/design/og-fonts/**"], "/dev/kit/cover": ["./lib/design/og-fonts/**"], "/site/legal/[doc]": ["../../docs/legal/**"] },
   poweredByHeader: false,
   // 10.2: raster images (author-supplied covers, later) go through next/image with a short
   // size list, one format and a one year TTL. Generated covers are SVG and skip it.
@@ -58,6 +58,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
+      // AS-05: HSTS by host. Preload and includeSubDomains on Akana's own hosts only (hsts.mjs).
+      ...hstsHeaderRules(),
       // Google One Tap (13.1): accounts.google.com only on the pages that render
       // it, and only while the client id is set. A later match for the same
       // header key replaces the earlier value.

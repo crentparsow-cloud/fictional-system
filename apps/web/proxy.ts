@@ -1,6 +1,34 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isTenantSiteInternalPath, proxyRequestHeaders, resolveRequestTenant, routeDecision, tenantSignInEnabled, tenantSiteRoute } from "@/lib/tenant-resolve";
 import { refreshSession, stripSessionCookies } from "@/lib/supabase/proxy";
+import { publicCacheHeaders, tenantHomeCacheable, tenantHomeState } from "@/lib/public-cache";
+
+/**
+ * PR-02: a public cache header on signed-out marketing pages only (lib/public-cache.ts).
+ * RX2-4: on a tenant host the header also needs the page's own data to be
+ * there, so a fault, an empty catalogue or a closed site is never stored.
+ */
+async function withEdgeCache(
+  request: NextRequest,
+  response: NextResponse,
+  kind: "marketplace" | "white_label",
+  cookieNames: readonly string[],
+  tenantId?: string,
+): Promise<NextResponse> {
+  const add = publicCacheHeaders({
+    method: request.method,
+    path: request.nextUrl.pathname,
+    kind,
+    cookieNames,
+    headers: request.headers,
+    search: request.nextUrl.search,
+    setsCookie: response.headers.has("set-cookie") || response.cookies.getAll().length > 0,
+  });
+  if (!add) return response;
+  if (kind === "white_label" && !(tenantId && tenantHomeCacheable(await tenantHomeState(tenantId)))) return response;
+  for (const [k, v] of Object.entries(add)) response.headers.set(k, v);
+  return response;
+}
 
 /**
  * Host to tenant resolution (F-066) and session refresh (F-132).
@@ -22,6 +50,8 @@ import { refreshSession, stripSessionCookies } from "@/lib/supabase/proxy";
  * to the reader routes. docs/TENANT_SIGN_IN.md.
  */
 export async function proxy(request: NextRequest) {
+  // Read before any session cookie is stripped from the request.
+  const cookieNames = request.cookies.getAll().map((c) => c.name);
   const host = request.headers.get("host") ?? "";
   const tenant = await resolveRequestTenant(host);
   const path = request.nextUrl.pathname;
@@ -51,14 +81,14 @@ export async function proxy(request: NextRequest) {
     }
     // The catalogue and the locked pages never see a session.
     stripSessionCookies(request, headers);
-    if (url) return NextResponse.rewrite(url, { request: { headers } });
-    return NextResponse.next({ request: { headers } });
+    const plain = url ? NextResponse.rewrite(url, { request: { headers } }) : NextResponse.next({ request: { headers } });
+    return withEdgeCache(request, plain, "white_label", cookieNames, tenant.id ?? undefined);
   }
   // The tenant site's own pages exist only behind that rewrite.
   if (isTenantSiteInternalPath(path)) return new NextResponse("Not found", { status: 404 });
 
   const { response } = await refreshSession(request, headers, { kind: "marketplace", tenantId: tenant.id });
-  return response;
+  return withEdgeCache(request, response, "marketplace", cookieNames);
 }
 
 export const config = {
