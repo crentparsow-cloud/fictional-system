@@ -1,6 +1,8 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { getReaderSession } from "@/lib/auth";
 import { NO_STORE, requireOwnedEnrolment } from "@/lib/enrolment";
+import { readBoundedJson } from "@/lib/request-body";
 import { originFrom } from "@/lib/partner";
 import { sendStageUpdate } from "@/lib/partner-flow";
 import { createPartnerMail, mailerEnvFromProcess } from "@/lib/partner-mail";
@@ -37,6 +39,9 @@ import { announceFinish } from "@/lib/friends/server";
  */
 export const dynamic = "force-dynamic";
 
+/** An enrolment id, a kind, a short ref and a unit: well under this. */
+const BODY_MAX_BYTES = 4096;
+
 const Body = z
   .object({
     enrolment: z.string().uuid(),
@@ -51,16 +56,15 @@ const Body = z
   .strict();
 
 export async function POST(request: NextRequest) {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    return NextResponse.json({ error: "invalid_json" }, { status: 400, headers: NO_STORE });
-  }
-  const parsed = Body.safeParse(raw);
+  // Review AS-01: the session first, then a body read with a hard cap.
+  const session = await getReaderSession();
+  if (!session) return NextResponse.json({ error: "sign_in_required" }, { status: 401, headers: NO_STORE });
+  const body = await readBoundedJson(request, BODY_MAX_BYTES);
+  if (!body.ok) return NextResponse.json({ error: body.error }, { status: body.status, headers: NO_STORE });
+  const parsed = Body.safeParse(body.value);
   if (!parsed.success) return NextResponse.json({ error: "invalid_body" }, { status: 400, headers: NO_STORE });
 
-  const check = await requireOwnedEnrolment(parsed.data.enrolment);
+  const check = await requireOwnedEnrolment(parsed.data.enrolment, session);
   if (!check.ok) return check.response;
 
   const { error } = await check.supabase
