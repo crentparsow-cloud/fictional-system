@@ -9,6 +9,7 @@ import { getT } from "@/lib/i18n";
 import { publicRobots } from "@/lib/indexing";
 import { breadcrumbLd, collectionPageLd, ldString } from "@/lib/public-seo";
 import { siteOrigin } from "@/lib/site-url";
+import { PageViewCount } from "@/components/PageViewCount";
 
 /**
  * The Book Club Hub (14.16): programmes a group can work through together,
@@ -22,6 +23,7 @@ export const metadata: Metadata = {
   title: "Book clubs",
   description: `Workbooks a book club can work through together, with a plan for each meeting. Built from books, on ${brand.name}.`,
   alternates: { canonical: "/book-clubs" },
+  openGraph: { title: "Book clubs", description: `Workbooks a book club can work through together, with a plan for each meeting. Built from books, on ${brand.name}.`, url: "/book-clubs", type: "website" },
   robots: publicRobots(),
 };
 
@@ -41,6 +43,7 @@ export default async function BookClubHubPage() {
 
   return (
     <main className="b-clubs">
+      <PageViewCount page="book_clubs" />
       <header className="b-band-hero">
         <div className="wrap b-centre">
           <nav className="b-crumbs" aria-label="Breadcrumb">
@@ -105,7 +108,8 @@ export default async function BookClubHubPage() {
         </section>
 
         <p className="b-more">
-          Running a group for a church or a team? <Link href="/organisations">See Akana for organisations</Link>.
+          Want six places on one workbook for your group, paid once? See <Link href="/for-groups">Akana for groups</Link>. Running a group for a church, a
+          charity or a team? <Link href="/organisations">See Akana for organisations</Link>.
         </p>
 
         <footer className="b-notes">
