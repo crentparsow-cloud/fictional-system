@@ -21,7 +21,6 @@
 -- 4. MO-09. The author's referred-member share follows the ledger: a
 --    dispute takes it back like a refund, a dispute won gives it back.
 -- 5. MO-10. Disputes on gifts and bundles are recorded in payment_disputes.
-\set ON_ERROR_STOP on
 
 -- ---------------------------------------------------------------------------
 -- 1. MO-01. The author rates in force, readable by anyone.
