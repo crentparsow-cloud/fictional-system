@@ -24,6 +24,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="admin-shell">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <header className="admin-bar">
         <div className="wrap admin-bar-inner">
           <Link href="/admin" className="admin-brand">
@@ -32,7 +35,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <SignOutButton label="Sign out" className="btn secondary admin-signout" />
         </div>
       </header>
-      <main id="main" className="wrap admin-main">
+      <main id="main" className="wrap admin-main" tabIndex={-1}>
         {children}
       </main>
     </div>
