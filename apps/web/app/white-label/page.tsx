@@ -17,6 +17,7 @@ export const metadata: Metadata = {
   title: "Your own branded site",
   description: `Run your list of workbooks on a site under your own name, built and hosted by ${brand.name}.`,
   alternates: { canonical: "/white-label" },
+  openGraph: { title: "Your own branded site", description: `Run your list of workbooks on a site under your own name, built and hosted by ${brand.name}.`, url: "/white-label", type: "website" },
 };
 
 const SAME = [
