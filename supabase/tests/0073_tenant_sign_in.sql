@@ -311,7 +311,7 @@ begin
   begin perform public.tenant_reader_set_health_consent('attacker-v0'); raise exception 'an arbitrary consent version was stamped'; exception when check_violation then null; end;
   if (select adult_confirmed or health_consent from public.tenant_reader_gates()) then raise exception 'a refused call still wrote'; end if;
 
-  perform public.tenant_reader_confirm_adult('reader-2026-10');
+  perform public.tenant_reader_confirm_adult('reader-1.0');
   if not (select adult_confirmed and terms_accepted and not health_consent and can_write from public.tenant_reader_gates()) then
     raise exception 'gates not recorded';
   end if;
@@ -319,8 +319,8 @@ begin
   if not (select health_consent from public.tenant_reader_gates()) then raise exception 'health consent not recorded'; end if;
   -- Asking again adds nothing: the account's hourly limit on acceptances (AKT29) cannot be used up from here.
   for i in 1..30 loop
-    if public.tenant_reader_accept_terms('reader-2026-10') then raise exception 'a second acceptance of the same version was written'; end if;
-    perform public.tenant_reader_confirm_adult('reader-2026-10');
+    if public.tenant_reader_accept_terms('reader-1.0') then raise exception 'a second acceptance of the same version was written'; end if;
+    perform public.tenant_reader_confirm_adult('reader-1.0');
     perform public.tenant_reader_set_health_consent('health-2026-10');
   end loop;
 end $$;
@@ -345,7 +345,7 @@ begin
 end $$;
 select set_config('request.jwt.claims', '', true);
 select test_as_tenant_reader('a7300000-0000-0000-0000-000000000001', 'a7300000-0000-0000-0000-0000000000b1');
-select public.tenant_reader_confirm_adult('reader-2026-10'), public.tenant_reader_set_health_consent('health-2026-10');
+select public.tenant_reader_confirm_adult('reader-1.0'), public.tenant_reader_set_health_consent('health-2026-10');
 reset role;
 do $$ begin
   if (select adult_confirmed_at > now() - interval '29 days' or health_consent_at > now() - interval '29 days' or health_consent_version <> 'health-2026-10'
@@ -356,7 +356,7 @@ end $$;
 -- The same reader on the Akana site can still accept terms: the tenant calls used none of the hourly limit.
 select set_config('request.jwt.claims', '', true);
 select test_as('a7300000-0000-0000-0000-000000000001');
-select public.accept_terms('reader_terms', 'reader-2026-10', 'reask');
+select public.accept_terms('reader_terms', 'reader-1.0', 'reask');
 reset role;
 insert into public.answers (enrolment_id, field, sealed, key_id)
   select id, 'f1', 'v1.a', 'k1' from public.enrolments
@@ -456,7 +456,7 @@ begin
 
   -- Functions that were never granted.
   begin perform public.set_health_consent('health-2026-10'); raise exception 'ran set_health_consent'; exception when insufficient_privilege then null; end;
-  begin perform public.accept_terms('reader_terms', 'reader-2026-10', 'signup'); raise exception 'ran accept_terms'; exception when insufficient_privilege then null; end;
+  begin perform public.accept_terms('reader_terms', 'reader-1.0', 'signup'); raise exception 'ran accept_terms'; exception when insufficient_privilege then null; end;
   begin perform public.terms_status('reader_terms'); raise exception 'ran terms_status'; exception when insufficient_privilege then null; end;
   begin perform public.award_milestones(); raise exception 'ran award_milestones'; exception when insufficient_privilege then null; end;
   begin perform public.flag_on('tenant_sign_in'); raise exception 'ran flag_on'; exception when insufficient_privilege then null; end;
@@ -497,7 +497,7 @@ begin
   select (select count(*) from public.enrolments) + (select count(*) from public.answers) + (select count(*) from public.progress_events) + (select count(*) from public.workbook_sections) into n;
   if n <> 0 then raise exception 'a token with no tenant claim sees % rows', n; end if;
   begin perform public.tenant_reader_gates(); raise exception 'gates answered a token with no tenant claim'; exception when insufficient_privilege then null; end;
-  begin perform public.tenant_reader_confirm_adult('reader-2026-10'); raise exception 'confirm answered a token with no tenant claim'; exception when insufficient_privilege then null; end;
+  begin perform public.tenant_reader_confirm_adult('reader-1.0'); raise exception 'confirm answered a token with no tenant claim'; exception when insufficient_privilege then null; end;
   begin perform public.tenant_reader_set_health_consent('health-2026-10'); raise exception 'consent answered a token with no tenant claim'; exception when insufficient_privilege then null; end;
 end $$;
 reset role;
@@ -765,7 +765,7 @@ begin
   exception when insufficient_privilege then null; end;
   begin perform public.tenant_reader_gates(); raise exception 'a revoked session still reads the gates'; exception when insufficient_privilege then null; end;
   begin perform public.tenant_reader_set_health_consent('health-2026-10'); raise exception 'a revoked session still writes consent'; exception when insufficient_privilege then null; end;
-  begin perform public.tenant_reader_confirm_adult('reader-2026-10'); raise exception 'a revoked session still confirms'; exception when insufficient_privilege then null; end;
+  begin perform public.tenant_reader_confirm_adult('reader-1.0'); raise exception 'a revoked session still confirms'; exception when insufficient_privilege then null; end;
 end $$;
 reset role;
 update public.tenant_session_scopes set revoked_at = null where session_id = 'a7300000-0000-0000-0000-000000005e10';
@@ -1007,7 +1007,7 @@ insert into public.enrolments (id, user_id, tenant_id, workbook_id, version_id) 
 select set_config('request.jwt.claims', '', true);
 select test_as_tenant_reader('a7300000-0000-0000-0000-000000000005', 'a7300000-0000-0000-0000-0000000000b1');
 do $$ begin
-  perform public.tenant_reader_confirm_adult('reader-2026-10');
+  perform public.tenant_reader_confirm_adult('reader-1.0');
   perform public.tenant_reader_set_health_consent('health-2026-10');
   if not (select health_consent from public.tenant_reader_gates()) then raise exception 'a first consent was not recorded'; end if;
   begin perform count(*) from public.health_consent_withdrawals; raise exception 'a tenant session read the withdrawals'; exception when insufficient_privilege then null; end;
@@ -1108,8 +1108,8 @@ begin
   if tenant_scope.can_write() then raise exception 'can_write is true while a deletion is pending'; end if;
 
   -- R2-3. Read only means read only on a tenant host too.
-  begin perform public.tenant_reader_confirm_adult('reader-2026-10'); raise exception 'adult confirmed while read only'; exception when sqlstate 'AKR01' then null; end;
-  begin perform public.tenant_reader_accept_terms('reader-2026-10'); raise exception 'terms accepted while read only'; exception when sqlstate 'AKR01' then null; end;
+  begin perform public.tenant_reader_confirm_adult('reader-1.0'); raise exception 'adult confirmed while read only'; exception when sqlstate 'AKR01' then null; end;
+  begin perform public.tenant_reader_accept_terms('reader-1.0'); raise exception 'terms accepted while read only'; exception when sqlstate 'AKR01' then null; end;
   begin perform public.tenant_reader_set_health_consent('health-2026-10'); raise exception 'consent given while read only'; exception when sqlstate 'AKR01' then null; end;
   begin
     insert into public.enrolments (user_id, tenant_id, workbook_id, version_id) values
@@ -1148,7 +1148,7 @@ select set_config('request.jwt.claims', '', true);
 select test_as_tenant_reader('a7300000-0000-0000-0000-000000000006', 'a7300000-0000-0000-0000-0000000000b1');
 do $$ begin
   if not (select can_write from public.tenant_reader_gates()) then raise exception 'can_write is false with no deletion pending'; end if;
-  perform public.tenant_reader_confirm_adult('reader-2026-10');
+  perform public.tenant_reader_confirm_adult('reader-1.0');
   insert into public.progress_events (enrolment_id, kind, ref) values ('a7300000-0000-0000-0000-0000000000f7', 'unit_opened', 'r2-3');
 end $$;
 reset role;
