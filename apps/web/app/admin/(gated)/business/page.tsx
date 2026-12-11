@@ -29,8 +29,8 @@ interface Row {
  * community groups using Akana for their people. The manual-sales pilot:
  * staff create the organisation, record a licence once terms are agreed and
  * an invoice is raised outside the app, and invite the person who will run
- * it. No organisation goes live until the lawyer approves the organisation
- * terms and DPA (O10) and Crent sets prices (N2).
+ * it. No organisation goes live until the organisation terms and DPA (O10)
+ * are published for organisations to accept and Crent sets prices (N2).
  */
 export default async function AdminBusinessPage({ searchParams }: { searchParams: Promise<Search> }) {
   const staff = await getStaffSession("/admin/business");
@@ -52,8 +52,8 @@ export default async function AdminBusinessPage({ searchParams }: { searchParams
       <h1>Customers</h1>
       <p className="muted">Organisations that use Akana for their people. Seats are sold by hand and invoiced outside the app.</p>
       <p className="admin-note" role="note">
-        Pilot only. The organisation terms, DPA and privacy notice section are drafts for the lawyer (docs/legal). Do not start a real organisation
-        until they are approved and prices are set.
+        Pilot only. The organisation terms, DPA and privacy notice section are in docs/legal, but organisations cannot yet see or accept them in
+        the app. Do not start a real organisation until they are published and prices are set.
       </p>
       <OrgNoticeLine code={sp.notice} />
 

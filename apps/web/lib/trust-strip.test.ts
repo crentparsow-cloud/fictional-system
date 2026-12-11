@@ -5,7 +5,7 @@ describe("trust strip", () => {
   it("says the four plain things for a membership", () => {
     const text = trustItems("membership").map((i) => i.text).join(" ");
     expect(text).toMatch(/sealed/);
-    expect(text).toMatch(/No trackers/);
+    expect(text).toMatch(/No advertising trackers or pixels/);
     expect(text).toMatch(/Your 14-day cancellation right under UK law/);
     expect(text).toMatch(/Cancel in two taps/);
   });

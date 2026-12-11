@@ -82,7 +82,8 @@ function minorFor(rows: readonly PricePointRowLike[], id: string): number | null
 }
 
 export const CANCEL_TERMS = "Cancel in two taps: You, then Cancel membership. You do not have to give a reason.";
-const COOLING = "Cancel in the first 14 days and you are refunded for the days you have not used.";
+const COOLING = "Cancel within 14 days of your first payment and you are refunded for the days you have not used.";
+const COOLING_YEARLY = "Cancel within 14 days of your first payment, or of a yearly renewal, and you are refunded for the days you have not used.";
 
 function trialTerm(plan: "monthly" | "yearly", days: number, price: string): string | null {
   return days > 0 ? `Starts with a trial: ${trialLabel(plan, days, price)}. A card is needed to start it. Nothing is taken until the first payment date, and we email you three days before.` : null;
@@ -109,7 +110,7 @@ export function planCards(input: PricingInput): PlanCard[] {
       terms: [
         ...(trialTerm("yearly", input.trial.yearly, total) ? [trialTerm("yearly", input.trial.yearly, total)!] : []),
         "Renews once a year, automatically, until you cancel. We email you before each renewal.",
-        COOLING,
+        COOLING_YEARLY,
         CANCEL_TERMS,
       ],
       checkout: input.open.yearly ? "yearly" : null,
@@ -169,7 +170,7 @@ export function planCards(input: PricingInput): PlanCard[] {
       terms: [
         "One person pays and owns the membership. The second person joins from a link, and each of you keeps your own answers private to you.",
         "Renews once a year, automatically, until you cancel. We email you before each renewal. If the person who pays cancels, you both lose access at the end of the paid period.",
-        COOLING,
+        COOLING_YEARLY,
         CANCEL_TERMS,
       ],
       checkout: "two_yearly",
@@ -191,7 +192,7 @@ export function planCards(input: PricingInput): PlanCard[] {
     terms: [
       "Yours to keep. No renewal.",
       "Week 1 is free, no card. Read the first week before you decide.",
-      "Access starts when you pay. Because it starts at once, the 14-day right to cancel ends then, as the box at checkout says.",
+      "Access starts when you pay, because you ask for that at checkout. Your 14-day right to cancel ends then. Your rights if a workbook is faulty stay.",
     ],
     checkout: null,
     href: "/explore",
@@ -231,8 +232,8 @@ export const FAQ: readonly Faq[] = [
     a: "Yes, at any time. Go to You, then Cancel membership, then press Cancel. That is two taps. You do not have to give a reason. You can also write to support and say you want to cancel, and we will do it. We email you to confirm as soon as it is done. You keep access until the end of the period you have paid for, and nothing more is charged.",
   },
   {
-    q: "What if I cancel in the first 14 days?",
-    a: "Your membership ends that day and you are refunded for the days you have not used. The refund goes back to the card you paid with and the email we send says how much.",
+    q: "What if I cancel soon after paying?",
+    a: "If you cancel within 14 days of your first payment, or of a yearly renewal, your membership ends that day and you are refunded for the days you have not used. With a trial, the 14 days start from the first payment after the trial. The refund goes back to the card you paid with and the email we send says how much. If you cancel during a trial, you are not charged.",
   },
   {
     q: "What happens to my answers if I cancel?",
@@ -252,6 +253,6 @@ export const FAQ: readonly Faq[] = [
   },
   {
     q: "Do you track me?",
-    a: "No. There are no advertising trackers, pixels or third-party scripts on Akana.",
+    a: "No. There are no advertising trackers or pixels on Akana, and no analytics cookies. We count page visits ourselves, without a cookie or a profile, and you can turn that off on the What we count page. If sign-in with Google is offered, Google's sign-in script loads on the sign-in page. If error reporting is switched on, a report of a page error goes to our error-tracking provider, without your answers, email address or IP address. The cookie statement has the details.",
   },
 ];

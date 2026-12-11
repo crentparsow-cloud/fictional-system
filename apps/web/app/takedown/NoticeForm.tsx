@@ -193,7 +193,7 @@ export function NoticeForm({ kind }: { kind: "notice" | "counter_notice" }) {
               id="accurate"
               error={err.accurate}
               checked={v.accurate}
-              label="The information in this notice is accurate and complete. Under penalty of perjury, I am the rights holder or I am authorised to act for them."
+              label="The information in this notice is accurate and complete. I am the rights holder or I am authorised to act for them."
             />
           </>
         ) : (
@@ -202,14 +202,14 @@ export function NoticeForm({ kind }: { kind: "notice" | "counter_notice" }) {
               id="good_faith"
               error={err.good_faith}
               checked={v.good_faith}
-              label="Under penalty of perjury, I believe in good faith that the material was removed by mistake or because it was misidentified."
+              label="I believe in good faith that the material was removed by mistake or because it was misidentified."
             />
             <Check id="accurate" error={err.accurate} checked={v.accurate} label="The information in this counter-notice is accurate." />
             <Check
               id="jurisdiction"
               error={err.jurisdiction}
               checked={v.jurisdiction}
-              label="I consent to the jurisdiction of the federal district court for my address, or if I am outside the United States, any judicial district in which Akana may be found, and I will accept service of process from the person who sent the notice or their agent."
+              label="If the person who sent the notice takes this to court, I agree that they may send court papers to me at the address I have given."
             />
           </>
         )}

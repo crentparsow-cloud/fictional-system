@@ -186,13 +186,17 @@ export function giftCheckoutParams(i: GiftCheckoutInput): Stripe.Checkout.Sessio
     tax_id_collection: { enabled: true },
     customer_email: i.buyerEmail ?? undefined,
     client_reference_id: i.userId,
-    custom_text: { submit: { message: "A gift is paid for once. Nothing renews. The person you give it to does not need a card." } },
+    custom_text: { submit: { message: GIFT_SUBMIT_NOTICE } },
     metadata: { kind: "gift", user_id: i.userId, tenant_id: i.tenantId, months: String(i.months) },
     payment_intent_data: { metadata: { kind: "gift", user_id: i.userId, months: String(i.months) } },
     success_url: i.successUrl,
     cancel_url: i.cancelUrl,
   };
 }
+
+/** The line on Stripe's page above the pay button for a gift: what renews, the claim period and the 14 days to cancel. */
+export const GIFT_SUBMIT_NOTICE =
+  "A gift is paid for once. Nothing renews. The person you give it to does not need a card. They have 365 days to claim it, and an unclaimed gift is not refunded after that. You can cancel within 14 days of buying for a full refund.";
 
 /** The claim link for a token. */
 export function claimUrl(origin: string, token: string): string {

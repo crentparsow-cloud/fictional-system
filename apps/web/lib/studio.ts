@@ -8,8 +8,9 @@
  *    only as a sha256 hash (the check-in partner pattern, lib/partner.ts).
  *  - Only Akana staff make or unmake an organisation owner.
  *  - A bio goes public only after staff approve it.
- *  - The licence text is a lawyer draft. Nobody signs it for a real book
- *    until a lawyer-approved version exists.
+ *  - Nobody signs the licence for a real book until its version is approved
+ *    (a licence_texts row added by migration, then approved by a platform
+ *    owner through app.licence_text_approve).
  *  - A workbook cannot go live without an active licence for its book.
  */
 import { claimPatterns, CLAIM_ALLOW } from "@akana/validate";
@@ -166,9 +167,14 @@ export function bioClaimFlags(bio: string): string[] {
 // Licence (F-036)
 // ---------------------------------------------------------------------------
 
-/** The licence text on file. A new lawyer version is a new file and a new row in licence_texts. */
+/**
+ * The licence text on file. A new version changes this constant and needs a
+ * new row in licence_texts with the hash of the file, added by migration;
+ * a platform owner then approves it. Until that row exists and is approved,
+ * signing stays closed.
+ */
 export const LICENCE_FILE = "author-licence.md";
-export const LICENCE_VERSION = "0.1.0-draft";
+export const LICENCE_VERSION = "1.0.0";
 
 export type LicenceTextRow = { version: string; status: "draft" | "approved" | "retired"; is_placeholder: boolean; content_sha256: string };
 
@@ -193,7 +199,7 @@ export function licenceTextState(row: LicenceTextRow | null | undefined, fileSha
 }
 
 export const LICENCE_DRAFT_NOTICE =
-  "This licence is a draft waiting for the lawyer. You can read it, but nobody can sign it for a real book until the approved version is in place.";
+  "This version of the licence is not open for signing yet. You can read it now. Nobody can sign it for a real book until Akana has approved it.";
 
 export const LICENCE_STATUS_LABELS: Record<string, string> = {
   test_only: "Test signature on the draft",
@@ -350,7 +356,7 @@ export function checklist(c: ChecklistInput, q = ""): ChecklistItem[] {
             ? "Your signed copy is with Akana to check."
             : c.licence === "test_only"
               ? "Signed as a test on the draft. It does not count."
-              : "Waiting for the lawyer's approved version. You can read the draft now.",
+              : "Waiting for Akana to open the licence for signing. You can read it now.",
       href: `/studio/books${q}`,
     },
     {

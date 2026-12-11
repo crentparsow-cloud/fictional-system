@@ -108,7 +108,14 @@ function mix(fg: string, bg: string, a: number): string {
 }
 
 // ---------- footer ----------
-const PLACEHOLDER_COMPANY = "[Company name], [company address]";
+/**
+ * The company line every email carries while POSTAL_ADDRESS is not set. The
+ * same facts as the web pages (apps/web/lib/company.ts, companyLine()); this
+ * package cannot import that file, so change both together. A real
+ * POSTAL_ADDRESS still replaces it. Marketing and progress mail stays refused
+ * until POSTAL_ADDRESS is set (isPostalPlaceholder, mailer.ts).
+ */
+export const DEFAULT_COMPANY = "Akana Holdings, a company registered in England and Wales, registered office 128 City Road, London EC1V 2NX";
 
 /** True when the postal address is missing or still a placeholder. The mailer refuses marketing and progress mail in that state. */
 export function isPostalPlaceholder(postal: string | null | undefined): boolean {
@@ -118,7 +125,7 @@ export function isPostalPlaceholder(postal: string | null | undefined): boolean 
 
 /** The footer for each kind of email. Returns buttons and lines. */
 export function footerText(kind: FooterKind, links: FooterLinks, postal?: string | null, otherName?: string): Footer {
-  const company = isPostalPlaceholder(postal) ? PLACEHOLDER_COMPANY : (postal ?? "").trim();
+  const company = isPostalPlaceholder(postal) ? DEFAULT_COMPANY : (postal ?? "").trim();
   const other = otherName && otherName.trim() ? otherName.trim() : "your friend";
   const settings = links.manage ? [{ label: "Email settings", url: links.manage }] : [];
   const unsub = links.unsubscribe ?? links.oneClick;

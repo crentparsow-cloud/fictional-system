@@ -20,14 +20,14 @@ export const TRUST_CLAIMS: readonly TrustClaim[] = [
     enforcedBy: ["packages/seal/src/index.ts", "apps/web/lib/sealing.ts", "supabase/migrations/0003_answers.sql"],
   },
   {
-    title: "No ad pixels or third-party trackers",
-    body: "The site loads scripts from Akana only. The one exception is Stripe's payment page. A check in every build fails if any other script source is added.",
+    title: "No ad pixels or advertising trackers",
+    body: "Our pages load scripts from Akana only, with one exception. If sign-in with Google is offered, Google's sign-in script runs on the sign-in page and on the sign-in step of a free first unit, and nowhere else. You pay on Stripe's own page. A check in every build fails if any other script source is added.",
     enforcedBy: ["apps/web/next.config.ts", "scripts/check-csp.mjs", "apps/web/e2e/third-party.spec.ts"],
   },
   {
     title: "Only the cookies we need",
-    body: "We set the cookies that keep you signed in and the site secure. Two more are short and plain: one holds the address you typed for ten minutes while you sign in, and one is set only if you ask us not to count your visits. None is for advertising or tracking. That is why there is no cookie banner.",
-    enforcedBy: ["apps/web/lib/supabase/server.ts", "apps/web/lib/supabase/proxy.ts", "apps/web/app/(auth)/sign-in/action.ts", "apps/web/app/counting/action.ts", "docs/legal/cookie-statement.md"],
+    body: "Our own cookies keep you signed in and keep sign-in secure. Two of them last ten minutes while you sign in with a code. One more is set only if you ask us not to count your visits. None is for advertising or tracking. If sign-in with Google is offered, Google may use its own cookies on the sign-in page. The cookie statement lists every one.",
+    enforcedBy: ["apps/web/lib/supabase/server.ts", "apps/web/lib/supabase/proxy.ts", "apps/web/lib/tenant-session-store.ts", "apps/web/app/(auth)/sign-in/action.ts", "apps/web/app/counting/action.ts", "apps/web/csp.mjs", "docs/legal/cookie-statement.md"],
   },
   {
     title: "Emails never name your workbook",
@@ -35,9 +35,9 @@ export const TRUST_CLAIMS: readonly TrustClaim[] = [
     enforcedBy: ["packages/emails/src/reader.ts", "packages/emails/src/reader.test.ts", "packages/emails/src/partner.test.ts"],
   },
   {
-    title: "Consent before health information",
-    body: "Before your first wellbeing workbook opens, we ask for your explicit consent to store what you write. If you withdraw it, new answers in wellbeing workbooks are not saved. If the wording changes, we ask again.",
-    enforcedBy: ["supabase/migrations/0006_consent.sql", "apps/web/lib/consent.ts"],
+    title: "Consent before health or faith information",
+    body: "Before your first wellbeing workbook opens, and before your first faith workbook, we ask for your explicit consent to store what you write. If you withdraw it, new answers in those workbooks are not saved. If the wording changes, we ask again.",
+    enforcedBy: ["supabase/migrations/0006_consent.sql", "supabase/migrations/0015_taxonomy_faith_consent.sql", "apps/web/lib/consent.ts", "apps/web/app/(reader)/consent/faith/page.tsx"],
   },
   {
     title: "Help now, one tap away",
@@ -61,7 +61,7 @@ export const TRUST_CLAIMS: readonly TrustClaim[] = [
   },
   {
     title: "Your work is yours to take or delete",
-    body: "You can download everything you wrote at any time: answers, highlights, notes and check-ins. If you ask to delete your account, billing stops straight away and the account is deleted 7 days later. Any customer record our payment provider holds for you is then cleared of your name and contact details. The provider keeps its own record of each card payment, as the law requires of it. Purchase records are kept because tax law requires it. They do not include your work.",
+    body: "You can download everything you wrote at any time: answers, highlights, notes and check-ins. If you ask to delete your account, any membership is set not to renew straight away, and the account is deleted 7 days later. A membership payment taken after you asked is refunded when the deletion is done. Any customer record our payment provider holds for you is then cleared of your name and contact details. The provider keeps its own record of each card payment, as the law requires of it. Purchase records are kept because tax law requires it. They do not include your work.",
     enforcedBy: [
       "apps/web/app/api/export/route.ts",
       "apps/web/lib/account-data-server.ts",
@@ -93,7 +93,7 @@ export const NEVER_COLLECT: readonly TrustClaim[] = [
   },
   {
     title: "Advertising identifiers",
-    body: "There are no ad networks, pixels or analytics scripts on the site to collect them.",
+    body: "There are no ad networks, pixels or analytics scripts on the site to collect them. Our own counting uses no cookie and no advertising identifier.",
     enforcedBy: ["apps/web/next.config.ts", "scripts/check-csp.mjs"],
   },
   {
@@ -120,7 +120,7 @@ export const TRUST_COMPARISON: readonly TrustComparison[] = [
   {
     practice: "Trackers",
     others: "Load ad pixels, analytics scripts and session recorders from other companies, which follow you from site to site.",
-    akana: "Loads scripts from Akana only. Stripe's payment page is the one outside page you reach, and only when you pay. A check in every build fails if another script source is added.",
+    akana: "Loads no ad pixels, analytics scripts or session recorders. Our pages load scripts from Akana only, except an optional sign-in script on the sign-in pages when that sign-in option is offered. You reach the payment provider's page only when you pay. A check in every build fails if another script source is added.",
     enforcedBy: ["apps/web/next.config.ts", "scripts/check-csp.mjs", "apps/web/e2e/third-party.spec.ts"],
   },
   {

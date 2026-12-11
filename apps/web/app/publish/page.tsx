@@ -29,7 +29,7 @@ export const dynamic = "force-static";
 export const revalidate = 300;
 
 /**
- * F-001. Copy is the draft in docs/legal/publish-with-akana-copy.md. The
+ * F-001. Copy follows docs/legal/publish-with-akana-copy.md. The
  * revenue share figures are read from the royalty setting the ledger pays
  * from (public.royalty_rates, 0079; MO-01), never written here. The enquiry form posts to the
  * submitEnquiry server action: one row in public.leads through
@@ -69,7 +69,7 @@ const DOES_NOT = [
   "Publish anything you have not approved",
   "Show you, or anyone, what a reader writes",
   "Make health, income or outcome claims on your behalf",
-  "Run ads or trackers on any page",
+  "Run ads, advertising pixels or cross-site tracking",
   "Charge readers for demo or sample content",
 ];
 
@@ -115,7 +115,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What happens if I want to leave?",
-    a: "The licence sets out the notice period. Readers who already bought the workbook keep access to the version they bought.",
+    a: "Either side can end the licence with 90 days' notice by email. Readers who already bought the workbook keep access to the version they bought and to their own answers. We pay you everything you earned up to the end date.",
   },
 ];
 

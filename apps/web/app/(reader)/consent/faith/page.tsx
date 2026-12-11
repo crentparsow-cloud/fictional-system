@@ -18,8 +18,8 @@ type Search = { error?: string; next?: string };
  * and Spirituality shelf, built like the health data consent (F-026). Using a
  * faith title can reveal religious belief, which is special category data,
  * so the screen says plainly what is stored and why, and asks for explicit
- * consent under Article 9(2)(a). The wording has not yet been reviewed by
- * the lawyer [check legal]; change FAITH_CONSENT_VERSION when it changes.
+ * consent under Article 9(2)(a). Change FAITH_CONSENT_VERSION whenever the
+ * wording changes in a way that matters, so readers are asked again.
  * The workbook is not named here.
  */
 export default async function FaithConsentPage({ searchParams }: { searchParams: Promise<Search> }) {

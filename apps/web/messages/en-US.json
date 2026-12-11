@@ -51,7 +51,7 @@
   "signIn.errorGoogle": "We're sorry. Google sign-in did not work just now. Try again, or use an email link.",
   "signIn.google": "Continue with Google",
   "signIn.or": "or",
-  "signIn.privacy": "No ad pixels. No third-party trackers.",
+  "signIn.privacy": "No ad pixels and no advertising cookies. If Continue with Google is shown, Google's sign-in script runs on this page.",
   "welcome.title": "Before you start",
   "welcome.lead": "Akana workbooks are written for adults. Please confirm you are 18 or over to continue.",
   "welcome.confirm": "I am 18 or over",

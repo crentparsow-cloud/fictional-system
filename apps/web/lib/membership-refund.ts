@@ -22,8 +22,9 @@ import type Stripe from "stripe";
  * window opened, on the UK calendar (Europe/London), as the Consumer
  * Contracts Regulations 2013 count it (regulation 30). Not 14 times 24
  * hours: a member who joined at 09:00 on 1 December may cancel until
- * midnight at the end of 15 December, across a clock change too. The
- * solicitor is asked to confirm this reading (docs/compliance/legal-corrections.md).
+ * midnight at the end of 15 December, across a clock change too. This is
+ * the reading the reader terms and refund policy state (legal board, 11
+ * December 2026; K2 in docs/compliance/legal-corrections.md).
  *
  * The amount: amount paid times unused whole days over days in the period,
  * rounded down to the penny.

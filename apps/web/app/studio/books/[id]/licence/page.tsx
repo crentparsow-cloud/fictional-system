@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PrivateFileUpload } from "@/components/files/PrivateFileUpload";
 import { LicenceDraftBanner, StudioNotice } from "@/components/studio/StudioBits";
+import { fillLegalText, legalValues } from "@/lib/legal-render";
 import { markdownToHtml } from "@/lib/markdown";
 import { isUuid, LICENCE_DRAFT_NOTICE, licenceTextState, roleCan, withOrg } from "@/lib/studio";
 import { readLicenceFile, readLicenceTextRow, requireStudio } from "@/lib/studio-server";
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
 type Params = Promise<{ id: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
-const DRAFT_LINE = /^DRAFT(?: for the lawyer)?\..*$/m;
+const DRAFT_LINE = /^DRAFT\b.*$/m;
 
 /** The variable terms, shared by the clickwrap and the signed upload forms. */
 function TermsFields({ prefix }: { prefix: string }) {
@@ -60,11 +61,12 @@ function TermsFields({ prefix }: { prefix: string }) {
 }
 
 /**
- * The licence for one book (F-036). The text is the lawyer draft in
- * docs/legal/author-licence.md, versioned, with the hash of its exact
- * bytes checked against the database before anyone can sign. While the text
- * is a draft, a real organisation can read it but not sign it; a demo
- * organisation can sign it as a test that never counts.
+ * The licence for one book (F-036). The text is docs/legal/author-licence.md,
+ * versioned, with the hash of its exact bytes checked against the database
+ * before anyone can sign. Until its version is approved, a real organisation
+ * can read it but not sign it; a demo organisation can sign a draft version
+ * as a test that never counts. The company number and support address are
+ * filled at render, as on the /legal pages; the hash is of the file as written.
  */
 export default async function LicencePage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { id } = await params;
@@ -82,7 +84,7 @@ export default async function LicencePage({ params, searchParams }: { params: Pa
   const row = file ? await readLicenceTextRow(file.version) : null;
   const state = licenceTextState(row, file?.sha256 ?? null, org.isDemo);
   const open = state.kind === "signable" || state.kind === "demo_only";
-  const html = file ? markdownToHtml(file.markdown.replace(DRAFT_LINE, "")) : "";
+  const html = file ? markdownToHtml(fillLegalText(file.markdown.replace(DRAFT_LINE, ""), legalValues())) : "";
 
   return (
     <div className="admin-page studio-page">

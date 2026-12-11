@@ -11,8 +11,9 @@ export const metadata: Metadata = publicMeta({ title: "Contact us", description:
 
 /**
  * Contact (F-090). Messages land in /admin/support. The first thing on the
- * page says Akana is not a crisis service, with Help now beside it. Copy is a
- * draft for Crent; the reply time is a placeholder until he sets it.
+ * page says Akana is not a crisis service, with Help now beside it. The
+ * reply time is SUPPORT_REPLY_TIME (lib/admin/support.ts), the same value
+ * the form's thank-you note and the saved replies use.
  */
 export default function ContactPage() {
   const contact = support();

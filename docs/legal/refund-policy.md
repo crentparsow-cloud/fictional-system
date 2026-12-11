@@ -1,58 +1,95 @@
-DRAFT. Wording prepared 21 October 2026, to be reviewed before launch.
+Version 1.0, 11 December 2026.
 
 # Refund policy
 
-Akana is run by Akana Holdings, 128 City Road, London EC1V 2NX. This policy applies to readers who buy a workbook or take out membership on the Akana marketplace. It is part of the reader terms. Your legal rights as a consumer are not affected by anything here.
+Akana is run by Akana Holdings, a company registered in England and Wales, registered office 128 City Road, London EC1V 2NX. Company number [company number]. This policy applies to readers who buy a workbook, a bundle, a membership or a gift on Akana, including on publisher sites powered by Akana. It is part of the reader terms.
+
+You have legal rights under the Consumer Contracts Regulations 2013 and the Consumer Rights Act 2015. Nothing in this policy affects them.
 
 ## 1. Your right to cancel
 
-If you live in the UK, the Consumer Contracts Regulations 2013 give you 14 days from the day you buy digital content to change your mind and get a full refund, unless you asked for access to start straight away and agreed that this ends your right to cancel.
+If you live in the UK, the law gives you 14 days to change your mind about a purchase of digital content, unless you asked for access to start straight away and agreed that this ends your right to cancel.
 
-On Akana you choose to start right away. Before you pay for a single workbook we ask you to confirm:
+On Akana you choose to start right away. Before you pay for a single workbook or a bundle, you tick a box to confirm:
 
 "I want access to start right now. I understand that once access starts, I lose my 14-day right to cancel and get a refund."
 
-Before you pay for membership we ask you to confirm:
+Before you pay for membership, you tick a box to confirm:
 
 "I want access to start right now. I understand that if I cancel within 14 days, I will get a refund minus a proportionate amount for the days I have had access."
 
-We record which wording you agreed to, and when.
+The box is never ticked for you. We record which wording you agreed to, and when, and we repeat it in the confirmation email we send when you pay.
 
-## 2. What Akana promises beyond the law
+## 2. Single workbooks and bundles
 
-**Membership.** If you cancel within 14 days of your membership starting, it ends at once and we refund the unused time pro rata: the amount you paid, multiplied by the unused whole days, divided by the days in the period, rounded down to the smallest unit of your currency. The 14-day window is a setting we may lengthen but not shorten. If you cancel after 14 days, your membership stops renewing and you keep access until the end of the period you have paid for. No refund is due for that period.
+Access starts as soon as you pay, so your 14-day right to cancel ends then. We do not give refunds because you have changed your mind. We refund a workbook or a bundle where the law requires it or where something has gone wrong, as set out in section 5. We may also refund in other cases at our discretion, but we do not promise to.
 
-**Single workbooks.** Changed your mind? Ask us within 14 days of buying. If you have not gone beyond week 1, we will refund you. This is goodwill, on top of your legal rights.
+If you buy a bundle and one workbook in it is faulty, we may refund part of the price for that workbook. You keep the others. A full refund of a bundle ends access to every workbook in it, except any you own another way.
 
-**Faulty or misdescribed workbooks.** If a workbook does not work, is not what the listing described, or is withdrawn after a valid copyright complaint, you are entitled to a repair, replacement or refund under the Consumer Rights Act 2015. In the case of a withdrawal we refund you and you keep your own answers and your export.
+## 3. Membership
 
-**Something went wrong at checkout.** If you were charged but did not get access, tell us and we will fix the access or refund you.
+**In a trial.** Nothing has been paid. If you cancel before the first payment date, you are not charged and your access ends when the trial ends.
 
-## 3. How to ask
+**Within 14 days.** You can cancel within 14 days of:
 
-Membership cancellation is self-service. Go to You, then Manage membership, then Cancel. No questions asked. If you are within 14 days the refund is issued automatically.
+- the day your membership starts, if there is no trial
+- the day of your first payment after a trial
+- the day each yearly renewal is paid
 
-For anything else, email [support email] from the email address on your account. Tell us which purchase it is about and what went wrong. We aim to reply within 2 working days and to decide on a refund within 3 working days of your reply.
+The 14 days end at midnight, London time, at the end of the 14th day after that day. For example, if your membership starts on 1 March, you can cancel until midnight at the end of 15 March.
 
-## 4. How refunds are paid
+If you cancel in time, your membership ends that day and we refund the days you have not used. The refund is the amount you paid, multiplied by the unused whole days, divided by the days in the period, rounded down to the penny (or the smallest unit of your currency). This is the proportionate amount the checkout box refers to. The refund is made automatically and the cancellation email tells you how much.
 
-Refunds go back to the payment method you used. Once we issue a refund, your bank or card provider usually shows it within 5 to 10 working days. We cannot speed up your bank.
+Monthly renewals do not start a new 14 days.
 
-If we refund a purchase in full, access to that workbook ends. Your own answers stay in your account and you can still export them.
+**After 14 days.** Your membership stops renewing. You keep access until the end of the period you have paid for. No refund is due for that period.
 
-## 5. Demo items
+**Paused memberships.** If you cancel while a pause is running, your membership ends that day. Nothing more is charged.
 
-Listings marked "Demo" are examples and cannot be bought. Checkout refuses them. If you believe you were charged for a demo item, contact us and we will refund you in full.
+**If you delete your account.** Deleting your account also ends your membership. If that happens within one of the 14-day periods above, we refund the days you have not used in the same way.
 
-## 6. Authors and publishers
+## 4. Gifts
 
-Authors and publishers are paid a share of net receipts: what we actually receive after tax, payment fees and refunds. When we refund a purchase, the refund is reversed on the author's or publisher's statement. If their statement for that period has already closed, the amount is taken from their next statement. This does not affect your right to a refund.
+**Gift memberships.** You can cancel a gift within 14 days of buying it and get a full refund, whether or not it has been claimed. Ask us using the details in section 6. The gift then ends, the claim link stops working, and any membership time it gave ends too.
 
-## 7. Disputes and chargebacks
+A gift can be claimed for 365 days after you buy it. If it is not claimed in that time, it ends and is not refunded. The Give a membership page shows whether each of your gifts has been claimed.
 
-If you ask your bank to reverse a payment instead of asking us, we may suspend access to the workbook while the dispute is open. We would rather you talked to us first. We will always try to sort it out.
+After the first 14 days, we refund a gift only where section 5 applies.
 
-## 8. Changes
+**Workbooks sent by a member.** A workbook a member sends from their own membership is free to the person who receives it, so there is nothing to refund.
 
-We may change this policy. Changes do not affect purchases made before the change.
+## 5. When something goes wrong
 
+**Faulty or misdescribed content.** Under the Consumer Rights Act 2015, digital content must be of satisfactory quality, fit for purpose and as described. If a workbook, bundle, membership or gift is not, you are entitled to have it repaired or replaced. If that is not possible, or we do not do it within a reasonable time and without significant inconvenience to you, you are entitled to a price reduction, which can be a full refund. We make any refund within 14 days of agreeing that you are entitled to it.
+
+**Withdrawn after a copyright complaint.** If a workbook you bought is removed after a valid copyright complaint, we refund you. You keep your own answers and your download.
+
+**Charged but no access.** If you were charged but did not get access, tell us and we will fix the access or refund you.
+
+**Charged twice.** If you pay twice for the same workbook, or start a second membership by mistake, we refund the extra payment in full. This happens automatically. The same applies if a publisher site stops selling while you are paying on it.
+
+**Demo items.** Listings marked "Demo" are examples and cannot be bought. Checkout refuses them. If you believe you were charged for a demo item, contact us and we will refund you in full.
+
+## 6. How to ask
+
+To cancel a membership, go to You, then Cancel membership, then press Cancel. If you are within one of the 14-day periods in section 3, the refund is made automatically. You can also contact us and say you want to cancel, and we will do it.
+
+For anything else, email [support email] or use our contact page, from the email address on your account if you can. Tell us which purchase it is about and what went wrong. We aim to reply within 2 working days.
+
+## 7. How refunds are paid
+
+Refunds go back to the card or payment method you used. A gift is refunded to the person who bought it. Once we issue a refund, your bank or card provider decides how long it takes to show. It is often 5 to 10 working days.
+
+If we refund a workbook in full, access to it ends. Your own answers stay in your account and you can still download them.
+
+## 8. Authors and publishers
+
+Authors and publishers are paid a share of what we receive. When we refund a purchase, their share of it is taken back. This does not affect your right to a refund.
+
+## 9. Disputes and chargebacks
+
+If you ask your bank to reverse a payment instead of asking us, access that the payment gave is suspended while the dispute is open. If the dispute closes in our favour, access to a single workbook or a membership comes back automatically. For a gift or a bundle, contact us. If the dispute closes in your favour, the purchase ends, and so does a membership the payment was for. We would rather you talked to us first. We will always try to sort it out.
+
+## 10. Changes
+
+We may change this policy. When we do, we change the version and date at the top. Changes do not affect purchases made before the change.

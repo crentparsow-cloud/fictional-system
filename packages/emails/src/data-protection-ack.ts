@@ -38,7 +38,7 @@ export function renderDataProtectionAck(props: DataProtectionAckProps, postal?: 
     ],
     after: [
       "If you did not send this request, you can ignore this email, or reply to tell us.",
-      "If you are unhappy with how we handle your request, you can complain to the Information Commissioner's Office at ico.org.uk.",
+      "If you are unhappy with how we handle your request, you can complain to the Information Commission (the ICO) at ico.org.uk.",
     ],
     buttons: [],
     footer: "service" as const,

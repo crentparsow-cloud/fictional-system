@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: "What we count" };
 export const dynamic = "force-dynamic";
 
 /**
- * What Akana counts, and the switch to turn it off (F-141). Copy is a draft
- * for Crent and the lawyer, alongside the privacy notice.
+ * What Akana counts, and the switch to turn it off (F-141). Copy must agree
+ * with the privacy notice and the cookie statement.
  */
 export default async function CountingPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;

@@ -22,8 +22,10 @@ Nothing renews and nothing is charged. Their account goes back to how it was. Ev
 
 ## If they do not claim it
 
-A gift can be claimed for a year after you buy it. The Give a membership page shows your gifts, whether each has been claimed, and the link, so you can pass it on yourself if the email goes astray. After a year an unclaimed gift ends and we delete the address you gave us.
+A gift can be claimed for 365 days after you buy it. The Give a membership page shows your gifts, whether each has been claimed, and the link, so you can pass it on yourself if the email goes astray. After 365 days an unclaimed gift ends, we delete the address you gave us, and the payment is not refunded.
 
-## Refunds
+## Cancelling a gift
 
-If you ask for a refund of a gift that has not been claimed, the gift ends and the link stops working. See [refunds](/help/refunds).
+You can cancel a gift within 14 days of buying it and get a full refund, whether or not it has been claimed. Contact us to do this. The gift then ends, the link stops working, and any membership time it gave ends too. The refund goes back to the card you paid with.
+
+After 14 days we refund a gift only if something is wrong with it, as the [refund policy](/legal/refunds) explains. A gift has no cash value and cannot be exchanged. See [refunds](/help/refunds).

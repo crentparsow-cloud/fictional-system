@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * Counter-notice (F-123, DMCA 512(g)(3)). For the author or publisher of a
- * title taken down after a notice. Draft copy for Crent and the lawyer.
+ * Counter-notice (F-123). For the author or publisher of a title taken down
+ * after a notice. The waiting period matches lib/takedown.ts.
  */
 export default function CounterNoticePage() {
   return (

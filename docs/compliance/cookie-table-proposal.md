@@ -1,65 +1,30 @@
-DRAFT. Proposed wording, 25 November 2026. Not live. The owner and the solicitor decide.
+# Cookie table: record of what the site sets (review findings M23, PO-08, M22)
 
-# Cookie table: proposed wording (review finding M23)
+Updated 11 December 2026. The proposal in earlier versions of this file has been applied. The cookie statement (`docs/legal/cookie-statement.md`, shown at `/legal/cookies`) now carries the full table. This file keeps the evidence behind each row, so the statement can be checked against the code.
 
-## Why this file exists
+## Cookies the code sets
 
-The security and compliance review of 21 November 2026 found that the cookie statement lists one cookie and the site sets three. It also found that the page that explains our first-party counting, and lets a visitor turn it off, was linked from nowhere.
+Checked in the code on 11 December 2026.
 
-The link is fixed in code: both footers now link "What we count" (`/counting`). The cookie statement itself lives in `docs/legal/cookie-statement.md`, which is the text the `/legal/cookies` page shows. That file is owned by the legal documents work, so the change is proposed here and not made there. Nothing on the site changes until this wording is copied into the cookie statement.
-
-## What the site sets today
-
-Checked in the code on 25 November 2026.
-
-| Name | Set by | Holds | Flags |
+| Name | Set in | Holds | Flags and lifetime |
 |---|---|---|---|
-| `__Host-akana-auth` | `apps/web/lib/supabase/server.ts`, `apps/web/lib/supabase/proxy.ts` | The sign-in session | HttpOnly, Secure, SameSite=Lax, path `/` |
-| `akana_signin_email` | `apps/web/app/(auth)/sign-in/action.ts` | The email address a code was sent to, while the visitor types the code | HttpOnly, Secure on https, SameSite=Lax, path `/sign-in`, 10 minutes |
-| `akana_no_count` | `apps/web/app/counting/action.ts` | The value `1` and nothing else | HttpOnly, Secure in production, SameSite=Lax, path `/`, 395 days |
-| `__Host-akana-tenant-session` | `apps/web/lib/tenant-sign-in-server.ts` (name and options in `apps/web/lib/tenant-session-store.ts`; cleared in `apps/web/lib/supabase/proxy.ts`) | A random opaque reference (43 characters) to a sealed server-side session for one tenant host. Only set on a tenant's own host, with tenant sign-in on (F-133, migration 0073) | HttpOnly, Secure, SameSite=Lax, path `/`, 30 days; the server ends it after 7 days unused |
+| `__Host-akana-auth` (and `.0`, `.1` chunks; `-code-verifier` during email link sign-in) | `apps/web/lib/supabase/server.ts`, `apps/web/lib/supabase/proxy.ts` (name in `apps/web/lib/tenant-session-store.ts`) | The sign-in session. The code verifier is written by `signInWithOtp` (PKCE) and read by `exchangeCodeForSession` in `apps/web/app/auth/callback/route.ts`. Google sign-in uses an ID token (`apps/web/app/auth/google/route.ts`) and writes no verifier. | HttpOnly, Secure, SameSite=Lax, path `/`. No maxAge is passed, so `@supabase/ssr` applies its default of 400 days (`DEFAULT_COOKIE_OPTIONS`). Cleared on sign-out. |
+| `__Host-akana-tenant-session` | `apps/web/lib/tenant-sign-in-server.ts` (options in `apps/web/lib/tenant-session-store.ts`; cleared in `apps/web/lib/supabase/proxy.ts`) | A random 43-character reference to a sealed server-side session for one tenant host. Only with `TENANT_SIGN_IN=1` and the tenant's flag on. | HttpOnly, Secure, SameSite=Lax, path `/`, 30 days; the server ends it after 7 days unused. |
+| `akana_signin_email` | `apps/web/app/(auth)/sign-in/action.ts`; `apps/web/app/site/sign-in/action.ts` | The email address a code was sent to. | HttpOnly, SameSite=Lax, path `/sign-in`, 600 seconds. Secure on https (always Secure on tenant hosts). |
+| `akana_signin_request` | `apps/web/app/(auth)/sign-in/action.ts` (AS-02, migration 0084) | A random token binding the code's tries to this browser. Akana site only. | Same options as `akana_signin_email`, 600 seconds. |
+| `akana_no_count` | `apps/web/app/counting/action.ts` (name in `apps/web/lib/funnel.ts`) | The value `1`. | HttpOnly, SameSite=Lax, path `/`, Secure in production, 395 days. |
 
-Added 7 December 2026 (second review, PO-08): the tenant session cookie was missing from this table and from the statement. The statement in `docs/legal/cookie-statement.md` now carries the four-cookie table, which is this proposal plus that row, marked for the solicitor in `docs/compliance/legal-corrections.md` section I.
+No other `cookies().set`, `response.cookies.set` or `document.cookie` write exists in `apps/web` or `packages` outside tests.
 
-One thing to check before publishing. The sign-in library can split a long session across more than one cookie and adds a short-lived helper cookie during sign-in with Google. Those carry the same name with a suffix (for example `__Host-akana-auth.0`, `__Host-akana-auth.1` and `__Host-akana-auth-code-verifier`). The table below covers them with one row and a note. Confirm this in a browser on the live site before the statement is published.
+## Third-party scripts and their switches
 
-## Proposed replacement for the section "What we use"
+- Google Identity Services: only while `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is set. Loads on the paths in `ONE_TAP_PATHS` (`apps/web/csp.mjs`: `/sign-in`, `/try/:slug`) when the page opens, before the visitor chooses Google. Google may read or set its own cookies. See "Open points".
+- Sentry: only while `SENTRY_DSN` or `NEXT_PUBLIC_SENTRY_DSN` is set. Bundled SDK, no script tag, no cookies. Replay stays off while `NEXT_PUBLIC_SENTRY_REPLAY_ON_ERROR` is blank; the privacy notice says "We do not record your screen or your session", so it must stay blank.
+- Stripe: hosted checkout on Stripe's own page. The CSP allows `js.stripe.com`, but no page loads it today.
+- Web push: no script and no cookie. Only while the three `VAPID_*` variables are set and the `web_push` flag is on.
 
-> ## What we use
->
-> We use three cookies. All three are our own. None is used for advertising or to follow you between sites.
->
-> | Name | Purpose | Set when | Lasts |
-> |---|---|---|---|
-> | `__Host-akana-auth` | Holds your sign-in session so you stay signed in as you move between pages. A long session can be split across cookies with the same name and a number on the end, and a short-lived cookie with the same name and `-code-verifier` on the end is used while you sign in with Google. | When you sign in | 30 days, or until you sign out |
-> | `akana_signin_email` | Remembers the email address we sent your sign-in code to, so you do not have to type it again on the next screen. Sent only to the sign-in page. | When you ask for a sign-in code | 10 minutes, or until you enter the code |
-> | `akana_no_count` | Remembers that you turned off counting in this browser. It holds the value 1 and nothing about you. | Only when you choose "Turn counting off" on the What we count page | 13 months, or until you turn counting back on |
->
-> The `__Host-` prefix means the cookie is sent only over a secure connection, only to the site that set it, and cannot be read by any other site or subdomain. All three cookies are marked HttpOnly, so scripts in the page cannot read them.
->
-> The first two are strictly necessary to provide the service you have asked for. The third is set only when you ask us to stop counting your visits, and exists to carry out that choice. Under the Privacy and Electronic Communications Regulations we do not need your consent to set them, so there is no cookie banner.
+## Open points
 
-## Proposed new section for the cookie statement
-
-To go after "What we do not use".
-
-> ## What we count
->
-> To know whether Akana is working we keep a few daily totals on our own servers, such as pages viewed and weeks completed. This does not use a cookie and does not record who you are. You can read what we count and turn it off for your browser on the [What we count](/counting) page. If your browser sends a Global Privacy Control or Do Not Track signal, we do not count your visits and you do not need to do anything.
-
-## Proposed line for the privacy notice
-
-The review asked for the page to be linked from both notices. One sentence, to go where the privacy notice describes what we collect when you use the site:
-
-> We keep daily totals of a few events, with nothing that identifies you. The [What we count](/counting) page says what they are and lets you turn counting off in your browser.
-
-## Two sentences in the current statement that the proposal changes
-
-- "We use one kind of cookie: the cookie that keeps you signed in." becomes "We use three cookies."
-- "This cookie is strictly necessary" becomes the paragraph above, which treats the opt-out cookie separately.
-
-## Decisions for the owner and the solicitor
-
-1. Whether the opt-out cookie is described as strictly necessary or, as proposed here, as a cookie set only at the visitor's request. Either way no banner is needed, but the wording should match the solicitor's view.
-2. Whether "13 months" is the right way to state 395 days.
-3. Whether the suffixed sign-in cookies need rows of their own.
+1. Google sign-in and consent. The Privacy and Electronic Communications Regulations allow storage or access without consent only where it is strictly necessary for the service the user asked for (ICO guidance on storage and access technologies, 29 April 2026). A visitor who opens the sign-in page has not yet asked to sign in with Google. Until the script loads only after the visitor presses "Continue with Google", keep `NEXT_PUBLIC_GOOGLE_CLIENT_ID` blank in production, or add a consent step. The statement describes the current behaviour honestly either way.
+2. The device visit counter (`akana.onboarding.v1` in localStorage) is used to hold back the install prompt and the membership offer until a second visit. It is disclosed in the statement. Whether it fits an exception (a functionality preference) or needs consent is a judgement to record in the DPIA.
+3. Confirm the table in a browser on the live site before launch (PB-A2), including the chunked and code-verifier names.

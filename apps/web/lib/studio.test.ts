@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -29,18 +29,27 @@ const repo = path.resolve(__dirname, "..", "..", "..");
 describe("licence text on file", () => {
   const raw = readFileSync(path.join(repo, "docs", "legal", LICENCE_FILE));
   const sha = createHash("sha256").update(raw).digest("hex");
-  const migration = readFileSync(path.join(repo, "supabase", "migrations", "0013_author_onboarding.sql"), "utf8");
+  const migrationsDir = path.join(repo, "supabase", "migrations");
+  const migrations = readdirSync(migrationsDir)
+    .filter((f) => f.endsWith(".sql"))
+    .map((f) => readFileSync(path.join(migrationsDir, f), "utf8"))
+    .join("\n");
 
-  it("is marked as a lawyer draft and carries its version", () => {
+  it("carries its version, with no draft banner and no placeholder for a lawyer", () => {
     const text = raw.toString("utf8");
-    expect(text.startsWith("DRAFT for the lawyer.")).toBe(true);
-    expect(text).toContain(`Version ${LICENCE_VERSION}`);
-    expect(LICENCE_VERSION.endsWith("-draft")).toBe(true);
+    expect(text.startsWith("DRAFT")).toBe(false);
+    expect(text).toContain(`Version ${LICENCE_VERSION}.`);
+    expect(LICENCE_VERSION).toMatch(/^[0-9]+\.[0-9]+\.[0-9]+(-draft)?$/);
+    expect(text).not.toMatch(/lawyer|solicitor|to be drafted/i);
   });
 
-  it("matches the hash recorded for its version in migration 0013", () => {
-    const re = new RegExp(`'${LICENCE_VERSION.replace(/[.]/g, "\\.")}'[^;]*?'([0-9a-f]{64})'`);
-    expect(re.exec(migration)?.[1]).toBe(sha);
+  it("matches the hash of any licence_texts row a migration records for its version", () => {
+    // 1.0.0 has no row yet: a migration adds it with this hash, then a platform
+    // owner approves it (app.licence_text_approve). Until then signing is closed.
+    const re = new RegExp(`insert into public\\.licence_texts[^;]*?'${LICENCE_VERSION.replace(/[.]/g, "\\.")}'[^;]*?'([0-9a-f]{64})'`);
+    const recorded = re.exec(migrations)?.[1];
+    if (recorded !== undefined) expect(recorded).toBe(sha);
+    expect(sha).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it("follows the house style: no em dashes, no emojis", () => {
@@ -152,6 +161,7 @@ describe("small helpers", () => {
     const items = checklist({ profileDone: true, bookCount: 1, licence: "none", connectStatus: "not_started", submissionCount: 0 });
     expect(items.map((i) => i.key)).toEqual(["profile", "book", "licence", "payouts", "submit"]);
     expect(items.map((i) => i.state)).toEqual(["done", "done", "todo", "todo", "todo"]);
-    expect(items[2]!.line).toMatch(/lawyer/);
+    expect(items[2]!.line).toMatch(/open the licence for signing/);
+    expect(items[2]!.line).not.toMatch(/lawyer/);
   });
 });

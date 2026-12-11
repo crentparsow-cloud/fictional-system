@@ -1,8 +1,8 @@
 /**
- * Reads and renders the legal drafts in docs/legal for /legal/[doc] (F-121).
+ * Reads and renders the legal documents in docs/legal for /legal/[doc] (F-121).
  *
- * The drafts carry two tokens, "[support email]" and "[company number]", so
- * the solicitor reads plain files. A reader must never see a token (review
+ * The files carry two tokens, "[support email]" and "[company number]", so
+ * they stay plain text in the repo. A reader must never see a token (review
  * finding M12), so both are filled here from config at render:
  *
  * - "[support email]" becomes a mailto link when EMAIL_REPLY_TO is set. While
@@ -23,7 +23,6 @@ import { markdownToHtml } from "@/lib/markdown";
 const LEGAL_DIR = path.join(process.cwd(), "..", "..", "docs", "legal");
 
 const DRAFT_LINE = /^DRAFT(?: for the lawyer)?\./;
-const DEFAULT_BANNER = "DRAFT. To be reviewed before launch.";
 
 const CONTACT_LINK = "[our contact page](/contact)";
 
@@ -54,17 +53,17 @@ export function fillLegalText(md: string, values: LegalValues): string {
   return out;
 }
 
-/** The draft banner line and the rest of the file, as written. */
-export function readLegalDoc(slug: LegalSlug, dir: string = LEGAL_DIR): { banner: string; body: string } {
+/** The DRAFT banner line, if the file still has one, and the rest of the file, as written. Version 1.0 files (11 December 2026) have none. */
+export function readLegalDoc(slug: LegalSlug, dir: string = LEGAL_DIR): { banner: string | null; body: string } {
   const raw = readFileSync(path.join(dir, LEGAL_DOCS[slug].file), "utf8");
   const lines = raw.split(/\r?\n/);
-  const banner = lines.find((l) => DRAFT_LINE.test(l)) ?? DEFAULT_BANNER;
+  const banner = lines.find((l) => DRAFT_LINE.test(l)) ?? null;
   const body = lines.filter((l) => !DRAFT_LINE.test(l)).join("\n");
   return { banner, body };
 }
 
 /** What the page shows: the banner and the body as HTML, with every token filled. */
-export function renderLegalDoc(slug: LegalSlug, values: LegalValues = legalValues(), dir?: string): { banner: string; html: string } {
+export function renderLegalDoc(slug: LegalSlug, values: LegalValues = legalValues(), dir?: string): { banner: string | null; html: string } {
   const { banner, body } = readLegalDoc(slug, dir);
   return { banner, html: markdownToHtml(fillLegalText(body, values)) };
 }

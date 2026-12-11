@@ -13,7 +13,7 @@ import { ANALYTICS_RULE, EXPORT_PROMISE, NEVER_COLLECT, statusPageUrl, TRUST_CLA
  * in place. The comparison is general: no product is named. The status page
  * link shows only while STATUS_PAGE_URL is set, and the security report
  * line only while SECURITY_CONTACT is set (both read at build, so a change
- * needs a redeploy). Company details stay placeholders until gate O1 clears.
+ * needs a redeploy). The company number shows once NEXT_PUBLIC_COMPANY_NUMBER is set.
  */
 export const dynamic = "force-static";
 
@@ -159,14 +159,15 @@ export default function TrustPage() {
           <section id="trust-company" className="d-block" aria-labelledby="trust-company-h">
             <h2 id="trust-company-h">Who we are</h2>
             <p>
-              {brand.name} is the seller of every workbook and membership on the {brand.name} marketplace. {company.legalName}, {company.address.join(", ")}.
-              {company.registrationNumber ? `Company number: ${company.registrationNumber}. ` : ""}
+              {brand.name} is the seller of every workbook and membership on the {brand.name} marketplace. {company.legalName} is a company registered in England and Wales,
+              registered office {company.address.join(", ")}. {company.registrationNumber ? `Company number: ${company.registrationNumber}. ` : ""}
               {contact.email ? <>Write to us at <a href={`mailto:${contact.email}`}>{contact.label}</a>.</> : <>Write to us through <Link href="/contact">the contact page</Link>.</>}
             </p>
             <p>
               The documents behind these points are the <Link href="/legal/terms">reader terms</Link>, the{" "}
               <Link href="/legal/privacy">privacy notice</Link>, the <Link href="/legal/cookies">cookie statement</Link> and the{" "}
-              <Link href="/legal/refunds">refund policy</Link>. They are drafts with our lawyer.
+              <Link href="/legal/refunds">refund policy</Link>. To complain about how we use your data, use the <Link href="/contact">contact page</Link> and choose
+              &quot;My personal data&quot;. We acknowledge every complaint within 30 days.
             </p>
           </section>
         </div>

@@ -10,13 +10,14 @@
  * and when they are asked again after the wording changes.
  *
  * To change the wording: add the new version to public.terms_versions
- * (public.publish_terms_version, platform owner only), then change
- * READER_TERMS_VERSION below in the same release. Every reader is then
- * asked again before they next open the reader tabs or pay.
+ * (a migration, as 0085 does for reader-1.0, or public.publish_terms_version,
+ * platform owner only), then change READER_TERMS_VERSION below in the same
+ * release. Every reader is then asked again before they next open the
+ * reader tabs or pay.
  */
 
-/** The reader terms version the app shows. Must exist in public.terms_versions. */
-export const READER_TERMS_VERSION = "reader-2026-10";
+/** The reader terms version the app shows: version 1.0, 11 December 2026 (migration 0085). Must exist in public.terms_versions. */
+export const READER_TERMS_VERSION = "reader-1.0";
 
 export type TermsContext = "signup" | "checkout" | "reask";
 

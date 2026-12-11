@@ -188,8 +188,8 @@ export function EnquiryForm({ brandName, genres }: { brandName: string; genres: 
             defaultChecked={v.consent ?? false}
           />
           <label htmlFor="enq-consent">
-            You may store what I have entered and contact me about this enquiry. {brandName} does not send marketing
-            without a separate opt-in. <span aria-hidden="true">*</span>
+            I understand {brandName} will store what I have entered and use it to reply to this enquiry. {brandName} does not
+            send marketing without a separate opt-in. <span aria-hidden="true">*</span>
           </label>
         </div>
         {errors.consent ? (
@@ -205,7 +205,7 @@ export function EnquiryForm({ brandName, genres }: { brandName: string; genres: 
         </button>
       </div>
       <p id="enquiry-note" className="small muted" style={{ margin: 0 }}>
-        We reply by email. Your details go to the {brandName} team and nowhere else. See our{" "}
+        We reply by email. Only the {brandName} team reads your details. See our{" "}
         <Link href="/legal/privacy">privacy notice</Link>.
       </p>
     </form>

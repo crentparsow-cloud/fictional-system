@@ -360,7 +360,8 @@ export default async function YouPage({ searchParams }: Props) {
           </li>
         </ul>
         <p className="small">
-          Export and deletion are built into your account. To ask for a copy of everything else we hold about you, email [privacy email]. We will respond within one month.
+          Download and deletion are built into your account. To ask for a copy of anything else we hold about you, use the <Link href="/contact">contact page</Link> and
+          choose &quot;My personal data&quot;. We reply within one calendar month.
         </p>
 
         {showConsent ? (

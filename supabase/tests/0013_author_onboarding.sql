@@ -489,28 +489,28 @@ end $$;
 
 -- The lawyer's text lands as a new version, then a platform owner approves it.
 insert into public.licence_texts (version, title, status, is_placeholder, content_sha256, source_file)
-values ('1.0.0', 'Interactive workbook licence', 'draft', false, repeat('e', 64), 'docs/legal/author-licence-1.0.0.md');
+values ('9.0.0', 'Interactive workbook licence', 'draft', false, repeat('e', 64), 'docs/legal/author-licence-9.0.0.md');
 select test_as('a1300000-0000-0000-0000-000000000001', array['editor']);
 do $$ begin
   begin
-    perform public.licence_text_approve('1.0.0', 'Lawyer approved');
+    perform public.licence_text_approve('9.0.0', 'Lawyer approved');
     raise exception 'an editor approved a licence text';
   exception when sqlstate 'AKS01' then null; end;
 end $$;
 reset role;
 select test_as('a1300000-0000-0000-0000-000000000002', array['owner']);
 do $$ begin
-  perform public.licence_text_approve('1.0.0', 'Lawyer approved on 16 October');
+  perform public.licence_text_approve('9.0.0', 'Lawyer approved on 16 October');
 end $$;
 reset role;
 
 select test_as('a1300000-0000-0000-0000-000000000011');
 do $$ declare r record; r2 record; b uuid := (select val::uuid from t13 where k = 'ada_book'); begin
-  select * into r from public.licence_accept(b, '1.0.0', repeat('e', 64), array['WORLD'], '{}', 60, 12,
+  select * into r from public.licence_accept(b, '9.0.0', repeat('e', 64), array['WORLD'], '{}', 60, 12,
     true, true, false, true, true, true, 'Adeline Lane', 'Author', repeat('c', 64));
   if r.licence_status <> 'active' then raise exception 'approved signature returned %', r; end if;
   insert into t13 values ('ada_ref', r.licence_ref);
-  select * into r2 from public.licence_accept(b, '1.0.0', repeat('e', 64), array['GB'], '{}', 24, null,
+  select * into r2 from public.licence_accept(b, '9.0.0', repeat('e', 64), array['GB'], '{}', 24, null,
     false, true, false, true, true, true, 'Adeline Lane', 'Author', null);
   if (select status from public.licences where id = r.licence_id) <> 'superseded' then raise exception 'the older licence was not superseded'; end if;
   update t13 set val = r2.licence_ref where k = 'ada_ref';

@@ -4,17 +4,21 @@ The full rules are in the [refund policy](/legal/refunds). This page is a short 
 
 ## Membership
 
-If you cancel within 14 days of starting, or of a yearly renewal, the unused days are refunded automatically. See [cancelling](/help/cancelling).
+If you cancel within 14 days of your membership starting, of your first payment after a trial, or of a yearly renewal, it ends that day and the unused days are refunded automatically. The 14 days end at midnight, London time, at the end of the 14th day. See [cancelling](/help/cancelling).
+
+If you cancel during a trial, you are not charged.
 
 ## Single workbooks
 
-A workbook opens as soon as you pay. The refund policy explains how that affects your 14-day right to cancel.
+A workbook, or a bundle of workbooks, opens as soon as you pay, because you ask for that at checkout. Your 14-day right to cancel ends when access starts, so we do not refund a workbook or a bundle because you have changed your mind. You can read the first unit of most workbooks free before you decide.
 
-Whether we also offer a goodwill refund window for single workbooks has not been decided yet. The refund policy will say when it is.
+## Gifts
+
+You can cancel a gift membership within 14 days of buying it and get a full refund, claimed or not. Contact us to do this. A gift that is not claimed within 365 days ends and is not refunded. See [gift memberships](/help/gift-memberships).
 
 ## Something went wrong
 
-If a workbook does not work, is not what its page described, or is withdrawn, you are entitled to a repair, a replacement or a refund. If you were charged but did not get access, tell us and we will fix the access or refund you.
+If a workbook does not work, is not what its page described, or is withdrawn after a copyright complaint, you are entitled to a repair, a replacement or a refund. If you were charged but did not get access, tell us and we will fix the access or refund you. If you paid twice for the same thing, the extra payment is refunded automatically.
 
 ## Demo workbooks
 
@@ -22,10 +26,10 @@ Demo workbooks cannot be bought. Checkout refuses them. If you believe you were 
 
 ## How refunds are paid
 
-Refunds go back to the card or payment method you used. Your bank decides how long it takes to show.
+Refunds go back to the card or payment method you used. Your bank decides how long it takes to show. It is often 5 to 10 working days.
 
 If a workbook is refunded in full, access to it ends. Your answers stay in your account and you can still download them.
 
 ## Asking for a refund
 
-Email us from the address on your account. Tell us which purchase it is about and what went wrong. Our address is at the bottom of this page.
+Email us from the address on your account, or use the contact page. Tell us which purchase it is about and what went wrong. We aim to reply within 2 working days. Our address is at the bottom of this page.
