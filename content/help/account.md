@@ -21,7 +21,7 @@ We record which version of the terms you agreed to, and when. If we change the t
 
 ## Wellbeing workbooks
 
-Before you open your first wellbeing workbook, we ask for your explicit consent to store what you write, because it may be health information. You can withdraw that consent at any time in You, under Your data. If you do, you can no longer add to wellbeing workbooks. What you have already written stays until you delete it.
+Before you open your first wellbeing workbook, we ask for your explicit consent to store what you write, because it may be health information. Faith workbooks have their own consent, because what you write may show your religious beliefs. You can withdraw either consent at any time in You, under Your data. If you do, you can no longer add to those workbooks. What you have already written stays until you delete it.
 
 ## Download your work
 
@@ -34,6 +34,6 @@ The printable page leaves the book title out unless you tick the box to show it.
 
 ## Delete your account
 
-In You, under Your data, choose Delete my account and type DELETE to confirm. Your account and everything you have written are deleted 7 days later. Until then you can change your mind and cancel the deletion from the same page.
+In You, under Your data, choose Delete my account and type DELETE to confirm. Your account and everything you have written are deleted 7 days later. Until then you can change your mind and cancel the deletion from the same page. Download your work first if you want to keep it.
 
-Purchase records are kept after deletion because tax law requires it. They do not include your work. If you have a membership, deleting your account also ends it. If you are within 14 days of starting it or of a yearly renewal, the unused days are refunded.
+Purchase records are kept after deletion because tax law requires it. They do not include your work, and they are no longer linked to your account. The [privacy notice](/legal/privacy) lists what else is kept and for how long. If you have a membership, deleting your account also ends it. If you are within 14 days of starting it or of a yearly renewal, the unused days are refunded.
