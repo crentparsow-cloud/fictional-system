@@ -183,7 +183,7 @@ export default async function AdminTakedownPage({ params, searchParams }: { para
                 <input id="td-reason" name="reason" type="text" maxLength={REASON_MAX} required />
                 <label htmlFor="td-statement">Statement of reasons</label>
                 <p id="td-statement-hint" className="muted small">
-                  Sent to the organisation and kept with the takedown. Fill in the facts you checked. Draft wording for the lawyer to review.
+                  Sent to the organisation and kept with the takedown. Fill in the facts you checked, and read the whole statement before you send it.
                 </p>
                 <textarea id="td-statement" name="statement" rows={14} maxLength={STATEMENT_MAX} defaultValue={draft} required aria-describedby="td-statement-hint" />
                 <button type="submit" className="btn help">
