@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { SUPPORT_TOPICS, SUPPORT_TOPIC_LABELS } from "@/lib/admin/support";
+import { SUPPORT_REPLY_TIME, SUPPORT_TOPICS, SUPPORT_TOPIC_LABELS } from "@/lib/admin/support";
 import { INITIAL_SUPPORT_STATE, type SupportField } from "@/lib/support-form";
 import { sendSupportMessage } from "./action";
 
@@ -36,7 +36,7 @@ export function ContactForm() {
             emailed you this reference.
           </p>
         ) : (
-          <p>We reply by email, usually within [support response time].</p>
+          <p>We aim to reply by email within {SUPPORT_REPLY_TIME}.</p>
         )}
         {state.worried ? (
           <p>
