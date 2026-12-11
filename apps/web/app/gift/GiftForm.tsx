@@ -71,6 +71,10 @@ export function GiftForm({ options, messageMax }: { options: Option[]; messageMa
       <textarea id="gift-message" rows={4} maxLength={messageMax} value={message} onChange={(e) => setMessage(e.currentTarget.value)} />
       <p className="b-small">Up to {messageMax} characters. We put it in the email as you write it. We do not name any workbook.</p>
       <p className="b-small">
+        They have 365 days to claim it. A gift that is not claimed in that time ends and is not refunded. You can cancel a gift within 14 days of
+        buying it for a full refund, claimed or not, by contacting us.
+      </p>
+      <p className="b-small">
         You pay once. Nothing renews. By continuing to payment you agree to our{" "}
         {READER_TERMS_LINKS.map((l, i) => (
           <span key={l.href}>
