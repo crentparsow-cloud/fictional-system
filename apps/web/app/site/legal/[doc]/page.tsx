@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ doc: string }> }): Promise<Metadata> {
   const { doc } = await params;
-  return { title: isLegalSlug(doc) ? `${LEGAL_DOCS[doc].title} (draft)` : "Not found", robots: { index: false, follow: false } };
+  return { title: isLegalSlug(doc) ? LEGAL_DOCS[doc].title : "Not found", robots: { index: false, follow: false } };
 }
 
 export default async function TenantLegalPage({ params }: { params: Promise<{ doc: string }> }) {
@@ -33,9 +33,11 @@ export default async function TenantLegalPage({ params }: { params: Promise<{ do
   return (
     <TenantShell site={site} reader={signIn}>
       <section className="tenant-section">
-        <p className="badge demo info-draft" role="note">
-          {banner}
-        </p>
+        {banner ? (
+          <p className="badge demo info-draft" role="note">
+            {banner}
+          </p>
+        ) : null}
         {doc === "terms" ? <p className="small muted">Version {READER_TERMS_VERSION}. This is the version readers agree to at sign-up and checkout.</p> : null}
         <article className="legal-doc" dangerouslySetInnerHTML={{ __html: html }} />
       </section>
