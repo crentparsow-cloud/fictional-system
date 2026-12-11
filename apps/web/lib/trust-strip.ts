@@ -9,7 +9,8 @@
  * the reader's own choice at checkout does to it, in the words of the consent
  * above it. It is not Akana's gift and it does not say "guarantee".
  * Everything else is a fact the product enforces: answers are sealed, there
- * are no trackers, and cancelling is two taps (You, then Cancel membership).
+ * are no advertising trackers or pixels, and cancelling is two taps (You,
+ * then Cancel membership).
  *
  * Marks: none of Stripe's images ship with the app, so the only mark is the
  * words "Payments are handled by Stripe" and a padlock drawn in the page.
@@ -24,7 +25,7 @@ export interface TrustItem {
 }
 
 const SEALED: TrustItem = { id: "sealed", text: "Your answers are sealed. Nobody at Akana can read them." };
-const TRACKERS: TrustItem = { id: "trackers", text: "No trackers and no advertising pixels." };
+const TRACKERS: TrustItem = { id: "trackers", text: "No advertising trackers or pixels." };
 const CANCEL: TrustItem = { id: "cancel", text: "Cancel in two taps: You, then Cancel membership." };
 const LAW_WORKBOOK: TrustItem = {
   id: "law",
@@ -32,7 +33,7 @@ const LAW_WORKBOOK: TrustItem = {
 };
 const LAW_MEMBERSHIP: TrustItem = {
   id: "law",
-  text: "Your 14-day cancellation right under UK law applies. Cancel in the first 14 days and you are refunded for the days you have not used.",
+  text: "Your 14-day cancellation right under UK law applies. Cancel within 14 days of your first payment and you are refunded for the days you have not used.",
 };
 
 export const PAYMENT_MARK = "Payments are handled by Stripe.";

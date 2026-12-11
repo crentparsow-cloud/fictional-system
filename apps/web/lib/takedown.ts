@@ -7,7 +7,7 @@
  * a counter-notice, and EU DSA Article 16(2) for a notice of illegal content.
  * public.submit_takedown_notice (migration 0022) checks every field again,
  * rate limits by a salted hash of the address and stores no raw IP. Whether
- * Akana gets DMCA safe harbour at all is a question for the lawyer (the
+ * DMCA safe harbour (US law) applies to Akana at all is not settled (the
  * feature list risk); the form collects what either regime asks for.
  */
 import { z } from "zod";
@@ -278,7 +278,7 @@ const day = (d: Date) => new Intl.DateTimeFormat("en-GB", { day: "numeric", mont
 /**
  * The statement of reasons (DSA Article 17) sent to the organisation whose
  * title is taken down. A template for staff to check and edit before the
- * decision is saved. Draft wording for the lawyer to review.
+ * decision is saved.
  */
 export function statementOfReasons(s: StatementInput): string {
   const ground =

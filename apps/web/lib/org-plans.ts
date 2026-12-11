@@ -156,7 +156,7 @@ export function organisationsPricing(prices: readonly PlanPrice[]): Organisation
 
 export const PILOT_AND_REFUND_TEXT = {
   larger: "Buying for more than 50 people? We run a 30-day pilot for you first, then agree an annual invoice.",
-  small: "Small teams do not need a pilot. You can cancel within 14 days of starting and get your money back.",
+  small: "Small teams do not need a pilot. You can cancel within 14 days of starting, or of a yearly renewal, and get back the days you have not used.",
   kit: "Every organisation plan and every group licence includes the group leader kit.",
 } as const;
 

@@ -18,7 +18,7 @@ describe("legal pages never show a placeholder (M12)", () => {
     it(`${slug}: no square-bracket placeholder while the settings are blank`, () => {
       const { html, banner } = renderLegalDoc(slug, BLANK, DIR);
       expect(html).not.toMatch(PLACEHOLDER);
-      expect(banner).not.toMatch(PLACEHOLDER);
+      expect(banner ?? "").not.toMatch(PLACEHOLDER);
     });
 
     it(`${slug}: no square-bracket placeholder once the settings are filled`, () => {
@@ -26,8 +26,9 @@ describe("legal pages never show a placeholder (M12)", () => {
       expect(html).not.toMatch(PLACEHOLDER);
     });
 
-    it(`${slug}: still carries the draft banner`, () => {
-      expect(renderLegalDoc(slug, BLANK, DIR).banner).toMatch(/^DRAFT/);
+    it(`${slug}: is published as version 1.0, with no draft banner`, () => {
+      expect(renderLegalDoc(slug, BLANK, DIR).banner).toBeNull();
+      expect(readLegalDoc(slug, DIR).body).toMatch(/^Version 1\.0/m);
     });
   }
 
