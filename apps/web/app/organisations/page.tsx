@@ -14,10 +14,10 @@ import { PageViewCount } from "@/components/PageViewCount";
 /**
  * Akana for organisations (F-206, F-009). Wording follows
  * docs/research/akana-business.md: "talk to us" until prices are set, the
- * privacy line stated plainly, no church claims until faith titles exist
+ * privacy line stated plainly, churches join as organisations
  * (church plans withdrawn from sale, PR-16: churches join as organisations),
- * adults only, and no promise of features that are not built (groups,
- * reports and branded portals come after launch).
+ * adults only, and no promise of features that are not built. Contract
+ * wording is docs/legal/organisation-terms.md and organisation-dpa.md.
  */
 // Prices come from the plan price table; a change shows within five minutes.
 // PR-02 (11 December 2026): built once and refreshed every five minutes (ISR),
@@ -37,13 +37,13 @@ export const metadata: Metadata = publicMeta({
 const WHO = [
   { title: "Businesses", body: "Staff wellbeing, leadership, onboarding and team development, a week at a time." },
   { title: "Charities and community groups", body: "Workbooks for the people you support or the volunteers you train." },
-  { title: "Churches", body: "Churches are welcome as organisations, on the same plans and prices as anyone else. The library has no faith titles yet." },
+  { title: "Churches", body: "Churches are welcome as organisations, on the same plans and prices as anyone else. Workbooks on faith and belief are marked as such, and a reader chooses whether to open them." },
   { title: "Book clubs and small groups", body: "Work through the same book together and talk about it when you meet." },
 ] as const;
 
 const HOW = [
   "You choose the workbooks and how many people take part.",
-  "We set up your licence. You invite your people by email, and each person uses their own private account.",
+  "You choose a plan and pay at checkout, or we agree a licence with you in writing. You invite your people by email or share a sign-up link, and each person uses their own private account.",
   "You see how many places are taken and how many people have started, as counts. Small numbers are not shown.",
   "Discussion stays in the room or on your call. The workbook is for each person's own answers.",
   "Taking part is each person's choice, and a wellbeing workbook is never a condition of work or membership.",
