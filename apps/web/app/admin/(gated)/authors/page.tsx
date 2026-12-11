@@ -81,7 +81,7 @@ export default async function AdminAuthorsPage({ searchParams }: { searchParams:
           ))}
         </ul>
         <p className="admin-note">
-          When the approved text from the lawyer arrives, it is added as a new version in a migration, then a platform owner approves it. Until then nobody signs for a
+          When the final licence text is ready, it is added as a new version in a migration, then a platform owner approves it. Until then nobody signs for a
           real book and no licensed workbook can go live.
         </p>
       </section>
