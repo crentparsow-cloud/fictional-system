@@ -281,6 +281,11 @@ end $$;
 \ir fixtures/org28.sql
 -- Eleven seats taken three months ago; ten of the holders start last month.
 update public.org_seats set claimed_at = now() - interval '90 days' where licence_id = public.t28('biz_lic');
+-- The fixture starts M1 (u28 5) 40 days ago, which falls in last month from
+-- about the 10th onwards and made the counts below depend on the date
+-- (failed 11 December 2026). Move that start to two months back.
+update public.enrolments set started_at = date_trunc('month', now()) - interval '2 months'
+ where id = 'a0280000-0000-0000-0000-0000000000a1';
 insert into public.enrolments (user_id, tenant_id, workbook_id, version_id, started_at)
 select public.u28(n), '00000000-0000-0000-0000-00000000000a', 'a0280000-0000-0000-0000-0000000000c1', 'a0280000-0000-0000-0000-0000000000d1',
        (date_trunc('month', now()) - interval '10 days')
