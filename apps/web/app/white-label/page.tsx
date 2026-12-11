@@ -25,7 +25,8 @@ const SAME = [
   "Answers private to the reader. Nobody else can read them, including you and us",
   "Help now on every screen of a wellbeing workbook, which you cannot switch off",
   "Adults only, with the same consent before health information is stored",
-  "No ad pixels or third-party trackers",
+  "No advertising, ad pixels or cross-site tracking",
+  `${brand.name} sells the workbooks, takes payment and holds each reader's account, under the ${brand.name} reader terms and privacy notice`,
 ] as const;
 
 const YOURS = [
