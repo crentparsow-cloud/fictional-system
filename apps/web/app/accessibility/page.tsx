@@ -3,7 +3,7 @@ import Link from "next/link";
 import { InfoFooter } from "@/components/InfoFooter";
 import { DHero } from "@/components/info/DHero";
 import { ReadingSettingsPanel } from "@/components/reader/ReadingSettingsPanel";
-import { company, support } from "@/lib/company";
+import { company, companyLine, support } from "@/lib/company";
 import { ACCESSIBILITY as A } from "@/lib/accessibility";
 import { brand } from "@/lib/brand";
 
@@ -88,7 +88,7 @@ export default function AccessibilityPage() {
               {company.replyTime} and try to put it right or offer another way to get what you need.
             </p>
             <p className="small d-soft">
-              This website is run by {company.legalName}, {company.address.join(", ")}.
+              This website is run by {companyLine()}.{company.registrationNumber ? ` Company number ${company.registrationNumber}.` : ""}
             </p>
           </section>
 
