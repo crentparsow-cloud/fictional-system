@@ -22,7 +22,13 @@ import { PageViewCount } from "@/components/PageViewCount";
  * organisations have no plans yet, so each says "talk to us" and links to
  * the enquiry form on /publish.
  */
-export const dynamic = "force-dynamic";
+// PR-02 (11 December 2026): built once and refreshed every five minutes (ISR),
+// so Vercel serves it from its cache. "force-static" makes headers() and
+// cookies() empty here: the page is drawn signed out, for the marketplace
+// (white-label hosts are rewritten to /site by the proxy) and in en-GB.
+// Each data read falls back if the database cannot be reached.
+export const dynamic = "force-static";
+export const revalidate = 300;
 
 export const metadata: Metadata = publicMeta({
   title: "Pricing",

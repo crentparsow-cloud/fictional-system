@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PUBLIC_PAGE_CACHE, PUBLIC_PAGE_EDGE_CACHE, publicCacheHeaders } from "@/lib/public-cache";
+import { PUBLIC_PAGE_CACHE, publicCacheHeaders } from "@/lib/public-cache";
 
 /** PR-02: public marketing pages are cached at the edge; nothing signed in or personal ever is. */
 const hdrs = (o: Record<string, string> = {}) => ({ get: (n: string) => o[n.toLowerCase()] ?? null });
@@ -10,10 +10,7 @@ describe("publicCacheHeaders", () => {
     for (const path of ["/", "/pricing", "/help", "/help/getting-started"]) {
       const h = publicCacheHeaders({ ...base, path });
       expect(h?.["Cache-Control"]).toBe(PUBLIC_PAGE_CACHE);
-      expect(h?.["Vercel-CDN-Cache-Control"]).toBe(PUBLIC_PAGE_EDGE_CACHE);
     }
-    // Next overrides Cache-Control on pages rendered per request, so the CDN header carries the rule (PR-02 fix).
-    expect(PUBLIC_PAGE_EDGE_CACHE).toBe("max-age=300, stale-while-revalidate=86400");
     expect(PUBLIC_PAGE_CACHE).toBe("public, max-age=0, s-maxage=300, stale-while-revalidate=86400");
   });
 

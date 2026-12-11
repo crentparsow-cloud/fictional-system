@@ -13,12 +13,18 @@ import { HOME_DESCRIPTION, HOME_TITLE, homeJsonLd, jsonLdText, publicMeta } from
 import { hiddenThemeIds } from "@/lib/theme-visibility";
 
 /**
- * The marketing home (F-002). Server rendered per request, because the
- * library row reads live workbooks for this host's tenant through RLS. If
+ * The marketing home (F-002). The library row reads live marketplace
+ * workbooks, refreshed every five minutes. If
  * the catalogue cannot be read, the page still renders with the empty
  * library state rather than failing the front door.
  */
-export const dynamic = "force-dynamic";
+// PR-02 (11 December 2026): built once and refreshed every five minutes (ISR),
+// so Vercel serves it from its cache. "force-static" makes headers() and
+// cookies() empty here: the page is drawn signed out, for the marketplace
+// (white-label hosts are rewritten to /site by the proxy) and in en-GB.
+// Each data read falls back if the database cannot be reached.
+export const dynamic = "force-static";
+export const revalidate = 300;
 
 export function generateMetadata(): Metadata {
   return { ...publicMeta({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: "/", absoluteTitle: true }), robots: publicRobots() };

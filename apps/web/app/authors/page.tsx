@@ -11,7 +11,13 @@ import { publicRobots } from "@/lib/indexing";
  * Every author and publisher with a live workbook on this storefront (F-006).
  * Built from the live cards, so nobody is listed with nothing to show.
  */
-export const dynamic = "force-dynamic";
+// PR-02 (11 December 2026): built once and refreshed every five minutes (ISR),
+// so Vercel serves it from its cache. "force-static" makes headers() and
+// cookies() empty here: the page is drawn signed out, for the marketplace
+// (white-label hosts are rewritten to /site by the proxy) and in en-GB.
+// Each data read falls back if the database cannot be reached.
+export const dynamic = "force-static";
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Authors and publishers",
@@ -21,7 +27,13 @@ export const metadata: Metadata = {
 };
 
 export default async function AuthorsPage() {
-  const [cards, { t }] = await Promise.all([listLibrary({}), getT()]);
+  const [cards, { t }] = await Promise.all([
+    listLibrary({}).catch((err: unknown) => {
+      console.error("authors: library read failed", err instanceof Error ? err.message : err);
+      return [];
+    }),
+    getT(),
+  ]);
   const authors = authorIndex(cards);
   const publishers = listPublishers()
     .map((p) => ({ ...p, count: cardsByCodes(cards, new Set(p.codes)).length }))
