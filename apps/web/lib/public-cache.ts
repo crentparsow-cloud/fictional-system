@@ -44,6 +44,16 @@ import { DEFAULT_LOCALE, localeFromAcceptLanguage } from "@/lib/locale";
  */
 export const PUBLIC_PAGE_CACHE = publicCache({ browser: 0, edge: 300, stale: TTL.day });
 
+/**
+ * PR-02 fix (11 December 2026): on a page rendered per request, Next replaces
+ * any Cache-Control the proxy sets with "private, no-cache, no-store", so the
+ * header above never reached Vercel and every visit missed the cache. Vercel's
+ * CDN reads Vercel-CDN-Cache-Control first, Next leaves it alone, and Vercel
+ * does not pass it on to the browser or to any other cache. The browser still
+ * gets Next's no-store, so nothing is kept on the visitor's device.
+ */
+export const PUBLIC_PAGE_EDGE_CACHE = `max-age=300, stale-while-revalidate=${TTL.day}`;
+
 
 /** Marketplace pages that are the same for every signed-out visitor on a host. */
 const MARKETPLACE_PAGES = [/^\/$/, /^\/pricing$/, /^\/help$/, /^\/help\/[a-z0-9-]+$/, /^\/organisations$/, /^\/authors$/, /^\/book-clubs$/, /^\/newsletter$/, /^\/publish$/, /^\/library$/];
@@ -67,8 +77,10 @@ export interface CacheCheck {
   setsCookie: boolean;
 }
 
+export type PublicCacheHeaders = { "Cache-Control": string; "Vercel-CDN-Cache-Control": string };
+
 /** The headers to add, or null to leave Next's private, no-store in place. */
-export function publicCacheHeaders(c: CacheCheck): { "Cache-Control": string } | null {
+export function publicCacheHeaders(c: CacheCheck): PublicCacheHeaders | null {
   if (c.method !== "GET" && c.method !== "HEAD") return null;
   if (c.setsCookie) return null;
   if (c.headers.get("rsc") || c.headers.get("next-router-prefetch") || c.headers.get("next-router-state-tree") || c.headers.get("purpose") === "prefetch") return null;
@@ -77,7 +89,7 @@ export function publicCacheHeaders(c: CacheCheck): { "Cache-Control": string } |
   if (c.cookieNames.some((n) => SESSION_COOKIE.test(n))) return null;
   const pages = c.kind === "white_label" ? TENANT_PAGES : MARKETPLACE_PAGES;
   if (!pages.some((p) => p.test(c.path))) return null;
-  return { "Cache-Control": PUBLIC_PAGE_CACHE };
+  return { "Cache-Control": PUBLIC_PAGE_CACHE, "Vercel-CDN-Cache-Control": PUBLIC_PAGE_EDGE_CACHE };
 }
 
 /** What the tenant home will draw, as far as the proxy can tell before it renders. */
