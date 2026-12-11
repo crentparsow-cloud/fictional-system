@@ -118,10 +118,12 @@ reset role;
 -- the floor carries forward. Under a monthly config the same ledger is not
 -- payable until a month closes, as in 0021.
 -- ---------------------------------------------------------------------------
+-- 70 days back so the month has always closed (month end plus the refund window).
+-- At 40 days the test failed in the first fortnight of each month (11 December 2026).
 insert into public.royalty_lines (org_id, workbook_id, kind, period, currency, livemode, units, gross_minor, tax_minor, net_base_minor,
                                   rate, author_minor, akana_minor, is_placeholder_rate, idem_key, occurred_at) values
-  ('a0460000-0000-0000-0000-0000000000a1', 'a0460000-0000-0000-0000-0000000000d1', 'sale', app.money_month(now() - interval '40 days'), 'GBP', false, 1,
-   2400, 400, 2000, 0.65, 1300, 700, false, 'test46:old', now() - interval '40 days');
+  ('a0460000-0000-0000-0000-0000000000a1', 'a0460000-0000-0000-0000-0000000000d1', 'sale', app.money_month(now() - interval '70 days'), 'GBP', false, 1,
+   2400, 400, 2000, 0.65, 1300, 700, false, 'test46:old', now() - interval '70 days');
 
 select pg_temp.as_service();
 do $$ declare b record; c record; begin
@@ -137,7 +139,7 @@ reset role;
 
 -- Below the floor, the balance carries forward.
 insert into public.royalty_lines (org_id, kind, period, currency, livemode, author_minor, idem_key, note, occurred_at)
-values ('a0460000-0000-0000-0000-0000000000a1', 'adjustment', app.money_month(now() - interval '35 days'), 'GBP', false, -400, 'test46:adj-down', 'Test', now() - interval '35 days');
+values ('a0460000-0000-0000-0000-0000000000a1', 'adjustment', app.money_month(now() - interval '65 days'), 'GBP', false, -400, 'test46:adj-down', 'Test', now() - interval '65 days');
 select pg_temp.as_service();
 do $$ declare c record; begin
   select * into c from public.payout_candidates(false) where org_id = 'a0460000-0000-0000-0000-0000000000a1';
@@ -145,7 +147,7 @@ do $$ declare c record; begin
 end $$;
 reset role;
 insert into public.royalty_lines (org_id, kind, period, currency, livemode, author_minor, idem_key, note, occurred_at)
-values ('a0460000-0000-0000-0000-0000000000a1', 'adjustment', app.money_month(now() - interval '34 days'), 'GBP', false, 400, 'test46:adj-up', 'Test', now() - interval '34 days');
+values ('a0460000-0000-0000-0000-0000000000a1', 'adjustment', app.money_month(now() - interval '64 days'), 'GBP', false, 400, 'test46:adj-up', 'Test', now() - interval '64 days');
 
 -- A monthly config: nothing is payable until a statement closes.
 insert into public.royalty_config (effective_from, is_placeholder, sale_rate_author, sale_rate_author_link, pool_share_author,

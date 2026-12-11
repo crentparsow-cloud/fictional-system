@@ -19,8 +19,14 @@ import { PageViewCount } from "@/components/PageViewCount";
  * adults only, and no promise of features that are not built (groups,
  * reports and branded portals come after launch).
  */
-// Prices come from the plan price table, so the page reads it on each request.
-export const dynamic = "force-dynamic";
+// Prices come from the plan price table; a change shows within five minutes.
+// PR-02 (11 December 2026): built once and refreshed every five minutes (ISR),
+// so Vercel serves it from its cache. "force-static" makes headers() and
+// cookies() empty here: the page is drawn signed out, for the marketplace
+// (white-label hosts are rewritten to /site by the proxy) and in en-GB.
+// Each data read falls back if the database cannot be reached.
+export const dynamic = "force-static";
+export const revalidate = 300;
 
 export const metadata: Metadata = publicMeta({
   title: `${brand.name} for organisations`,

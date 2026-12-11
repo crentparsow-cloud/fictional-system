@@ -9,7 +9,13 @@ import { SignupForm } from "./signup-form";
  * While the sending domain is not set up the page says it opens soon and
  * shows no form, so no address is collected that could not be confirmed.
  */
-export const dynamic = "force-dynamic";
+// PR-02 (11 December 2026): built once and refreshed every five minutes (ISR),
+// so Vercel serves it from its cache. "force-static" makes headers() and
+// cookies() empty here: the page is drawn signed out, for the marketplace
+// (white-label hosts are rewritten to /site by the proxy) and in en-GB.
+// Each data read falls back if the database cannot be reached.
+export const dynamic = "force-static";
+export const revalidate = 300;
 
 export function generateMetadata(): Metadata {
   const open = signupReadiness().ok;
