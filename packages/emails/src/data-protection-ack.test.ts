@@ -10,7 +10,7 @@ describe("data protection acknowledgement", () => {
     expect(r.subject).toBe("We have your data protection request (DP-0A1B2C3D4E)");
     expect(r.text).toContain("We will reply by 7 January 2027");
     expect(r.text).toContain("one calendar month");
-    expect(r.text).toContain("Information Commissioner's Office");
+    expect(r.text).toContain("Information Commission (the ICO)");
   });
 
   it("carries no link", () => {

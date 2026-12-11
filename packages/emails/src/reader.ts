@@ -1186,6 +1186,10 @@ export function renderReader<K extends ReaderTemplateName>(
   const email = make(props);
   assertSubjectSafe(email.subject, props);
   const other = "readerName" in props ? String((props as { readerName?: string }).readerName ?? "") : "";
-  const footer = footerText(email.footer, { manage: props.settingsUrl, ...links }, postal, other);
+  const base = footerText(email.footer, { manage: props.settingsUrl, ...links }, postal, other);
+  // A gift of membership goes to someone who may not have an account yet, so
+  // the service line ("about your account") would not be true. Same wording
+  // pattern as the single-workbook gift email (gift.ts). Category unchanged.
+  const footer = name === "gift_received" ? { ...base, lines: [`Sent by ${BRAND} for someone who chose to give you a membership. If you were not expecting it, you can ignore this email.`] } : base;
   return { ...render(email, footer, lang), footer: email.footer, category: READER_CATEGORY[email.footer] };
 }
