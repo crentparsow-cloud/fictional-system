@@ -13,12 +13,12 @@ export function StudioNotice({ code }: { code: string | string[] | undefined }) 
   );
 }
 
-/** The draft licence banner, shown wherever the licence comes up. */
+/** The banner shown wherever the licence comes up while its version is not open for signing. */
 export function LicenceDraftBanner() {
   return (
     <p className="studio-draft" role="note">
-      <strong>Draft licence.</strong> The licence text is waiting for the lawyer. No real author or publisher can sign it until the approved version
-      is in place. You can read it now and get everything else ready.
+      <strong>Not open for signing yet.</strong> No real author or publisher can sign this licence until Akana has approved its version. You can
+      read it now and get everything else ready.
     </p>
   );
 }
