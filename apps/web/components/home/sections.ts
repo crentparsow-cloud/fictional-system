@@ -166,7 +166,7 @@ export function buildHomeSections(input: HomeInput): HomeSections {
       title: "What you can count on",
       points: [
         { title: "Private to you", body: "Everything you write in a workbook is private to you. Only you can read it." },
-        { title: "No ad pixels or trackers", body: "There are no ad pixels and no third-party trackers on the site." },
+        { title: "No ad pixels or advertising cookies", body: "There are no ad pixels and no advertising cookies. Visits are counted on our own servers, without cookies." },
         { title: "Help now, one tap away", body: "Wellbeing workbooks keep Help now one tap away, with support lines by country." },
         { title: "Demo titles are labelled", body: "Demo workbooks carry a Demo label on every card and page, and cannot be bought." },
       ],
