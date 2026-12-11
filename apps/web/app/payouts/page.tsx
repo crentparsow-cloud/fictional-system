@@ -42,7 +42,7 @@ export default async function PayoutsPage({ searchParams }: { searchParams: Sear
             : null;
 
   return (
-    <main className="wrap payouts-page">
+    <div className="payouts-page">
       <p className="eyebrow muted">Authors and publishers</p>
       <h1>Payouts</h1>
       <p className="muted">
@@ -78,7 +78,7 @@ export default async function PayoutsPage({ searchParams }: { searchParams: Sear
           Lost your authenticator? Contact Akana support. We check who you are before we reset it, and payouts wait until we have.
         </p>
       </section>
-    </main>
+    </div>
   );
 }
 

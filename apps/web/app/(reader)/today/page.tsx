@@ -74,7 +74,7 @@ export default async function TodayPage() {
     wellbeing,
     // A step waits only on a day the reader's pace suggests one (0069).
     stepWaiting: Boolean(view?.leadDue && view.cards.some((c) => c.kind === "step")),
-    finishedToday: view ? await finishedStepToday(view.timeZone) : false,
+    finishedToday: view && session ? await finishedStepToday(session.userId, view.timeZone) : false,
   });
 
   return (

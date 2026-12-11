@@ -1,5 +1,6 @@
 import { isOneClickUnsubscribeRequest } from "@akana/emails";
 import { NextResponse, type NextRequest } from "next/server";
+import { readBoundedText, SMALL_BODY_MAX_BYTES } from "@/lib/request-body";
 import { isSameOriginPost, isTokenShaped, originFrom, PARTNER_HEADERS, parseRespondAction } from "@/lib/partner";
 import { respondToLink } from "@/lib/partner-flow";
 import { createPartnerMail, mailerEnvFromProcess } from "@/lib/partner-mail";
@@ -35,7 +36,9 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   const origin = originFrom(request.headers);
   const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim() || "local";
-  const raw = await request.text().catch(() => "");
+  // Review AS-01: read with a hard cap. Anything larger is treated as no body.
+  const read = await readBoundedText(request, SMALL_BODY_MAX_BYTES);
+  const raw = read.ok ? read.value : "";
   const q = request.nextUrl.searchParams;
 
   // One-click stop from a mail client.

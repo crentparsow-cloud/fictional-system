@@ -9,7 +9,8 @@ import { linkOrigin } from "@/lib/site-url";
 
 /**
  * Connect Express onboarding (F-099), the server part. Stripe test mode
- * only until the live_payments flag and gate O7 clear.
+ * only until gate O7 clears and live Stripe keys are set (there is no
+ * payments flag any more: it was never read, and 0082 removed it).
  *
  * Order of a start:
  *  1. public.begin_payout_change with the user's own client. The database

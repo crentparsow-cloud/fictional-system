@@ -1,4 +1,4 @@
-import { GENRES } from "@akana/schema";
+import type { GENRES } from "@akana/schema";
 
 /**
  * Choices for the enquiry form on /publish (F-001). Shared by the form, the
@@ -39,6 +39,12 @@ export const INTEREST_LABELS: Record<Interest, string> = {
   white_label: "Our own branded site",
   unsure: "Not sure yet",
 };
+
+/** The genre choices, built on the server and passed to the form (PR-09). */
+export interface GenreOption {
+  value: Genre;
+  label: string;
+}
 
 /** The hidden field bots fill in. People never see it. */
 export const HONEYPOT_FIELD = "website";

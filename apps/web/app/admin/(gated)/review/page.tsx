@@ -17,6 +17,7 @@ import { getStaffSession } from "@/lib/staff";
 import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack } from "../_components/Bits";
 import { Notice } from "../_components/Notice";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Review queue", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -78,7 +79,7 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
         queued.map((w) => w.id),
       );
     if (error) console.error("admin_review_versions_failed", error.code ?? "");
-    versions = (data ?? []) as QueueVersion[];
+    versions = rowsOf({ data, error }, "admin_gated_review") as QueueVersion[];
   }
 
   const rows = queued.map((w) => ({ w, v: versionUnderReview(w, versions) }));
@@ -93,17 +94,14 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
       ? supabase.from("workbook_versions").select("id, content_hash, content").in("id", versionIds.slice(0, VALIDATE_CAP))
       : Promise.resolve({ data: [], error: null }),
   ]);
-  if (assignRes.error) console.error("admin_review_assignments_failed", assignRes.error.code ?? "");
-  if (staffRes.error) console.error("admin_review_staff_failed", staffRes.error.code ?? "");
-  if (contentRes.error) console.error("admin_review_content_failed", contentRes.error.code ?? "");
 
-  const assignments = new Map(((assignRes.data ?? []) as Assignment[]).map((a) => [a.version_id, a]));
-  const emails = new Map(((staffRes.data ?? []) as StaffRow[]).map((s) => [s.user_id, s.email ?? ""]));
+  const assignments = new Map((rowsOf(assignRes, "admin_review_assignments") as Assignment[]).map((a) => [a.version_id, a]));
+  const emails = new Map((rowsOf(staffRes, "admin_review_staff") as StaffRow[]).map((s) => [s.user_id, s.email ?? ""]));
 
   // Validate on the server and record the counts against the hash validated.
   const results = new Map<string, { ok: boolean; errors: number; warnings: number }>();
   let validatorFault: "validator_crashed" | "record_failed" | null = null;
-  for (const row of (contentRes.data ?? []) as { id: string; content_hash: string; content: unknown }[]) {
+  for (const row of rowsOf(contentRes, "admin_review_content") as { id: string; content_hash: string; content: unknown }[]) {
     const r = runValidator(row.content);
     if (r.crashed) validatorFault = "validator_crashed";
     results.set(row.id, { ok: r.ok, errors: r.errors.length, warnings: r.warnings.length });

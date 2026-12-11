@@ -295,7 +295,7 @@ export const ORG_NOTICES = {
   invited_no_mail: { tone: "error", text: "The invitation was saved but the email did not send. Use Send again." },
   resent: { tone: "ok", text: "Invitation sent again with a new link." },
   revoked: { tone: "ok", text: "Invitation cancelled. Its place is free again." },
-  released: { tone: "ok", text: "Seat released. The person keeps their account and what they wrote." },
+  released: { tone: "ok", text: "Seat released. The person keeps their account and what they wrote. They cannot take a seat on this licence again with a join link. To bring them back, send them an invitation." },
   invalid: { tone: "error", text: "Check the form. Something is missing or does not fit." },
   denied: { tone: "error", text: "Your role cannot do that. Nothing changed." },
   exists: { tone: "error", text: "That already exists. An address with a seat or an open invitation cannot be invited again." },
@@ -341,8 +341,10 @@ export function orgErrorNotice(code: string | undefined): OrgNotice {
 }
 
 /** Where a claim error sends the person back to, as a fixed code. */
-export function claimErrorCode(code: string | undefined): "adult" | "closed" | "deletion" | "full" | "failed" {
+export function claimErrorCode(code: string | undefined): "adult" | "closed" | "deletion" | "full" | "address" | "failed" {
   switch (code) {
+    case "AKO15":
+      return "address";
     case "AKO10":
       return "adult";
     case "AKO04":
@@ -362,6 +364,7 @@ export const CLAIM_ERRORS: Record<string, string> = {
   closed: "This invitation can no longer be used.",
   deletion: "Your account is set to be deleted, so it cannot take a place. Cancel the deletion on the You page first.",
   full: "There are no places left. Ask the person who invited you.",
+  address: "This invitation was sent to a different email address. Sign in with that address, or ask the person who invited you to send it to the address you use.",
   failed: "We're sorry. That did not work just now. Please try again.",
 };
 

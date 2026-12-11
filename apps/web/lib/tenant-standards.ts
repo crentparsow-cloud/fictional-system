@@ -33,13 +33,14 @@ export const DEMO_SITE_NOTICE =
 export const POWERED_BY = `Powered by ${brand.name}`;
 
 /**
- * The price line on a tenant card or page (F-069). Prices are config only:
- * a tenant site has no checkout yet, so a real price says so beside it. The
- * tenant's default currency is GBP at launch.
+ * The price line on a tenant card or page (F-069). Prices are config only.
+ * Where checkout is not on for the site (fix plan 2, 0083), a real price
+ * says it is not on sale here yet; where it is on, the price stands alone
+ * and the page offers Buy. The tenant's default currency is GBP at launch.
  */
-export function tenantPriceLine(card: { isDemo: boolean; pricePointId: string | null }): string {
+export function tenantPriceLine(card: { isDemo: boolean; pricePointId: string | null }, opts: { onSale?: boolean } = {}): string {
   if (card.isDemo) return "Demo title. Not for sale.";
   const price = priceFor({ pricePointId: card.pricePointId, isDemo: false }, MARKETS.GB);
   if (!price) return PRICE_TO_BE_CONFIRMED;
-  return `${price.formatted}. Not on sale on this site yet.`;
+  return opts.onSale === true ? `${price.formatted}.` : `${price.formatted}. Not on sale on this site yet.`;
 }

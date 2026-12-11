@@ -7,6 +7,8 @@ import { getStaffSession } from "@/lib/staff";
 import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack, FilterLink, labelFor } from "../_components/Bits";
 import { Notice } from "../_components/Notice";
+import { closeDataProtectionRequest } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Support inbox", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -45,7 +47,15 @@ export default async function SupportInboxPage({ searchParams }: { searchParams:
   if (filter) q = q.eq("status", filter);
   const { data, error } = await q;
   if (error) console.error("admin_support_read_failed", error.code ?? "");
-  const rows = (data ?? []) as Row[];
+  // PO-07: open data protection requests and the date each reply is due (0080). Owners and support only.
+  const { data: dpData } = await supabase
+    .from("data_protection_requests")
+    .select("id, reference, received_at, respond_by, extended_to, acknowledged_at")
+    .is("closed_at", null)
+    .order("respond_by", { ascending: true })
+    .limit(100);
+  const dp = (dpData ?? []) as { id: string; reference: string; received_at: string; respond_by: string; extended_to: string | null; acknowledged_at: string | null }[];
+  const rows = rowsOf({ data, error }, "admin_gated_support") as Row[];
 
   return (
     <div className="admin-page">
@@ -53,6 +63,33 @@ export default async function SupportInboxPage({ searchParams }: { searchParams:
       <h1>Support inbox</h1>
       <p className="muted">Messages from the contact form, newest first. Messages about someone at risk are marked.</p>
       <Notice code={sp.notice} />
+      {dp.length ? (
+        <section aria-labelledby="dp-h" className="card">
+          <h2 id="dp-h">Data protection requests waiting for a reply</h2>
+          <p className="muted small">A reply is due one calendar month from receipt. Reply from the team inbox, then close it here with the outcome. docs/SUPPORT_DATA_PROTECTION.md has the steps.</p>
+          <ul>
+            {dp.map((r) => (
+              <li key={r.id}>
+                {r.reference}: received {formatAdminDate(r.received_at)}, reply by {formatAdminDate(r.extended_to ?? r.respond_by)}
+                {r.acknowledged_at ? "" : " (no acknowledgement sent)"}
+                <form action={closeDataProtectionRequest} className="admin-inline-form">
+                  <input type="hidden" name="id" value={r.id} />
+                  <label htmlFor={`dp-${r.id}`}>Outcome</label>
+                  <select id={`dp-${r.id}`} name="outcome" defaultValue="answered">
+                    <option value="answered">Answered</option>
+                    <option value="refused">Refused, with reasons given</option>
+                    <option value="withdrawn">Withdrawn by the person</option>
+                    <option value="not_data_protection">Not a data protection request</option>
+                  </select>
+                  <button type="submit" className="btn secondary">
+                    Close
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <nav className="admin-filters" aria-label="Filter by status">
         <FilterLink label="All" href="/admin/support" active={!filter} />
         {SUPPORT_STATUSES.map((s) => (

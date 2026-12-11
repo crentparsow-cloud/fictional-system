@@ -9,6 +9,7 @@ import { CHECKIN_CHOICES, CHECKIN_LABELS, groupWeekLine, meetingText, type MyGro
 import { groupSchedule, type ScheduleRow } from "@/lib/org-groups-server";
 import { createUserClient } from "@/lib/supabase/server";
 import { checkIn, clearCheckins, declineOffer, joinGroup, leaveGroup, setCounting } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Groups", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -40,9 +41,8 @@ export default async function GroupsPage({ searchParams }: { searchParams: Searc
   if (!session) redirect(`/sign-in?next=${encodeURIComponent("/groups")}`);
   const supabase = await createUserClient();
   const [mineRes, joinRes] = await Promise.all([supabase.rpc("my_org_groups"), supabase.rpc("my_joinable_org_groups")]);
-  if (mineRes.error) console.error("my_org_groups_failed", mineRes.error.code ?? "");
-  const mine = (mineRes.data ?? []) as MyGroup[];
-  const joinable = (joinRes.data ?? []) as Joinable[];
+  const mine = rowsOf(mineRes, "my_org_groups") as MyGroup[];
+  const joinable = rowsOf(joinRes, "reader_groups_joinRes") as Joinable[];
   // F-211: the unit dates for the calendar file, for groups the member has joined. RLS (0028) limits the rows to their groups.
   const schedules = new Map<string, ScheduleRow[]>(
     await Promise.all(mine.filter((g) => g.accepted && g.status !== "archived").map(async (g) => [g.group_id, await groupSchedule(g.group_id)] as const)),

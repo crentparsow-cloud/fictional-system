@@ -89,6 +89,28 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
 
+  database-production-order:
+    name: Migrations and RLS tests in production order (0073 after 0077)
+    # Production had 0001 to 0072, then 0074 to 0077, then 0073, then 0078
+    # onwards. Every migration must work in that order as well as in number order.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - run: bash scripts/db-test.sh
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+          DB_ORDER: production
+
   e2e:
     name: End-to-end smoke (local build, signed out)
     # Pinned: Playwright cannot install its browser dependencies on the newest runner image yet.

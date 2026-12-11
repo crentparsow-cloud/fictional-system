@@ -5,6 +5,7 @@ import { brand } from "@/lib/brand";
 import { getReaderSession, safeNextPath } from "@/lib/auth";
 import { getT } from "@/lib/i18n";
 import { READER_TERMS_LINKS, READER_TERMS_VERSION } from "@/lib/terms";
+import { PageViewCount } from "@/components/PageViewCount";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -29,6 +30,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
 
   return (
     <main className="auth-page wrap">
+      <PageViewCount page="welcome" />
       <section className="card auth-card">
         <p className="eyebrow">{brand.name}</p>
         <h1>{t("welcome.title")}</h1>

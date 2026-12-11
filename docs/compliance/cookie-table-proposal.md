@@ -17,6 +17,9 @@ Checked in the code on 25 November 2026.
 | `__Host-akana-auth` | `apps/web/lib/supabase/server.ts`, `apps/web/lib/supabase/proxy.ts` | The sign-in session | HttpOnly, Secure, SameSite=Lax, path `/` |
 | `akana_signin_email` | `apps/web/app/(auth)/sign-in/action.ts` | The email address a code was sent to, while the visitor types the code | HttpOnly, Secure on https, SameSite=Lax, path `/sign-in`, 10 minutes |
 | `akana_no_count` | `apps/web/app/counting/action.ts` | The value `1` and nothing else | HttpOnly, Secure in production, SameSite=Lax, path `/`, 395 days |
+| `__Host-akana-tenant-session` | `apps/web/lib/tenant-sign-in-server.ts` (name and options in `apps/web/lib/tenant-session-store.ts`; cleared in `apps/web/lib/supabase/proxy.ts`) | A random opaque reference (43 characters) to a sealed server-side session for one tenant host. Only set on a tenant's own host, with tenant sign-in on (F-133, migration 0073) | HttpOnly, Secure, SameSite=Lax, path `/`, 30 days; the server ends it after 7 days unused |
+
+Added 7 December 2026 (second review, PO-08): the tenant session cookie was missing from this table and from the statement. The statement in `docs/legal/cookie-statement.md` now carries the four-cookie table, which is this proposal plus that row, marked for the solicitor in `docs/compliance/legal-corrections.md` section I.
 
 One thing to check before publishing. The sign-in library can split a long session across more than one cookie and adds a short-lived helper cookie during sign-in with Google. Those carry the same name with a suffix (for example `__Host-akana-auth.0`, `__Host-akana-auth.1` and `__Host-akana-auth-code-verifier`). The table below covers them with one row and a note. Confirm this in a browser on the live site before the statement is published.
 

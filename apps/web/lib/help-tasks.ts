@@ -55,7 +55,7 @@ export const HELP_TASKS: readonly HelpTask[] = [
   { label: "Get a place from my employer, church or charity", group: "Groups and organisations", topic: "organisations", section: "Getting a place", keywords: ["seat", "place", "work", "licence", "invitation"] },
   { label: "Manage places for my organisation", group: "Groups and organisations", topic: "organisations", section: "If you manage places", keywords: ["admin", "add people", "remove people", "billing"] },
   { label: "Run a book club with a workbook", group: "Groups and organisations", topic: "book-clubs", section: "Finding a programme for a group", keywords: ["reading group", "meeting", "discussion", "friends"] },
-  { label: "Ask my church to use Akana", group: "Groups and organisations", topic: "book-clubs", section: "Telling your minister", keywords: ["minister", "vicar", "pastor", "priest", "template email"] },
+  { label: "Start a group with friends or a book club", group: "Groups and organisations", topic: "book-clubs", section: "A group that shares a licence", keywords: ["friends", "study group", "book club", "six places", "group licence"] },
 
   { label: "Invite a reading buddy", group: "Support and safety", topic: "check-in-partner", section: "Inviting someone", keywords: ["check-in partner", "accountability", "friend", "share progress", "buddy"] },
   { label: "Stop sharing with a reading buddy", group: "Support and safety", topic: "check-in-partner", section: "Stopping", keywords: ["remove partner", "end sharing"] },

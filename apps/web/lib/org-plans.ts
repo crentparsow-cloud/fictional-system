@@ -17,7 +17,17 @@ export const SMALL_ORG_PLAN = "small_org_year" as const;
 export const CHURCH_BAND_IDS = ["church_band_1", "church_band_2", "church_band_3", "church_band_4"] as const;
 export const GROUP_LICENCE_PLAN = "group_licence_six" as const;
 export type ChurchBandId = (typeof CHURCH_BAND_IDS)[number];
-export type PlanPriceId = typeof SMALL_ORG_PLAN | ChurchBandId | typeof GROUP_LICENCE_PLAN;
+/**
+ * PR-16 (7 December 2026): church plans are withdrawn from sale. The band ids
+ * stay so existing records and the billing mirror still read, but no church
+ * band is a plan price here: parsePlanPrices drops them, so nothing can show
+ * or sell one. Churches join as organisations on the small organisation plan.
+ */
+export type PlanPriceId = typeof SMALL_ORG_PLAN | typeof GROUP_LICENCE_PLAN;
+
+export function isChurchBand(id: string): id is ChurchBandId {
+  return (CHURCH_BAND_IDS as readonly string[]).includes(id);
+}
 
 export interface PlanPriceRow {
   plan_id: string;
@@ -49,9 +59,9 @@ export interface PlanPrice {
   sort: number;
 }
 
-const KNOWN: readonly string[] = [SMALL_ORG_PLAN, ...CHURCH_BAND_IDS, GROUP_LICENCE_PLAN];
+const KNOWN: readonly string[] = [SMALL_ORG_PLAN, GROUP_LICENCE_PLAN];
 
-/** Valid, active rows as typed prices, in the table's order. Anything odd is dropped, never guessed. */
+/** Valid, active rows as typed prices, in the table's order. Anything odd is dropped, never guessed. Church bands are refused (PR-16). */
 export function parsePlanPrices(rows: readonly PlanPriceRow[] | null | undefined): PlanPrice[] {
   const out: PlanPrice[] = [];
   for (const r of rows ?? []) {
@@ -78,26 +88,6 @@ export function parsePlanPrices(rows: readonly PlanPriceRow[] | null | undefined
 
 export function priceOf(prices: readonly PlanPrice[], id: PlanPriceId): PlanPrice | null {
   return prices.find((p) => p.id === id) ?? null;
-}
-
-/** Church bands, smallest first. */
-export function churchBands(prices: readonly PlanPrice[]): PlanPrice[] {
-  return prices.filter((p) => p.kind === "band_year").sort((a, b) => (a.attendanceMin ?? 0) - (b.attendanceMin ?? 0));
-}
-
-/** The band a given average Sunday attendance falls in, or null. The organiser still chooses; this only suggests. */
-export function bandForAttendance(prices: readonly PlanPrice[], attendance: number): PlanPrice | null {
-  if (!Number.isInteger(attendance) || attendance < 0) return null;
-  const found = churchBands(prices).filter((b) => attendance >= (b.attendanceMin ?? 0) && (b.attendanceMax === null || attendance <= b.attendanceMax));
-  return found.length > 0 ? found[found.length - 1]! : null;
-}
-
-/** "Under 50", "50 to 149", "400 or more" from a band's range. */
-export function attendanceRangeText(b: Pick<PlanPrice, "attendanceMin" | "attendanceMax">): string {
-  const lo = b.attendanceMin ?? 0;
-  if (b.attendanceMax === null) return `${lo} or more`;
-  if (lo === 0) return `Under ${b.attendanceMax + 1}`;
-  return `${lo} to ${b.attendanceMax}`;
 }
 
 function vatText(p: Pick<PlanPrice, "vatIncluded">): string {
@@ -138,17 +128,6 @@ export function smallOrgCard(prices: readonly PlanPrice[]): PriceCard | null {
   };
 }
 
-/** One card for a church band. */
-export function churchCard(p: PlanPrice): PriceCard {
-  return {
-    id: p.id,
-    heading: `Church, ${attendanceRangeText(p).toLowerCase()} people on a Sunday`,
-    primary: `${formatMinor(p.amountMinor, p.currency)} a year`,
-    secondary: `${monthlyEquivalent(p.amountMinor, p.currency)} a month, paid yearly`,
-    lines: ["Every member of your church can have a place. The price is for the band, not for each person.", vatText(p)],
-  };
-}
-
 /** The six-seat group licence card. */
 export function groupLicenceCard(prices: readonly PlanPrice[]): PriceCard | null {
   const p = priceOf(prices, GROUP_LICENCE_PLAN);
@@ -165,16 +144,14 @@ export function groupLicenceCard(prices: readonly PlanPrice[]): PriceCard | null
 /** What the Organisations page needs, or null for "Talk to us" when no price is set. */
 export interface OrganisationsPricing {
   small: PriceCard | null;
-  churches: PriceCard[];
   group: PriceCard | null;
 }
 
 export function organisationsPricing(prices: readonly PlanPrice[]): OrganisationsPricing | null {
   const small = smallOrgCard(prices);
-  const churches = churchBands(prices).map(churchCard);
   const group = groupLicenceCard(prices);
-  if (!small && churches.length === 0 && !group) return null;
-  return { small, churches, group };
+  if (!small && !group) return null;
+  return { small, group };
 }
 
 export const PILOT_AND_REFUND_TEXT = {
@@ -217,24 +194,6 @@ export function parseSmallOrgForm(get: (k: string) => unknown, price: Pick<PlanP
   if (get("adult") !== "yes") return { ok: false, field: "adult" };
   if (get("renews") !== "yes") return { ok: false, field: "renews" };
   return { ok: true, value: { orgKind, name, seats, autoSeat: get("auto_seat") === "yes" } };
-}
-
-export interface ChurchInput {
-  band: ChurchBandId;
-  name: string;
-  autoSeat: boolean;
-}
-
-/** The band is the organiser's own choice (self-declared). It must be one on sale. */
-export function parseChurchForm(get: (k: string) => unknown, onSale: readonly PlanPrice[]): Parsed<ChurchInput> {
-  const band = String(get("band") ?? "");
-  if (!(CHURCH_BAND_IDS as readonly string[]).includes(band) || !onSale.some((p) => p.id === band)) return { ok: false, field: "band" };
-  const name = nameOf(get);
-  if (!name) return { ok: false, field: "name" };
-  if (get("adult") !== "yes") return { ok: false, field: "adult" };
-  if (get("renews") !== "yes") return { ok: false, field: "renews" };
-  if (get("declared") !== "yes") return { ok: false, field: "declared" };
-  return { ok: true, value: { band: band as ChurchBandId, name, autoSeat: get("auto_seat") === "yes" } };
 }
 
 export interface GroupLicenceInput {

@@ -23,7 +23,7 @@ export default async function PayoutVerifyPage({ searchParams }: { searchParams:
   if (state.recent) redirect(next);
 
   return (
-    <main className="auth-page wrap">
+    <div className="auth-page">
       <section className="card auth-card admin-mfa">
         <p className="eyebrow">Payouts</p>
         <h1>{state.hasAuthenticator ? "Check it is you" : "Set up an authenticator"}</h1>
@@ -42,6 +42,6 @@ export default async function PayoutVerifyPage({ searchParams }: { searchParams:
         )}
         <p className="muted small">Lost your authenticator? Contact Akana support. We check who you are before we reset it.</p>
       </section>
-    </main>
+    </div>
   );
 }

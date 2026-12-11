@@ -7,6 +7,7 @@ import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack } from "../_components/Bits";
 import { Notice } from "../_components/Notice";
 import { deleteCollection, saveCollection, saveShelfPage } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Collections and shelves", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -47,9 +48,9 @@ export default async function AdminCollectionsPage({ searchParams }: { searchPar
     supabase.from("genres").select("id, name").order("name"),
     supabase.from("shelves").select("id, name, status, sort, editors_line, featured_workbook_id, workbooks:featured_workbook_id(code)").neq("status", "retired").order("sort"),
   ]);
-  const rows = (collections.data ?? []) as unknown as CollectionRow[];
-  const genreRows = (genres.data ?? []) as { id: string; name: string }[];
-  const shelfRows = (shelves.data ?? []) as unknown as { id: string; name: string; editors_line: string | null; workbooks: { code: string } | null }[];
+  const rows = rowsOf(collections, "admin_gated_collections_collections") as unknown as CollectionRow[];
+  const genreRows = rowsOf(genres, "admin_gated_collections_genres") as { id: string; name: string }[];
+  const shelfRows = rowsOf(shelves, "admin_gated_collections_shelves") as unknown as { id: string; name: string; editors_line: string | null; workbooks: { code: string } | null }[];
   const notice = Array.isArray(sp.notice) ? sp.notice[0] : sp.notice;
 
   const fields = (c?: CollectionRow) => (

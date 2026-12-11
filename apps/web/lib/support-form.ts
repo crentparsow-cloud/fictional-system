@@ -7,7 +7,7 @@ export type SupportValues = Partial<Record<Exclude<SupportField, "consent">, str
 
 export type SupportState =
   | { status: "idle"; attempt: number }
-  | { status: "success"; attempt: number; worried: boolean }
+  | { status: "success"; attempt: number; worried: boolean; dataProtection?: { reference: string; respondBy: string } | null }
   | { status: "error"; attempt: number; message: string; fieldErrors: Partial<Record<SupportField, string>>; values: SupportValues };
 
 export const INITIAL_SUPPORT_STATE: SupportState = { status: "idle", attempt: 0 };

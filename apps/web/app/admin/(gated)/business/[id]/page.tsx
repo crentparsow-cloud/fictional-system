@@ -24,6 +24,7 @@ import { AdminBack } from "../../_components/Bits";
 import { LicenceBillingAdmin } from "@/components/org/LicenceBillingAdmin";
 import { OrgBuyerTypeAdmin } from "@/components/org/OrgBuyerTypeAdmin";
 import { createLicence, inviteCustomerAdmin, saveCustomerProfile, setLicenceTitles, startPilot, updateLicence } from "../actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Customer", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -121,11 +122,11 @@ export default async function AdminCustomerPage({ params, searchParams }: { para
     supabase.rpc("org_roster", { p_org: id }),
   ]);
   const profile = (profileRes.data ?? null) as Profile | null;
-  const licences = (licencesRes.data ?? []) as Licence[];
-  const summaries = new Map(((summaryRes.data ?? []) as Summary[]).map((s) => [s.licence_id, s]));
-  const titles = (titlesRes.data ?? []) as Title[];
+  const licences = rowsOf(licencesRes, "admin_gated_business_id_licencesRes") as Licence[];
+  const summaries = new Map((rowsOf(summaryRes, "admin_gated_business_id_summaryRes") as Summary[]).map((s) => [s.licence_id, s]));
+  const titles = rowsOf(titlesRes, "admin_gated_business_id_titlesRes") as Title[];
   const titleName = new Map(titles.map((t) => [t.id, `${t.title} (${t.code})`]));
-  const members = (rosterRes.data ?? []) as Member[];
+  const members = rowsOf(rosterRes, "admin_gated_business_id_rosterRes") as Member[];
 
   const dates = defaultLicenceDates();
 

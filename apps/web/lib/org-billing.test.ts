@@ -172,6 +172,7 @@ describe("join links", () => {
       ["AKO12", "full"],
       ["AKO10", "adult"],
       ["AKO29", "busy"],
+      ["AKO16", "removed"],
       ["XX", "failed"],
     ] as const) {
       expect(linkClaimErrorCode(code)).toBe(key);

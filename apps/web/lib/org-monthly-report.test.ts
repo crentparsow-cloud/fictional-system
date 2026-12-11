@@ -57,6 +57,13 @@ describe("runMonthlyReport", () => {
     expect(sent[0]!.email.peopleStarted).toBeNull();
   });
 
+  it("passes nearly everyone through without a number (AC-03)", async () => {
+    const { deps, sent } = setup([row({ peopleStarted: null, startedNearlyAll: true })], { o1: [owner] });
+    await runMonthlyReport(deps);
+    expect(sent[0]!.email.peopleStarted).toBeNull();
+    expect(sent[0]!.email.startedNearlyAll).toBe(true);
+  });
+
   it("sends nothing for an organisation under the threshold", async () => {
     const { deps, sent } = setup([row({ seatsTaken: 4 })], { o1: [owner] });
     const run = await runMonthlyReport(deps);

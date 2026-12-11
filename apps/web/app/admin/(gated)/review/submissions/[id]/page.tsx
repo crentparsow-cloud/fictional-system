@@ -10,6 +10,7 @@ import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack } from "../../../_components/Bits";
 import { Notice } from "../../../_components/Notice";
 import { setSubmissionStatus } from "../../submission-actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Submission", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -58,8 +59,8 @@ export default async function SubmissionPage({ params, searchParams }: { params:
     supabase.from("workbook_versions").select("id, semver, content_hash, created_at, published_at").eq("workbook_id", s.workbook_id).order("created_at", { ascending: false }),
   ]);
   const w = wbRes.data as { id: string; code: string; title: string; status: string } | null;
-  const files = (filesRes.data ?? []) as { id: string; kind: string; file_name: string; storage_path: string; created_at: string }[];
-  const versions = (versionsRes.data ?? []) as { id: string; semver: string; content_hash: string; created_at: string; published_at: string | null }[];
+  const files = rowsOf(filesRes, "admin_gated_review_submissions_id_filesRes") as { id: string; kind: string; file_name: string; storage_path: string; created_at: string }[];
+  const versions = rowsOf(versionsRes, "admin_gated_review_submissions_id_versionsRes") as { id: string; semver: string; content_hash: string; created_at: string; published_at: string | null }[];
   const open = OPEN.includes(s.status);
 
   return (

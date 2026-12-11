@@ -5,6 +5,7 @@ import { Notice } from "../_components/Notice";
 import { whiteLabelAbilities } from "@/lib/admin/white-label";
 import { getStaffSession } from "@/lib/staff";
 import { createUserClient } from "@/lib/supabase/server";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "White-label sites", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ export default async function WhiteLabelPage({ searchParams }: { searchParams: P
     .order("name")
     .limit(200);
   if (error) console.error("admin_tenants_failed", error.code ?? "");
-  const rows = (data ?? []) as { id: string; slug: string; name: string; status: string; is_demo: boolean }[];
+  const rows = rowsOf({ data, error }, "admin_gated_white_label") as { id: string; slug: string; name: string; status: string; is_demo: boolean }[];
 
   return (
     <div>

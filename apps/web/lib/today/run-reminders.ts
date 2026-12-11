@@ -37,6 +37,12 @@ export interface ReminderTarget {
   stepsInLastWeek?: number;
   lastReminderDay?: string | null;
   lastActiveDay?: string | null;
+  /**
+   * Already reminded (or told reminders are stopping) on its local date
+   * (reminder_targets_due, 0081). A run that stopped halfway leaves these
+   * behind; the next run skips them without sending.
+   */
+  sentToday?: boolean;
 }
 
 /** True when the reader's pace lets a reminder go on this local day. */
@@ -80,7 +86,19 @@ export interface RunDeps {
   /** Turns the programme's reminders off and stamps the stop. */
   stop(enrolmentId: string): Promise<void>;
   log?(code: string, detail?: string): void;
+  /** How many readers are mailed at once (ST-04). Default REMINDER_BATCH. */
+  batchSize?: number;
+  /** At most this many readers are mailed in one run; the rest wait for the next (ST-04). */
+  maxSends?: number;
+  /** No new batch starts after this time (ms since epoch); the rest wait for the next run. */
+  deadline?: number;
+  /** The clock for the deadline, replaceable in tests. */
+  clock?: () => number;
 }
+
+/** Readers mailed at once, and at most per run (ST-04). The SQL pick caps readers too. */
+export const REMINDER_BATCH = 10;
+export const REMINDER_MAX_SENDS = 400;
 
 export interface ReminderCounts {
   considered: number;
@@ -90,10 +108,12 @@ export interface ReminderCounts {
   already_sent: number;
   no_step: number;
   failed: number;
+  /** Due but left for the next run (cap or time budget reached). */
+  deferred: number;
 }
 
 export async function runReminders(deps: RunDeps): Promise<ReminderCounts> {
-  const counts: ReminderCounts = { considered: 0, not_due: 0, sent: 0, stopped: 0, already_sent: 0, no_step: 0, failed: 0 };
+  const counts: ReminderCounts = { considered: 0, not_due: 0, sent: 0, stopped: 0, already_sent: 0, no_step: 0, failed: 0, deferred: 0 };
   const stopAfter = deps.stopAfter ?? DEFAULT_STOP_AFTER;
   const all = await deps.targets();
   counts.considered = all.length;
@@ -109,25 +129,32 @@ export async function runReminders(deps: RunDeps): Promise<ReminderCounts> {
   // A reader with two programmes due on one day gets one email, for the one they opened last.
   const chosen = oneProgrammePerReader(due.map((d) => ({ ...d, userId: d.target.userId, lastOpenedAt: d.target.lastOpenedAt })));
 
-  for (const { target, localDate } of chosen) {
+  // Already reminded today: the claim would refuse it anyway, so nothing is sent or counted twice.
+  const work: typeof chosen = [];
+  for (const c of chosen) {
+    if (c.target.sentToday) counts.already_sent += 1;
+    else work.push(c);
+  }
+
+  const one = async ({ target, localDate }: { target: ReminderTarget; localDate: string }): Promise<void> => {
     try {
       const action = reminderAction({ enabled: true, sentSinceActivity: target.sentSinceActivity, stopAfter });
       if (action === "stop_notice") {
         const outcome = await deps.send({ kind: "stopping", target, key: stoppingKey(target.enrolmentId, localDate), localDate });
         if (outcome === "failed") {
           counts.failed += 1;
-          continue;
+          return;
         }
         if (outcome === "already_sent") counts.already_sent += 1;
         else counts.stopped += 1;
         await deps.logSent(target, "stopping", null, localDate);
         await deps.stop(target.enrolmentId);
-        continue;
+        return;
       }
       const ctx = await deps.stepFor(target);
       if (!ctx) {
         counts.no_step += 1;
-        continue;
+        return;
       }
       const naming = nameStep(ctx.step, ctx.unitWord, ctx.titles, target.safetyTier);
       const key = reminderKey(target.userId, target.enrolmentId, ctx.step.exerciseId, localDate);
@@ -142,6 +169,21 @@ export async function runReminders(deps: RunDeps): Promise<ReminderCounts> {
       counts.failed += 1;
       deps.log?.("reminder_failed", err instanceof Error ? err.message.slice(0, 80) : "unknown");
     }
+  };
+
+  // In batches, within the cap and the time budget. Each reader is claimed by
+  // key before a send, so a run cut off halfway is safe to repeat.
+  const batch = Math.max(1, Math.floor(deps.batchSize ?? REMINDER_BATCH));
+  const cap = Math.max(0, Math.floor(deps.maxSends ?? REMINDER_MAX_SENDS));
+  const clock = deps.clock ?? Date.now;
+  const allowed = work.slice(0, cap);
+  counts.deferred += work.length - allowed.length;
+  for (let i = 0; i < allowed.length; i += batch) {
+    if (deps.deadline !== undefined && clock() >= deps.deadline) {
+      counts.deferred += allowed.length - i;
+      break;
+    }
+    await Promise.all(allowed.slice(i, i + batch).map(one));
   }
   return counts;
 }

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { safeNextPath } from "@/lib/auth";
 import { clientIp } from "@/lib/leads";
 import { signinDecision, signinSalt } from "@/lib/limits";
+import { newCodeRequestToken, signinCodePassed, signinCodeTryAllowed, signinCodeWindow } from "@/lib/signin-code-limit";
 import { ownOrigin } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createUserClient } from "@/lib/supabase/server";
@@ -24,6 +25,8 @@ import { createUserClient } from "@/lib/supabase/server";
  */
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_COOKIE = "akana_signin_email";
+/** AS-02 (0084): the token of the browser that asked for the code. Tries count only with it. */
+const CODE_REQUEST_COOKIE = "akana_signin_request";
 const CODE_COOKIE_SECONDS = 600;
 
 export async function requestMagicLink(formData: FormData): Promise<void> {
@@ -54,9 +57,16 @@ export async function requestMagicLink(formData: FormData): Promise<void> {
     console.error("sign_in_otp_failed", error.status ?? "", error.name);
     redirect(`${back}&error=send`);
   }
+  // AS-02 (0078, 0084): the code in this email gets five tries of its own,
+  // and only this browser, which holds the request token, can spend them.
+  const requestToken = newCodeRequestToken();
+  await signinCodeWindow(email, requestToken, { client: limiterClient(), salt: signinSalt() });
   // 13.18: kept for ten minutes so the code from the email can be checked against this address
   // without the address ever being put in a URL. HttpOnly, and only sent to /sign-in.
-  (await cookies()).set(CODE_COOKIE, email, { httpOnly: true, secure: origin.startsWith("https:"), sameSite: "lax", path: "/sign-in", maxAge: CODE_COOKIE_SECONDS });
+  const jar = await cookies();
+  const opts = { httpOnly: true, secure: origin.startsWith("https:"), sameSite: "lax" as const, path: "/sign-in", maxAge: CODE_COOKIE_SECONDS };
+  jar.set(CODE_COOKIE, email, opts);
+  jar.set(CODE_REQUEST_COOKIE, requestToken, opts);
   redirect(`/sign-in?sent=1&next=${encodeURIComponent(next)}`);
 }
 
@@ -65,22 +75,36 @@ export async function requestMagicLink(formData: FormData): Promise<void> {
  * opens in the browser, not in an installed home screen app, and on an
  * iPhone the two do not share a session, so a reader in the app would be
  * signed in in the wrong place. The code is typed into the app instead and
- * the session is written there. Supabase checks the code (verifyOtp), counts
- * wrong tries and expires it. The address comes from the cookie the request
- * set, never from the form.
+ * the session is written there. Supabase checks the code (verifyOtp) and
+ * expires it. The address comes from the cookie the request set, never from
+ * the form.
+ *
+ * Review AS-02: every try is counted in the database first, per address
+ * and per IP (lib/signin-code-limit.ts, migrations 0078 and 0084), and only
+ * for the browser that asked for the code: its request token must match
+ * the one stored with the window. After five tries for one code, without
+ * the token, or when the count cannot be kept, the try never reaches
+ * Supabase and the reader sees the same message as for a wrong code.
  */
 export async function verifyEmailCode(formData: FormData): Promise<void> {
   const next = safeNextPath(String(formData.get("next") ?? ""));
   const sent = `/sign-in?sent=1&next=${encodeURIComponent(next)}`;
   const token = String(formData.get("code") ?? "").replace(/\s+/g, "");
-  const email = (await cookies()).get(CODE_COOKIE)?.value;
+  const jar = await cookies();
+  const email = jar.get(CODE_COOKIE)?.value;
+  const requestToken = jar.get(CODE_REQUEST_COOKIE)?.value ?? "";
   if (!email) redirect(`/sign-in?next=${encodeURIComponent(next)}&error=link`);
   if (!/^\d{6,10}$/.test(token)) redirect(`${sent}&error=code`);
+
+  const limit = { client: limiterClient(), salt: signinSalt() };
+  if (!(await signinCodeTryAllowed(email, requestToken, clientIp(await headers()), limit))) redirect(`${sent}&error=code`);
 
   const supabase = await createUserClient();
   const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
   if (error) redirect(`${sent}&error=code`);
-  (await cookies()).delete({ name: CODE_COOKIE, path: "/sign-in" });
+  await signinCodePassed(email, requestToken, limit);
+  jar.delete({ name: CODE_COOKIE, path: "/sign-in" });
+  jar.delete({ name: CODE_REQUEST_COOKIE, path: "/sign-in" });
   redirect(next);
 }
 

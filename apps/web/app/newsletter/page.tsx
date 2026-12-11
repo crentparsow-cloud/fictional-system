@@ -17,6 +17,7 @@ export function generateMetadata(): Metadata {
     title: "The weekly newsletter",
     description: `One short exercise in your inbox each week from ${brand.name}.`,
     alternates: { canonical: "/newsletter" },
+    openGraph: { title: "The weekly newsletter", description: `One short exercise in your inbox each week from ${brand.name}.`, url: "/newsletter", type: "website" },
     robots: open ? publicRobots() : { index: false, follow: false },
   };
 }

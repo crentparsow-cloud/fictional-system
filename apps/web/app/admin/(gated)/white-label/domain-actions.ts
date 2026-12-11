@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { whiteLabelAbilities } from "@/lib/admin/white-label";
 import { getStaffSession } from "@/lib/staff";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createUserClient } from "@/lib/supabase/server";
 import { clearTenantCache } from "@/lib/tenant-resolve";
 import { checkDomainTxt, domainErrorNotice, parseDomainInput } from "@/lib/tenant-domains";
@@ -67,10 +68,19 @@ export async function verifyTenantDomain(formData: FormData): Promise<void> {
   const tenantId = tenantIdFrom(formData);
   await editor(tenantId);
   const back = `/admin/white-label/${tenantId}`;
-  const { supabase, row } = await ownedHost(formData, tenantId, back);
+  const { row } = await ownedHost(formData, tenantId, back);
 
   const result = await checkDomainTxt(row.host, row.verification_token);
-  const { data, error } = await supabase.rpc("record_tenant_domain_check", { p_host: row.host, p_result: result });
+  // 0078 (AC-09): a pass is recorded only by the server, with the service
+  // role, from the lookup it has just made. The staff session never hands one in.
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch {
+    console.error("admin_tenant_domain_check_no_admin_client");
+    redirect(`${back}?notice=domain_dns_error#domains`);
+  }
+  const { data, error } = await admin.rpc("record_tenant_domain_check_server", { p_host: row.host, p_result: result, p_source: "staff check" });
   if (error) {
     console.error("admin_tenant_domain_check_failed", error.code ?? "");
     redirect(`${back}?notice=${domainErrorNotice(error.code)}#domains`);

@@ -6,15 +6,18 @@ This statement covers every site run on the Akana platform, including the Akana 
 
 ## What we use
 
-We use one kind of cookie: the cookie that keeps you signed in.
+We use four cookies. All four are our own. None is used for advertising or to follow you between sites.
 
 | Name | Purpose | Set when | Lasts |
 |---|---|---|---|
-| `__Host-akana-auth` | Holds your sign-in session so you stay signed in as you move between pages | When you sign in | 30 days, or until you sign out |
+| `__Host-akana-auth` | Holds your sign-in session so you stay signed in as you move between pages. A long session can be split across cookies with the same name and a number on the end, and a short-lived cookie with the same name and `-code-verifier` on the end is used while you sign in with Google. | When you sign in | 30 days, or until you sign out |
+| `__Host-akana-tenant-session` | On a publisher's own site on Akana only. Holds a random reference to your sign-in on that one site, so you stay signed in there. It works on that site only, and never on the Akana site or another publisher's. | When you sign in on a publisher's own site | 30 days from sign-in, and it stops working after 7 days unused or when you sign out |
+| `akana_signin_email` | Remembers the email address we sent your sign-in code to, so you do not have to type it again on the next screen. Sent only to the sign-in page. | When you ask for a sign-in code | 10 minutes, or until you enter the code |
+| `akana_no_count` | Remembers that you turned off counting in this browser. It holds the value 1 and nothing about you. | Only when you choose "Turn counting off" on the What we count page | 13 months, or until you turn counting back on |
 
-The `__Host-` prefix means the cookie is sent only over a secure connection, only to the site that set it, and cannot be read by any other site or subdomain. It is marked HttpOnly, so scripts in the page cannot read it.
+The `__Host-` prefix means the cookie is sent only over a secure connection, only to the site that set it, and cannot be read by any other site or subdomain. All four cookies are marked HttpOnly, so scripts in the page cannot read them.
 
-This cookie is strictly necessary to provide the service you have asked for. Under the Privacy and Electronic Communications Regulations we do not need your consent to set it, so there is no cookie banner.
+The first three are strictly necessary to provide the service you have asked for. The fourth is set only when you ask us to stop counting your visits, and exists to carry out that choice. Under the Privacy and Electronic Communications Regulations we do not need your consent to set them, so there is no cookie banner.
 
 ## What we do not use
 

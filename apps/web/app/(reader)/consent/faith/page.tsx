@@ -65,7 +65,7 @@ export default async function FaithConsentPage({ searchParams }: { searchParams:
           so you can pick up where you left off. We do not use them for advertising and we do not sell them. If you buy a faith workbook, the purchase record is kept as tax
           law requires, like any other purchase.
         </p>
-        <p>Your answers are encrypted when stored. Only {brand.name}&apos;s secure server can unlock them, and only to show them to you.</p>
+        <p>Your answers are encrypted when stored. Only {brand.name}&apos;s secure server can open them, and only to show them to you.</p>
         <p>No author, publisher, church, white-label partner or member of {brand.name} staff can read what you write.</p>
         <p>
           You can withdraw your consent at any time in You. If you do, you can no longer add to faith workbooks, and you can choose to

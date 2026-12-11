@@ -57,3 +57,14 @@ describe("buildHomeSections (F-002)", () => {
     expect(text).not.toMatch(/\b(proven|guarantee|transform|results|improve|cure|heal)\w*/i);
   });
 });
+
+describe("PR-07: a failed catalogue read is not an empty library", () => {
+  it("says it could not be loaded", () => {
+    const s = buildHomeSections({ brandName: "Akana", line: "l", wellnessNotice: "w", cards: [], libraryFailed: true });
+    expect(s.library.kind).toBe("empty");
+    if (s.library.kind === "empty") {
+      expect(s.library.message).toMatch(/could not be loaded/);
+      expect(s.library.message).not.toMatch(/being stocked/);
+    }
+  });
+});

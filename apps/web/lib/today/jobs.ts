@@ -6,7 +6,7 @@ import { cronAuthorised } from "@/lib/cron-auth";
 import { mailerEnvFromProcess } from "@/lib/partner-mail";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { localParts } from "@/lib/today/reminders";
-import type { Outgoing, PickupDeps, ReminderTarget, RunDeps, SendOutcome, StepContext } from "@/lib/today/run-reminders";
+import { REMINDER_MAX_SENDS, type Outgoing, type PickupDeps, type ReminderTarget, type RunDeps, type SendOutcome, type StepContext } from "@/lib/today/run-reminders";
 import { DEFAULT_STOP_AFTER } from "@/lib/today/reminders";
 import { isPace } from "@/lib/pace";
 import { PICKUP_GAP_DAYS } from "@/lib/today/gap";
@@ -62,6 +62,7 @@ interface TargetRow {
   steps_in_last_week?: number | null;
   last_reminder_day?: string | null;
   last_active_day?: string | null;
+  sent_today?: boolean | null;
 }
 
 export class SqlError extends Error {
@@ -102,7 +103,21 @@ function toTargets(rows: readonly TargetRow[]): ReminderTarget[] {
     ...(isPace(r.pace)
       ? { pace: r.pace, lastStepDay: r.last_step_day ?? null, stepsInLastWeek: r.steps_in_last_week ?? 0, lastReminderDay: r.last_reminder_day ?? null, lastActiveDay: r.last_active_day ?? null }
       : {}),
+    ...(r.sent_today ? { sentToday: true } : {}),
   }));
+}
+
+/**
+ * The reminder job's targets (ST-04): due readers picked in SQL
+ * (reminder_targets_due, 0081), at most `users` readers a run, those with
+ * nothing sent today first. Falls back to every target while the function
+ * is missing (code deployed before the migration).
+ */
+async function loadDueRows(admin: SupabaseClient, users: number): Promise<TargetRow[]> {
+  const { data, error } = await admin.rpc("reminder_targets_due", { p_users: users });
+  if (error && (error.code === "PGRST202" || error.code === "42883")) return loadTargetRows(admin);
+  if (error) throw new SqlError(error.code);
+  return (data ?? []) as TargetRow[];
 }
 
 const loadTargets = async (admin: SupabaseClient) => toTargets(await loadTargetRows(admin));
@@ -156,7 +171,14 @@ interface UnitContext {
 }
 
 /** The reminder job's effects over the service role. */
-export function reminderDeps(admin: SupabaseClient, origin: string, now: Date, stopAfter: number, mail = todayMailer(admin, origin)): RunDeps {
+export function reminderDeps(
+  admin: SupabaseClient,
+  origin: string,
+  now: Date,
+  stopAfter: number,
+  mail = todayMailer(admin, origin),
+  limits: { maxSends?: number; deadline?: number } = {},
+): RunDeps {
   const byVersion = new Map<string, Promise<UnitContext>>();
   const loadUnits = (versionId: string, workbookId: string): Promise<UnitContext> => {
     const cached = byVersion.get(versionId);
@@ -180,8 +202,10 @@ export function reminderDeps(admin: SupabaseClient, origin: string, now: Date, s
   return {
     now,
     stopAfter,
+    maxSends: limits.maxSends ?? REMINDER_MAX_SENDS,
+    ...(limits.deadline !== undefined ? { deadline: limits.deadline } : {}),
     async targets() {
-      const rows = await loadTargetRows(admin);
+      const rows = await loadDueRows(admin, limits.maxSends ?? REMINDER_MAX_SENDS);
       for (const r of rows) versionOf.set(r.enrolment_id, { versionId: r.version_id, workbookId: r.workbook_id });
       return toTargets(rows);
     },

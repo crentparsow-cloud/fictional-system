@@ -8,14 +8,8 @@ import type { RateLimiter } from "@/lib/rate-limit";
  * pending or already confirmed, so the form never reveals who is on the list.
  */
 
-export const NEWSLETTER_HONEYPOT = "company_site";
-
-export type SignupState =
-  | { status: "idle"; attempt: number }
-  | { status: "done"; attempt: number; message: string }
-  | { status: "error"; attempt: number; message: string; email: string };
-
-export const INITIAL_SIGNUP_STATE: SignupState = { status: "idle", attempt: 0 };
+import { INITIAL_SIGNUP_STATE, NEWSLETTER_HONEYPOT, type SignupState } from "@/lib/newsletter-signup-state";
+export { INITIAL_SIGNUP_STATE, NEWSLETTER_HONEYPOT, type SignupState };
 
 export const SIGNUP_DONE = "Thank you. If that address can be added, a confirmation email is on its way. Open it and press the button to finish.";
 const NOT_OPEN = "The newsletter is not open yet. Please try again soon.";

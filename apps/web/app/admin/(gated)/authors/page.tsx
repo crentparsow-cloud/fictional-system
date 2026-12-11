@@ -7,6 +7,7 @@ import { getStaffSession } from "@/lib/staff";
 import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack } from "../_components/Bits";
 import { reviewBio, staffInvite, verifyLicence } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Authors", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -44,10 +45,10 @@ export default async function AdminAuthorsPage({ searchParams }: { searchParams:
       .limit(100),
   ]);
 
-  const textRows = (texts.data ?? []) as { version: string; status: string; is_placeholder: boolean; approved_at: string | null }[];
+  const textRows = rowsOf(texts, "admin_gated_authors_texts") as { version: string; status: string; is_placeholder: boolean; approved_at: string | null }[];
   const approved = textRows.some((t) => t.status === "approved");
-  const bioRows = (bios.data ?? []) as { author_id: string; organisation_name: string | null; display_name: string; bio_draft: string | null; bio_submitted_at: string | null }[];
-  const uploadRows = (uploads.data ?? []) as unknown as {
+  const bioRows = rowsOf(bios, "admin_gated_authors_bios") as { author_id: string; organisation_name: string | null; display_name: string; bio_draft: string | null; bio_submitted_at: string | null }[];
+  const uploadRows = rowsOf(uploads, "admin_gated_authors_uploads") as unknown as {
     id: string;
     ref: string;
     text_version: string;
@@ -58,7 +59,7 @@ export default async function AdminAuthorsPage({ searchParams }: { searchParams:
     books: { title: string } | null;
     organisations: { display_name: string } | null;
   }[];
-  const inviteRows = (invites.data ?? []) as unknown as { id: string; email: string; role: string; created_at: string; expires_at: string; organisations: { display_name: string } | null }[];
+  const inviteRows = rowsOf(invites, "admin_gated_authors_invites") as unknown as { id: string; email: string; role: string; created_at: string; expires_at: string; organisations: { display_name: string } | null }[];
 
   return (
     <div className="admin-page">
@@ -96,7 +97,7 @@ export default async function AdminAuthorsPage({ searchParams }: { searchParams:
               <option value="" disabled>
                 Choose an organisation
               </option>
-              {((orgs.data ?? []) as { id: string; display_name: string; is_demo: boolean }[]).map((o) => (
+              {(rowsOf(orgs, "admin_gated_authors_orgs") as { id: string; display_name: string; is_demo: boolean }[]).map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.display_name}
                   {o.is_demo ? " (demo)" : ""}

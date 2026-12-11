@@ -1,6 +1,8 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { getReaderSession } from "@/lib/auth";
 import { NO_STORE, requireOwnedEnrolment } from "@/lib/enrolment";
+import { readBoundedJson } from "@/lib/request-body";
 import { originFrom } from "@/lib/partner";
 import { sendStageUpdate } from "@/lib/partner-flow";
 import { createPartnerMail, mailerEnvFromProcess } from "@/lib/partner-mail";
@@ -37,6 +39,9 @@ import { announceFinish } from "@/lib/friends/server";
  */
 export const dynamic = "force-dynamic";
 
+/** An enrolment id, a kind, a short ref and a unit: well under this. */
+const BODY_MAX_BYTES = 4096;
+
 const Body = z
   .object({
     enrolment: z.string().uuid(),
@@ -51,16 +56,15 @@ const Body = z
   .strict();
 
 export async function POST(request: NextRequest) {
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    return NextResponse.json({ error: "invalid_json" }, { status: 400, headers: NO_STORE });
-  }
-  const parsed = Body.safeParse(raw);
+  // Review AS-01: the session first, then a body read with a hard cap.
+  const session = await getReaderSession();
+  if (!session) return NextResponse.json({ error: "sign_in_required" }, { status: 401, headers: NO_STORE });
+  const body = await readBoundedJson(request, BODY_MAX_BYTES);
+  if (!body.ok) return NextResponse.json({ error: body.error }, { status: body.status, headers: NO_STORE });
+  const parsed = Body.safeParse(body.value);
   if (!parsed.success) return NextResponse.json({ error: "invalid_body" }, { status: 400, headers: NO_STORE });
 
-  const check = await requireOwnedEnrolment(parsed.data.enrolment);
+  const check = await requireOwnedEnrolment(parsed.data.enrolment, session);
   if (!check.ok) return check.response;
 
   const { error } = await check.supabase
@@ -73,6 +77,11 @@ export async function POST(request: NextRequest) {
   // the side effects below happen once.
   if (error?.code === "23505") return NextResponse.json({ ok: true, duplicate: true }, { headers: NO_STORE });
   if (error) return NextResponse.json({ error: "write_failed" }, { status: 500, headers: NO_STORE });
+
+  // F-133: on a tenant host the event is stored and that is all. Funnel
+  // counts, marks, friends and the check-in partner belong to the Akana site;
+  // a tenant-scoped session has no access to any of them.
+  if (check.session.scope === "tenant") return NextResponse.json({ ok: true }, { headers: NO_STORE });
 
   // F-141: daily counts with ids only. The first opening of unit 1 starts the
   // free week; the first check-in on a unit completes a week; the first time

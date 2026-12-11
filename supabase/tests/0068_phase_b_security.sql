@@ -98,6 +98,8 @@ reset role;
 -- 2. Church bands: seats are the band's upper bound; the standing link follows the licence.
 -- ---------------------------------------------------------------------------
 update public.feature_flags set enabled = true where key = 'org_self_serve' and scope = 'global';
+-- 0082 (PR-16) takes the church bands off sale; this file tests 0068's band seats, so they go back on inside its transaction.
+update public.org_plan_prices set active = true where plan_id like 'church\_band\_%';
 create table public.t68_ids (key_name text primary key, v uuid);
 grant all on public.t68_ids to service_role, authenticated;
 select pg_temp.as_service();

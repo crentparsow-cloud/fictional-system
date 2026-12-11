@@ -10,6 +10,7 @@ import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack } from "../../_components/Bits";
 import { ModeBanner, MoneyNav, MoneyNotice } from "../MoneyBits";
 import { refundPayment } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Refunds", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -63,7 +64,7 @@ export default async function RefundsPage({ searchParams }: { searchParams: Prom
         .eq("stripe_invoice_id", query.value)
         .limit(1);
       if (error) searchFailed = true;
-      for (const i of (data ?? []) as { id: string; stripe_invoice_id: string; status: string; amount_minor: number; currency: string; paid_at: string | null }[]) {
+      for (const i of rowsOf({ data, error }, "admin_gated_money_refunds") as { id: string; stripe_invoice_id: string; status: string; amount_minor: number; currency: string; paid_at: string | null }[]) {
         found.push({ target: "invoice", id: i.id, label: `Membership invoice ${i.stripe_invoice_id}`, code: null, status: i.status, amountMinor: Number(i.amount_minor), currency: i.currency, paidAt: i.paid_at, refundedMinor: 0 });
       }
     } else {
@@ -73,7 +74,7 @@ export default async function RefundsPage({ searchParams }: { searchParams: Prom
         .eq(query.column, query.value)
         .limit(5);
       if (error) searchFailed = true;
-      for (const p of (data ?? []) as unknown as {
+      for (const p of rowsOf({ data, error }, "admin_gated_money_refunds") as unknown as {
         id: string;
         kind: string;
         status: string;
@@ -99,8 +100,8 @@ export default async function RefundsPage({ searchParams }: { searchParams: Prom
     // what the ledger already shows as refunded
     for (const f of found) {
       const col = f.target === "purchase" ? "purchase_id" : "subscription_invoice_id";
-      const { data } = await supabase.from("royalty_receipts").select("gross_minor").eq(col, f.id).in("kind", ["refund", "dispute"]);
-      f.refundedMinor = -((data ?? []) as { gross_minor: number }[]).reduce((s, r) => s + Number(r.gross_minor), 0);
+      const { data, error } = await supabase.from("royalty_receipts").select("gross_minor").eq(col, f.id).in("kind", ["refund", "dispute"]);
+      f.refundedMinor = -(rowsOf({ data, error }, "admin_gated_money_refunds") as { gross_minor: number }[]).reduce((s, r) => s + Number(r.gross_minor), 0);
     }
   }
 

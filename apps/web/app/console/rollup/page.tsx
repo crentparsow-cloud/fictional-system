@@ -14,6 +14,7 @@ import {
 } from "@/lib/dashboards";
 import { requireStudio } from "@/lib/studio-server";
 import { createUserClient } from "@/lib/supabase/server";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Roll-up", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -39,8 +40,7 @@ export default async function ConsoleRollupPage({ searchParams }: { searchParams
   const supabase = await createUserClient();
 
   const filters = await supabase.rpc("publisher_rollup_filters", { p_org: ctx.org.id });
-  if (filters.error) console.error("rollup_filters_failed", filters.error.code ?? "");
-  const options = (filters.data ?? []) as { kind: string; id: string; name: string }[];
+  const options = rowsOf(filters, "rollup_filters") as { kind: string; id: string; name: string }[];
   const imprints = options.filter((o) => o.kind === "imprint");
   const authors = options.filter((o) => o.kind === "author");
   const imprintRaw = one(sp.imprint);

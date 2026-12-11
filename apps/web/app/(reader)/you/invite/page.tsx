@@ -8,6 +8,7 @@ import { GIFT_RULES, GIFT_SEND_MESSAGES, isGiftSendStatus, nextQuarterLabel } fr
 import { siteOrigin } from "@/lib/site-url";
 import { createUserClient } from "@/lib/supabase/server";
 import { cancelWorkbookGift, sendWorkbookGift } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 /**
  * Invite a friend (6.3) and send a workbook (14.14), both reached from the You
@@ -22,7 +23,7 @@ type Props = { searchParams: Promise<{ gift?: string | string[] }> };
 
 const EXTRA_GIFT_MESSAGES: Record<string, string> = {
   invalid: "Check the address and the workbook, then try again.",
-  failed: "Something went wrong. Please try again in a moment.",
+  failed: "We're sorry. That did not work just now. Please try again in a moment.",
   mail_failed: "We could not send the email, so nothing has been used. Please try again.",
   cancelled: "Cancelled. Your gift for this quarter is available again.",
 };
@@ -54,9 +55,9 @@ export default async function InvitePage({ searchParams }: Props) {
   ]);
   const code = typeof codeRes.data === "string" ? codeRes.data : null;
   const config = referralConfigFrom((cfgRes.data as { value?: unknown } | null)?.value ?? REFERRAL_DEFAULTS);
-  const s = ((summaryRes.data ?? []) as { invited: number; rewarded_this_year: number; cap: number; credit_minor: number | string; credit_currency: string | null }[])[0];
-  const status = ((statusRes.data ?? []) as { paying: boolean; used: boolean; quarter: string }[])[0];
-  const gifts = (giftsRes.data ?? []) as { id: string; status: string; quarter: string; recipient_email: string | null; created_at: string; expires_at: string; expired: boolean }[];
+  const s = (rowsOf(summaryRes, "reader_you_invite_summaryRes") as { invited: number; rewarded_this_year: number; cap: number; credit_minor: number | string; credit_currency: string | null }[])[0];
+  const status = (rowsOf(statusRes, "reader_you_invite_statusRes") as { paying: boolean; used: boolean; quarter: string }[])[0];
+  const gifts = rowsOf(giftsRes, "reader_you_invite_giftsRes") as { id: string; status: string; quarter: string; recipient_email: string | null; created_at: string; expires_at: string; expired: boolean }[];
   const origin = siteOrigin();
 
   let cards: { id: string; title: string }[] = [];

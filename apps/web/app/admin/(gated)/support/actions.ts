@@ -25,3 +25,21 @@ export async function setSupportStatus(fd: FormData): Promise<void> {
   revalidatePath("/admin");
   redirect(`/admin/support/${id}?notice=status`);
 }
+
+const DP_OUTCOMES = ["answered", "refused", "withdrawn", "not_data_protection"] as const;
+
+/** Close a data protection request with its outcome (PO-07, 0080 public.data_protection_close checks the role and audits). */
+export async function closeDataProtectionRequest(fd: FormData): Promise<void> {
+  await getStaffSession("/admin/support");
+  const id = fd.get("id");
+  const outcome = fd.get("outcome");
+  if (!isUuid(id) || typeof outcome !== "string" || !(DP_OUTCOMES as readonly string[]).includes(outcome)) redirect("/admin/support?notice=invalid");
+  const supabase = await createUserClient();
+  const { data, error } = await supabase.rpc("data_protection_close", { p_id: id, p_outcome: outcome });
+  if (error || data !== true) {
+    console.error("admin_dp_close_failed", error?.code ?? "no_row");
+    redirect(`/admin/support?notice=${error?.code === "42501" ? "denied" : "failed"}`);
+  }
+  revalidatePath("/admin/support");
+  redirect("/admin/support?notice=status");
+}

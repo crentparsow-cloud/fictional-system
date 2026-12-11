@@ -9,11 +9,13 @@ import { createUserClient } from "@/lib/supabase/server";
 import { MARKETPLACE_TENANT_ID } from "@/lib/tenant";
 import { tenantIdForRequest } from "@/lib/tenant-id";
 import { GiftForm } from "./GiftForm";
+import { PageViewCount } from "@/components/PageViewCount";
 
 export const metadata: Metadata = {
   title: "Give a membership",
   description: "Give someone a membership for 1, 3, 6 or 12 months. You pay once. It does not renew.",
   alternates: { canonical: "/gift" },
+  openGraph: { title: "Give a membership", description: "Give someone a membership for 1, 3, 6 or 12 months. You pay once. It does not renew.", url: "/gift", type: "website" },
 };
 export const dynamic = "force-dynamic";
 
@@ -57,7 +59,8 @@ export default async function GiftPage({ searchParams }: { searchParams: Promise
   const origin = siteOrigin();
 
   return (
-    <main id="main" className="b-gift">
+    <main className="b-gift">
+      <PageViewCount page="gift" />
       <header className="b-band-hero">
         <div className="wrap b-centre">
           <h1>Give a membership</h1>

@@ -11,6 +11,7 @@ import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack } from "../../_components/Bits";
 import { ModeBanner, MoneyNav, MoneyNotice } from "../MoneyBits";
 import { approvePayout, placeHold, releaseHold, runPayoutsNow } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Payouts", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -87,10 +88,10 @@ export default async function PayoutsPage({ searchParams }: { searchParams: Prom
   } catch {
     config = null;
   }
-  const candidates = (candRes.data ?? []) as Candidate[];
-  const payouts = (payoutsRes.data ?? []) as PayoutRow[];
-  const holds = (holdsRes.data ?? []) as HoldRow[];
-  const orgs = (orgsRes.data ?? []) as { id: string; display_name: string; kind: string; is_demo: boolean }[];
+  const candidates = rowsOf(candRes, "admin_gated_money_payouts_candRes") as Candidate[];
+  const payouts = rowsOf(payoutsRes, "admin_gated_money_payouts_payoutsRes") as PayoutRow[];
+  const holds = rowsOf(holdsRes, "admin_gated_money_payouts_holdsRes") as HoldRow[];
+  const orgs = rowsOf(orgsRes, "admin_gated_money_payouts_orgsRes") as { id: string; display_name: string; kind: string; is_demo: boolean }[];
   const orgName = new Map(orgs.map((o) => [o.id, o.display_name]));
   const waiting = payouts.filter((p) => p.status === "awaiting_approval");
   const payableOrgs = orgs.filter((o) => o.kind !== "akana_house" && !o.is_demo);

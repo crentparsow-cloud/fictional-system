@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { readBoundedForm, SMALL_BODY_MAX_BYTES } from "@/lib/request-body";
 import { safeNextPath, sameOriginUrl } from "@/lib/auth";
 import { googleClientId, looksLikeIdToken, looksLikeNonce, postedFromThisSite } from "@/lib/google-signin";
 import { createUserClient } from "@/lib/supabase/server";
@@ -20,7 +21,9 @@ import { createUserClient } from "@/lib/supabase/server";
 export async function POST(request: NextRequest) {
   if (!googleClientId()) return new NextResponse("Not found", { status: 404 });
   const url = request.nextUrl;
-  const form = await request.formData().catch(() => null);
+  // Review AS-01: the posted form is read with a hard cap.
+  const read = await readBoundedForm(request, SMALL_BODY_MAX_BYTES);
+  const form = read.ok ? read.value : null;
   const next = safeNextPath(typeof form?.get("next") === "string" ? String(form.get("next")) : null);
   const back = (error: string) => NextResponse.redirect(new URL(`/sign-in?error=${error}&next=${encodeURIComponent(next)}`, url.origin), 303);
 

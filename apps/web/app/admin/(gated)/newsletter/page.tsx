@@ -9,6 +9,7 @@ import { siteOrigin } from "@/lib/site-url";
 import { AdminBack } from "../_components/Bits";
 import { cancelIssue } from "./actions";
 import { IssueForm } from "./IssueForm";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Newsletter", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -100,8 +101,8 @@ export default async function AdminNewsletterPage({ searchParams }: { searchPara
       .limit(60),
     supabase.rpc("newsletter_stats"),
   ]);
-  const rows = (issues.data ?? []) as IssueRow[];
-  const counts = ((stats.data ?? []) as { pending: number; confirmed: number; unsubscribed: number }[])[0];
+  const rows = rowsOf(issues, "admin_gated_newsletter_issues") as IssueRow[];
+  const counts = (rowsOf(stats, "admin_gated_newsletter_stats") as { pending: number; confirmed: number; unsubscribed: number }[])[0];
   const signup = signupReadiness();
   const send = sendReadiness();
   const noticeCode = Array.isArray(sp.notice) ? sp.notice[0] : sp.notice;

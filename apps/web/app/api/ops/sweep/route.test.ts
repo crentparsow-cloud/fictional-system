@@ -51,7 +51,7 @@ describe("the nightly sweep", () => {
     const { GET } = await import("./route");
     const res = await GET(request("cron-secret"));
     expect(res.status).toBe(200);
-    expect(fake.calls).toEqual(["prune_funnel_counts", "prune_funnel_visitors", "prune_ops_events", "prune_rate_hits", "org_offboard_sweep", "prune_retention"]);
+    expect(fake.calls).toEqual(["prune_funnel_counts", "prune_funnel_visitors", "prune_ops_events", "prune_rate_hits", "org_offboard_sweep", "prune_retention", "refresh_publisher_rollup"]);
     const body = await res.json();
     expect(body.retention).toEqual({ leads: 2, support_messages: 1, audit_log: 0 });
     expect(body.funnel_pruned).toBe(3);

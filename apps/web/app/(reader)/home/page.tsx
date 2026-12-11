@@ -15,6 +15,7 @@ import { joinNames, liveOrganisationNames, type OrgSeatRow } from "@/lib/org-sea
 import { resumeHref, type PlaceRow } from "@/lib/reading/resume";
 import { finishedEnrolments } from "@/lib/reader-progress";
 import { createUserClient } from "@/lib/supabase/server";
+import { rowsOf } from "@/lib/query";
 
 /**
  * Home (F-016): a continue card per open workbook, capped at three, the rest
@@ -96,7 +97,7 @@ async function myOrganisationNames(): Promise<string[]> {
     const supabase = await createUserClient();
     const { data, error } = await supabase.rpc("my_org_seats");
     if (error) return [];
-    return liveOrganisationNames((data ?? []) as OrgSeatRow[]);
+    return liveOrganisationNames(rowsOf({ data, error }, "reader_home") as OrgSeatRow[]);
   } catch {
     return [];
   }

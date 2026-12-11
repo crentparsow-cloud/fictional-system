@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicMeta } from "@/lib/seo";
 import Link from "next/link";
 import { InfoFooter } from "@/components/InfoFooter";
 import { DHero } from "@/components/info/DHero";
@@ -8,26 +9,29 @@ import { company } from "@/lib/company";
 import { organisationsPricing, PILOT_AND_REFUND_TEXT, type PriceCard } from "@/lib/org-plans";
 import { loadPlanPrices } from "@/lib/org-plans-server";
 import { ENQUIRY_HREF, organisationPrivacyLine } from "@/lib/plans";
+import { PageViewCount } from "@/components/PageViewCount";
 
 /**
  * Akana for organisations (F-206, F-009). Wording follows
  * docs/research/akana-business.md: "talk to us" until prices are set, the
- * privacy line stated plainly, no church claims until faith titles exist,
+ * privacy line stated plainly, no church claims until faith titles exist
+ * (church plans withdrawn from sale, PR-16: churches join as organisations),
  * adults only, and no promise of features that are not built (groups,
  * reports and branded portals come after launch).
  */
 // Prices come from the plan price table, so the page reads it on each request.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMeta({
   title: `${brand.name} for organisations`,
   description: `Guided workbooks for your staff or members, with their answers kept private from you.`,
-  alternates: { canonical: "/organisations" },
-};
+  path: "/organisations",
+});
 
 const WHO = [
   { title: "Businesses", body: "Staff wellbeing, leadership, onboarding and team development, a week at a time." },
   { title: "Charities and community groups", body: "Workbooks for the people you support or the volunteers you train." },
+  { title: "Churches", body: "Churches are welcome as organisations, on the same plans and prices as anyone else. The library has no faith titles yet." },
   { title: "Book clubs and small groups", body: "Work through the same book together and talk about it when you meet." },
 ] as const;
 
@@ -61,6 +65,7 @@ export default async function OrganisationsPage() {
   const pricing = organisationsPricing(await loadPlanPrices());
   return (
     <main className="d-page">
+      <PageViewCount page="organisations" />
       <DHero
         eyebrow={`${brand.name} for organisations`}
         title="Bring good books to the people you look after"
@@ -124,17 +129,6 @@ export default async function OrganisationsPage() {
                 {pricing.small ? <Card c={pricing.small} /> : null}
                 {pricing.group ? <Card c={pricing.group} /> : null}
               </ul>
-              {pricing.churches.length > 0 ? (
-                <>
-                  <h3>Churches</h3>
-                  <p>The price depends on your usual Sunday attendance. You pick the band. Every member can have a place.</p>
-                  <ul className="d-cards" role="list">
-                    {pricing.churches.map((c) => (
-                      <Card key={c.id} c={c} />
-                    ))}
-                  </ul>
-                </>
-              ) : null}
               <p>{PILOT_AND_REFUND_TEXT.larger}</p>
               <p>{PILOT_AND_REFUND_TEXT.small}</p>
               <p>{PILOT_AND_REFUND_TEXT.kit}</p>
@@ -150,6 +144,9 @@ export default async function OrganisationsPage() {
               you are, roughly how many people would take part and what you hope they get from it.
             </p>
           )}
+          <p>
+            Friends, a book club or a study group, with no organisation to set up? See <Link href="/for-groups">{brand.name} for groups</Link>.
+          </p>
         </div>
       </section>
 

@@ -8,6 +8,7 @@ import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack } from "../../_components/Bits";
 import { closeDueMonths } from "../actions";
 import { ModeBanner, MoneyNav, MoneyNotice } from "../MoneyBits";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Statements", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -49,7 +50,7 @@ export default async function StatementsPage({ searchParams }: { searchParams: P
   if (period) q = q.eq("period", period);
   const { data, error } = await q;
   if (error) console.error("money_statements_read_failed", error.code ?? "");
-  const rows = (data ?? []) as StatementListRow[];
+  const rows = rowsOf({ data, error }, "admin_gated_money_statements") as StatementListRow[];
 
   const orgIds = [...new Set(rows.map((r) => r.org_id))];
   const names = new Map<string, string>();

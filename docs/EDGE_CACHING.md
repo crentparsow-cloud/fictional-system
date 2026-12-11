@@ -14,6 +14,7 @@ Measured on a production build served with `next start` on 14 October 2026.
 | `/sitemap.xml` | `public, max-age=0, s-maxage=3600, stale-while-revalidate=86400` | Built from public data per host. |
 | `/fonts/*` | `public, max-age=604800, stale-while-revalidate=86400` | Already set before this pass. |
 | Static pages (`/trust`, `/accessibility`, `/legal/*`, `/help/*`, `/public-domain/*`, `/white-label`, `/organisations`) | `s-maxage=31536000` (Next's own default for static pages) | Left alone. Vercel replaces the cached copy on each deploy. |
+| Signed-out marketing pages (`/`, `/pricing`, `/help`, `/help/<topic>`, `/organisations`, `/authors`, `/book-clubs`, `/newsletter`, `/publish`, `/library`; a tenant's `/`) | `public, max-age=0, s-maxage=300, stale-while-revalidate=86400` | PR-02, fix plan 2. Set by the proxy (`lib/public-cache.ts`) only for a GET with no session cookie, no cookie set and the default language. A request with a session gets Next's `private, no-store`. A tenant's `/` gets the header only when `tenant_catalogue` answers within a second with a title in it (RX2-4): a fault, an empty list or a closed site is never stored. Checked with `next start` on 7 December 2026. |
 | Pages that read a session, cookie or token | Not cached | `/pricing`, `/w/[slug]`, `/read`, `/you`, partner and invitation links (`no-store`). |
 
 Vercel's cache key includes the host, so a white-label domain never shares an entry with the marketplace.

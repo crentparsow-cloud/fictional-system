@@ -64,6 +64,7 @@ export const metadata: Metadata = {
   title: "Explore",
   description: `Explore ${brand.name} workbooks by shelf, by programme length and by what readers finish.`,
   alternates: { canonical: "/explore" },
+  openGraph: { title: "Explore", description: `Explore ${brand.name} workbooks by shelf, by programme length and by what readers finish.`, url: "/explore", type: "website" },
   robots: publicRobots(),
 };
 

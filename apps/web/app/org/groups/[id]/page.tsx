@@ -8,6 +8,7 @@ import { DAY_LABELS, GROUP_STATUS_LABELS, groupCountText, isUuidLike, LEADER_STA
 import { groupSchedule, groupUnits } from "@/lib/org-groups-server";
 import { createUserClient } from "@/lib/supabase/server";
 import { appointLeader, saveScheduleAsOwner, unappointLeader, updateGroup } from "../actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Group", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -54,7 +55,7 @@ export default async function OrgGroupPage({ params, searchParams }: { params: P
   if (ctx.org.role !== "owner") notFound();
   const supabase = await createUserClient();
   const list = await supabase.rpc("org_group_list", { p_org: ctx.org.id });
-  const g = ((list.data ?? []) as GroupRow[]).find((r) => r.group_id === id);
+  const g = (rowsOf(list, "org_groups_id_list") as GroupRow[]).find((r) => r.group_id === id);
   if (!g) notFound();
 
   const open = g.status === "draft" || g.status === "running";
@@ -63,7 +64,7 @@ export default async function OrgGroupPage({ params, searchParams }: { params: P
     groupSchedule(g.group_id),
     open ? supabase.rpc("org_seat_roster", { p_licence: g.licence_id }) : Promise.resolve({ data: [] }),
   ]);
-  const seats = ((roster.data ?? []) as Seat[]).filter((s) => s.roster_email);
+  const seats = (rowsOf(roster, "org_groups_id_roster") as Seat[]).filter((s) => s.roster_email);
   const hidden = (name: string, value: string) => <input type="hidden" name={name} value={value} />;
   const back = withOrgParam("/org/groups", ctx.org.id, ctx.multi);
   const moves = nextStatuses(g.status);

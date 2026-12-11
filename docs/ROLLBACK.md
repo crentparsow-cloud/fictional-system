@@ -48,7 +48,7 @@ Stripe keeps sending webhooks to `/api/stripe/webhook`. The handler returns 500 
 
 ### The rule
 
-**Fix forward. Never edit a migration that has been applied.** Migrations 0001 to 0025 (there is no 0017) are applied to production and recorded. Editing one changes the file in the repo but not the database, so the two drift apart, every fresh test database then differs from production, and nobody can tell which version is true. The fix is always a new migration with the next free number.
+**Fix forward. Never edit a migration that has been applied.** As of 7 December 2026, migrations 0001 to 0072 and 0074 to 0077 are applied to production and recorded; staging has 0001 to 0077, 0073 included. There are no files numbered 0017 or 0038. Treat every file from 0001 to 0077 as applied: never edit one. Editing one changes the file in the repo but not the database, so the two drift apart, every fresh test database then differs from production, and nobody can tell which version is true. The fix is always a new migration with the next free number.
 
 Do not use the Supabase dashboard to change tables, policies or functions by hand on production. Every change goes through a numbered migration file that is tested first.
 
@@ -64,9 +64,10 @@ Do not use the Supabase dashboard to change tables, policies or functions by han
 
 ### Writing and testing the fix
 
-1. Take the next free number in `supabase/migrations/` (0026 to 0029 are already written and waiting, so today that is 0030), for example `0030_fix_<what>.sql`.
-2. Add a test in `supabase/tests/0030_fix_<what>.sql` in the style of the others (see `_shim.sql`), that fails before the fix and passes after.
-3. Run the database tests on a fresh database: `DATABASE_URL="postgres://postgres@localhost:5499/postgres" PGHOST=/tmp bash scripts/db-test.sh`. All migrations must apply in order and every test must pass.
+1. Take the next free number in `supabase/migrations/`. Fix plan 2 (December 2026) writes 0078 upwards in several branches at once, so check the merged branch and the open ones before choosing, for example `0085_fix_<what>.sql`.
+2. Add a test in `supabase/tests/0085_fix_<what>.sql` in the style of the others (see `_shim.sql`), that fails before the fix and passes after.
+3. Run the database tests on a fresh database in number order: `DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres bash scripts/db-test.sh`. All migrations must apply and every test must pass.
+3a. Run them again in production order, which is not number order: 0001 to 0072, then 0074 to 0077, then 0073, then 0078 onwards. 0073 (tenant sign-in) reached production after 0074 to 0077, so every migration from 0078 must work whichever of those orders a database saw. Copy `scripts/db-test.sh`, skip 0073 in the first loop, apply it after 0077 and before 0078, then run the tests.
 4. Apply to staging (`akana-staging`) first, then production, as below.
 
 ### Applying a migration in the Supabase SQL editor
@@ -81,10 +82,10 @@ These are the steps used for every migration in this project so far. Crent gives
 
    ```sql
    insert into supabase_migrations.schema_migrations (version, name)
-   values ('<yyyymmddhhmmss>', '0030_fix_<what>');
+   values ('<yyyymmddhhmmss>', '0085_fix_<what>');
    ```
 
-   The version is a timestamp later than the last one, and the name is the file name without `.sql`. The production history today ends with `20261007122500`, `0025_retire_reading_scripture`. Check it with:
+   The version is a timestamp later than the last one, and the name is the file name without `.sql`. Do not rely on a value written here: read the last row of the production history first, with:
 
    ```sql
    select version, name from supabase_migrations.schema_migrations order by version;

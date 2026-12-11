@@ -57,7 +57,7 @@ export type LengthChoice = LengthBucket | "any";
 export const LENGTH_CHOICES: readonly { value: LengthChoice; label: string }[] = [
   { value: "short", label: "Short and focused, up to 4 units" },
   { value: "medium", label: "A few weeks, 5 to 8 units" },
-  { value: "long", label: "A longer journey, 9 or more units" },
+  { value: "long", label: "Something longer, 9 or more units" },
   { value: "any", label: "No preference" },
 ];
 

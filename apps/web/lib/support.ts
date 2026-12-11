@@ -5,8 +5,11 @@
  * One row in public.support_messages through public.submit_support_message
  * (migration 0016), which checks every field again, refuses without consent
  * and rate limits by a salted hash of the address. The IP itself is never
- * stored. No email goes back to the sender: an open form that emails any
- * address it is given can be used to send spam. The page itself says that
+ * stored. No email goes back to the sender, with one exception: a data
+ * protection request (PO-07) gets a fixed acknowledgement with its
+ * reference and reply-by date, at most once a month per address, and
+ * nothing the sender typed is in it. An open form that emails any address
+ * it is given, with words the sender chose, could be used to send spam. The page itself says that
  * Akana is not a crisis service and shows Help now.
  */
 import { z } from "zod";
@@ -63,7 +66,14 @@ export type SubmitSupport = (args: {
   p_ip_hash: string;
 }) => Promise<{ id: string | null; error: { code?: string } | null }>;
 
-export type SupportDeps = { submit: SubmitSupport; ip: string; salt: string; limiter?: RateLimiter };
+/**
+ * PO-07: after a data protection message is stored, log it and acknowledge
+ * it (lib/data-protection-ack.ts). Returns the reference and the reply-by
+ * date for the page, or null. Never throws.
+ */
+export type AcknowledgeDataProtection = (a: { messageId: string; email: string; name: string }) => Promise<{ reference: string; respondBy: string } | null>;
+
+export type SupportDeps = { submit: SubmitSupport; ip: string; salt: string; limiter?: RateLimiter; acknowledge?: AcknowledgeDataProtection };
 
 /** One per server instance. The database holds the real limit. */
 export const supportLimiter = createRateLimiter({ limit: 5, windowMs: 60 * 60 * 1000 });
@@ -98,6 +108,10 @@ export async function processSupport(prev: SupportState, fd: FormData, deps: Sup
     if (error?.code === "AKH29") return { status: "error", attempt, message: RATE_LIMITED, fieldErrors: {}, values };
     if (error?.code === "AKH01" || error?.code === "AKH02") return { status: "error", attempt, message: CHECK, fieldErrors: {}, values };
     return { status: "error", attempt, message: FAILED, fieldErrors: {}, values };
+  }
+  if (m.topic === "data_protection" && deps.acknowledge) {
+    const dataProtection = await deps.acknowledge({ messageId: id, email: m.email, name: m.name });
+    return { status: "success", attempt, worried: false, dataProtection };
   }
   return { status: "success", attempt, worried: m.topic === "worried" };
 }

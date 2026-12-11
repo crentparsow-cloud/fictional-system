@@ -25,8 +25,12 @@ export type EnrolmentCheck =
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function requireOwnedEnrolment(enrolmentId: string | null | undefined): Promise<EnrolmentCheck> {
-  const session = await getReaderSession();
+/**
+ * known: the session the route already read before it touched the body
+ * (review AS-01), so it is not asked for twice.
+ */
+export async function requireOwnedEnrolment(enrolmentId: string | null | undefined, known?: ReaderSession): Promise<EnrolmentCheck> {
+  const session = known ?? (await getReaderSession());
   if (!session) return { ok: false, response: NextResponse.json({ error: "sign_in_required" }, { status: 401 }) };
 
   // Review M3: a reader with two-step sign-in must have given the code on

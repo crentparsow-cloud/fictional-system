@@ -74,6 +74,10 @@ export interface OrgBillingRepo {
   seatOrganiser(licenceId: string, userId: string): Promise<string | null>;
   /** app.org_pack_provision (0060): the licence for a paid group licence. "closed" when sign-up is off or the sale cannot stand. */
   provisionPack(s: OrgPackSale): Promise<{ licenceId: string } | "closed">;
+  /** MO-07: cancel a refused sign-up's subscription in Stripe and refund its payment in full. Safe to repeat. */
+  refuseSignup(subscriptionId: string): Promise<"refunded" | "already_refunded" | "nothing_paid">;
+  /** MO-07: refund a refused group licence payment in full. Safe to repeat. */
+  refusePack(paymentIntent: string, sessionId: string): Promise<"refunded" | "already_refunded">;
 }
 
 export type OrgBillingAction =
@@ -98,6 +102,8 @@ export interface OrgBillingOutcome {
   subscriptionId: string | null;
   receipt?: string;
   organiserSeated?: boolean;
+  /** MO-07: what happened to a refused payment, for the staff alert. */
+  refused?: "refunded" | "already_refunded" | "nothing_paid" | "no_payment";
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -164,7 +170,12 @@ export async function handleOrgBillingEvent(event: Stripe.Event, repo: OrgBillin
         livemode: Boolean(event.livemode),
         country: (session.customer_details?.address?.country ?? "GB").toUpperCase(),
       });
-      if (sold === "closed") return { ...base, action: "self_serve_closed", subscriptionId: null };
+      if (sold === "closed") {
+        // MO-07: the money goes back and staff are told.
+        const pi = idOf(session.payment_intent as string | { id: string } | null);
+        const refused = pi ? await repo.refusePack(pi, session.id) : "no_payment";
+        return { ...base, action: "self_serve_closed", subscriptionId: null, refused };
+      }
       return { ...base, action: "pack_provisioned", subscriptionId: null };
     }
     const subscriptionId = idOf(session.subscription as string | { id: string } | null);
@@ -191,7 +202,11 @@ export async function handleOrgBillingEvent(event: Stripe.Event, repo: OrgBillin
       subscriptionId,
       quantity,
     });
-    if (done === "closed") return { ...base, action: "self_serve_closed", subscriptionId };
+    if (done === "closed") {
+      // MO-07: the subscription is ended at once, its payment refunded, and staff are told.
+      const refused = await repo.refuseSignup(subscriptionId);
+      return { ...base, action: "self_serve_closed", subscriptionId, refused };
+    }
     await applyFresh(subscriptionId, null, event, repo, done.licenceId);
     // 0031: the tick box at sign-up, off unless ticked. After the mirror, so the seat takes the licence's real dates.
     if (meta.auto_seat === "yes") {

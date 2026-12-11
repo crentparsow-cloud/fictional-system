@@ -17,6 +17,7 @@ import {
   supportErrorMessage,
 } from "@/lib/support-actions";
 import { sendDeletionCancelled, sendResend } from "@/lib/support-mail";
+import { releaseBillingAfterCancel } from "@/lib/deletion-billing-server";
 import { runStaffCancel } from "@/lib/membership-cancel";
 import { stripeSubscriptions } from "@/lib/membership-cancel-server";
 import { cancelMailFor } from "@/lib/selling-mail";
@@ -151,6 +152,8 @@ export async function cancelDeletionForReader(prev: ActionState, fd: FormData): 
     console.error("admin_lookup_cancel_deletion_failed", error.code ?? "");
     return done(prev, false, supportErrorMessage(error.code));
   }
+  // PO-04: the memberships the request set to end renew again.
+  await releaseBillingAfterCancel(v.userId);
   const j = (data ?? {}) as { email?: unknown; name?: unknown };
   const email = typeof j.email === "string" ? j.email : null;
   const sent = email ? await sendDeletionCancelled({ userId: v.userId, email, name: typeof j.name === "string" ? j.name : null }) : "no_address";

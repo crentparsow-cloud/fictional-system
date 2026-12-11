@@ -237,6 +237,7 @@ describe("payout run", () => {
     store.payouts.push(payout("p1"), payout("p2", null));
     const calls: { params: unknown; key: string }[] = [];
     const transfers: TransferApi = {
+      list: async () => ({ data: [] }),
       async create(params, options) {
         calls.push({ params, key: options.idempotencyKey });
         return { id: "tr_1" };
@@ -255,6 +256,7 @@ describe("payout run", () => {
     const store = new FakeStore();
     store.payouts.push(payout("p1"));
     const transfers: TransferApi = {
+      list: async () => ({ data: [] }),
       async create() {
         throw Object.assign(new Error("You have insufficient funds in your Stripe account"), { code: "balance_insufficient" });
       },
@@ -269,7 +271,7 @@ describe("payout run", () => {
     const store = new FakeStore();
     store.completeFails = true;
     store.payouts.push(payout("p1"));
-    const r = await executePayouts(store, { create: async () => ({ id: "tr_9" }) }, false);
+    const r = await executePayouts(store, { list: async () => ({ data: [] }), create: async () => ({ id: "tr_9" }) }, false);
     expect(r).toEqual({ paid: 0, failed: 0, errors: 1 });
     expect(store.payouts[0]?.status).toBe("pending");
   });

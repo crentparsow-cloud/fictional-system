@@ -5,6 +5,7 @@ import { getReaderSession, safeNextPath } from "@/lib/auth";
 import { READER_TERMS_LINKS, READER_TERMS_VERSION, needsReaderTerms } from "@/lib/terms";
 import { readerTermsAccepted } from "@/lib/terms-server";
 import { acceptTerms } from "./action";
+import { PageViewCount } from "@/components/PageViewCount";
 
 export const metadata: Metadata = { title: "Our terms", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -38,6 +39,7 @@ export default async function TermsPage({ searchParams }: { searchParams: Promis
 
   return (
     <main className="auth-page wrap">
+      <PageViewCount page="terms" />
       <section className="card auth-card">
         <p className="eyebrow">{brand.name}</p>
         <h1>{changed ? "Our terms have changed" : "Our terms"}</h1>

@@ -23,6 +23,7 @@ type DigestDbRow = {
   organisation_name: string;
   seats_taken: number;
   people_started: number | null;
+  started_shown?: string | null;
   groups_meeting: number;
   threshold: number;
 };
@@ -56,6 +57,7 @@ export async function sendOrgMonthlyReports(admin: Admin, origin: string, now = 
           organisationName: r.organisation_name,
           seatsTaken: r.seats_taken,
           peopleStarted: r.people_started,
+          startedNearlyAll: r.started_shown === "nearly_all",
           groupsMeeting: r.groups_meeting,
           threshold: r.threshold,
         }),

@@ -27,6 +27,8 @@ import {
 } from "@/lib/studio";
 import { privateFileDigest, readLicenceFile, requireStudio, sendSubmissionEmail } from "@/lib/studio-server";
 import { createUserClient } from "@/lib/supabase/server";
+import { fieldProblems, formError, type FormState } from "@/lib/form-state";
+import { STUDIO_NOTICES } from "@/lib/studio";
 
 /**
  * Studio actions (F-033 to F-037). Each runs as the signed-in person
@@ -39,6 +41,11 @@ type Err = { code?: string; message?: string } | null;
 function back(path: string, notice: StudioNotice, orgId?: string, multi = true): never {
   const p = withOrg(path, orgId, multi);
   redirect(`${p}${p.includes("?") ? "&" : "?"}notice=${notice}`);
+}
+
+/** PR-06: a refusal that keeps the form filled in, with the notice text at the top and a message beside a field when there is one. */
+function stateFail(prev: FormState, formData: FormData, notice: StudioNotice, fieldErrors: Record<string, string> = {}): FormState {
+  return formError(prev, formData, STUDIO_NOTICES[notice].text, fieldErrors);
 }
 
 function fail(path: string, error: Err, tag: string, orgId?: string): never {
@@ -71,13 +78,21 @@ export async function acceptInvite(formData: FormData): Promise<void> {
 // Profile and bio (F-034)
 // ---------------------------------------------------------------------------
 
-export async function saveProfile(formData: FormData): Promise<void> {
+/** PR-06: used with useActionState on the profile page. */
+export async function saveProfile(prev: FormState, formData: FormData): Promise<FormState> {
   const ctx = await requireStudio("/studio/profile", String(formData.get("org") ?? ""));
   const author = String(formData.get("author") ?? "");
   const links = parseLinks(formData.get("links"));
   const websiteRaw = str(formData.get("website"), 300);
   const website = websiteRaw ? httpsUrl(websiteRaw) : null;
-  if (links === null || (websiteRaw && !website)) back("/studio/profile", "invalid", ctx.org.id, ctx.multi);
+  const country = str(formData.get("country"), 2);
+  const problems: Record<string, string> = {};
+  if (!str(formData.get("display_name"), 120)) problems.display_name = "Enter the name readers see.";
+  if (country && !/^[A-Za-z]{2}$/.test(country)) problems.country = "Use the two-letter country code, for example GB.";
+  if (websiteRaw && !website) problems.website = "Enter the full web address, starting with https://.";
+  if (links === null) problems.links = "Put each link on its own line, each starting with https://, up to five.";
+  const stopped = fieldProblems(prev, formData, problems);
+  if (stopped) return stopped;
   const supabase = await createUserClient();
   const { error } = await supabase.rpc("author_save", {
     p_org: ctx.org.id,
@@ -91,16 +106,25 @@ export async function saveProfile(formData: FormData): Promise<void> {
     p_photo_rights: formData.get("photo_rights") === "yes",
     p_link_self: true,
   });
-  if (error) fail("/studio/profile", error, "profile", ctx.org.id);
+  if (error) {
+    console.error("studio_profile_failed", error.code ?? "");
+    return stateFail(prev, formData, studioErrorNotice(error.code, error.message));
+  }
   revalidatePath("/studio/profile");
   back("/studio/profile", "saved", ctx.org.id, ctx.multi);
 }
 
-export async function submitBio(formData: FormData): Promise<void> {
+/** PR-06: used with useActionState, so a refused bio is still there to edit. */
+export async function submitBio(prev: FormState, formData: FormData): Promise<FormState> {
   const ctx = await requireStudio("/studio/profile", String(formData.get("org") ?? ""));
   const author = String(formData.get("author") ?? "");
   const bio = String(formData.get("bio") ?? "").trim().slice(0, 1200);
-  if (!isUuid(author) || !bio || /[<>]/.test(bio)) back("/studio/profile", "invalid", ctx.org.id, ctx.multi);
+  if (!isUuid(author)) return stateFail(prev, formData, "invalid");
+  const problems: Record<string, string> = {};
+  if (!bio) problems.bio = "Write your bio, up to 1,200 characters.";
+  else if (/[<>]/.test(bio)) problems.bio = "Leave out the < and > signs.";
+  const stopped = fieldProblems(prev, formData, problems);
+  if (stopped) return stopped;
   // 7.6: claim phrases plus house style notes. They go to staff as flags; the author's text is kept.
   const flags = bioReviewFlags(bio, bioClaimFlags(bio));
   const supabase = await createUserClient();
@@ -109,7 +133,10 @@ export async function submitBio(formData: FormData): Promise<void> {
     p_bio: bio,
     p_flags: flags.map((phrase) => ({ phrase })),
   });
-  if (error) fail("/studio/profile", error, "bio", ctx.org.id);
+  if (error) {
+    console.error("studio_bio_failed", error.code ?? "");
+    return stateFail(prev, formData, studioErrorNotice(error.code, error.message));
+  }
   revalidatePath("/studio/profile");
   back("/studio/profile", flags.length ? "bio-flagged" : "bio-sent", ctx.org.id, ctx.multi);
 }
@@ -118,17 +145,23 @@ export async function submitBio(formData: FormData): Promise<void> {
 // Books and contributors (F-035)
 // ---------------------------------------------------------------------------
 
-export async function saveBook(formData: FormData): Promise<void> {
+/** PR-06: used with useActionState in BookForm, so a problem keeps everything typed. */
+export async function saveBook(prev: FormState, formData: FormData): Promise<FormState> {
   const ctx = await requireStudio("/studio/books", String(formData.get("org") ?? ""));
   const bookId = String(formData.get("book") ?? "");
-  const home = isUuid(bookId) ? `/studio/books/${bookId}` : "/studio/books";
   const isbns = parseIsbns(formData.get("isbns"));
-  if (isbns === null) back(home, "isbn-invalid", ctx.org.id, ctx.multi);
   const storeRaw = str(formData.get("store_link"), 500);
   const store = storeRaw ? httpsUrl(storeRaw, 500) : null;
-  if (storeRaw && !store) back(home, "invalid", ctx.org.id, ctx.multi);
   const year = str(formData.get("year"), 4);
   const seriesNo = str(formData.get("series_number"), 6);
+  const problems: Record<string, string> = {};
+  if (!str(formData.get("title"), 300)) problems.title = "Enter the book's title.";
+  if (isbns === null) problems.isbns = STUDIO_NOTICES["isbn-invalid"].text;
+  if (storeRaw && !store) problems.store_link = "Enter the full web address, starting with https://.";
+  if (year && !/^\d{4}$/.test(year)) problems.year = "Enter the year as four digits, for example 2024.";
+  if (seriesNo && !Number.isFinite(Number(seriesNo))) problems.series_number = "Enter a number, for example 2.";
+  const stopped = fieldProblems(prev, formData, problems);
+  if (stopped) return stopped;
   const imprint = String(formData.get("imprint") ?? "");
   const kdp = String(formData.get("kdp_select") ?? "");
 
@@ -142,7 +175,7 @@ export async function saveBook(formData: FormData): Promise<void> {
     p_series_number: seriesNo && Number.isFinite(Number(seriesNo)) ? Number(seriesNo) : null,
     p_edition: str(formData.get("edition"), 100) || null,
     p_language: str(formData.get("language"), 5) || "en",
-    p_isbns: isbns,
+    p_isbns: isbns ?? [],
     p_asin: str(formData.get("asin"), 10) || null,
     p_publisher: str(formData.get("publisher"), 200) || null,
     p_imprint: isUuid(imprint) ? imprint : null,
@@ -153,7 +186,11 @@ export async function saveBook(formData: FormData): Promise<void> {
     p_cover_rights: formData.get("cover_rights") === "yes",
     p_kdp_select: kdp === "yes" || kdp === "no" ? kdp : null,
   });
-  if (error) fail(home, error, "book", ctx.org.id);
+  if (error) {
+    console.error("studio_book_failed", error.code ?? "");
+    const notice = studioErrorNotice(error.code, error.message);
+    return stateFail(prev, formData, notice, notice === "isbn-invalid" || notice === "isbn-taken" ? { isbns: STUDIO_NOTICES[notice].text } : {});
+  }
   const id = String(data ?? "");
   revalidatePath("/studio/books");
   back(isUuid(id) ? `/studio/books/${id}` : "/studio/books", isUuid(bookId) ? "saved" : "book-created", ctx.org.id, ctx.multi);
@@ -314,16 +351,21 @@ async function attachFile(submissionId: string, orgId: string, path: string, kin
   return error;
 }
 
-export async function createSubmission(formData: FormData): Promise<void> {
+/** PR-06: used with useActionState on the submit page, so the brief is never lost. */
+export async function createSubmission(prev: FormState, formData: FormData): Promise<FormState> {
   const ctx = await requireStudio("/studio/books", String(formData.get("org") ?? ""));
   const bookId = String(formData.get("book") ?? "");
   if (!isUuid(bookId)) back("/studio/books", "invalid", ctx.org.id, ctx.multi);
-  const home = `/studio/books/${bookId}/submit`;
   const route = parseRoute(formData.get("route"));
   const brief = String(formData.get("brief") ?? "").trim().slice(0, 4000);
   const filePath = String(formData.get("file_path") ?? "");
-  if (!route || !brief) back(home, "invalid", ctx.org.id, ctx.multi);
-  if (route === "upload" && !filePath) back(home, "file-missing", ctx.org.id, ctx.multi);
+  const problems: Record<string, string> = {};
+  if (!route) problems.route = "Choose how you would like to work.";
+  if (!str(formData.get("genre"), 40)) problems.genre = "Choose a genre.";
+  if (!brief) problems.brief = "Write a short brief: who the workbook is for and how long it should run.";
+  if (route === "upload" && !filePath) problems.file_path = STUDIO_NOTICES["file-missing"].text;
+  const stopped = fieldProblems(prev, formData, problems);
+  if (stopped) return stopped;
 
   const supabase = await createUserClient();
   const { data, error } = await supabase.rpc("submission_create", {
@@ -333,7 +375,10 @@ export async function createSubmission(formData: FormData): Promise<void> {
     p_genre: str(formData.get("genre"), 40),
     p_brief: brief,
   });
-  if (error) fail(home, error, "submission", ctx.org.id);
+  if (error) {
+    console.error("studio_submission_failed", error.code ?? "");
+    return stateFail(prev, formData, studioErrorNotice(error.code, error.message));
+  }
   const row = (Array.isArray(data) ? data[0] : data) as { submission_id?: string; workbook_id?: string } | null;
   const submissionId = row?.submission_id ?? "";
 

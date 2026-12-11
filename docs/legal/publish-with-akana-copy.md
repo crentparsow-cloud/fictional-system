@@ -2,7 +2,7 @@ DRAFT. Wording prepared 21 October 2026, to be reviewed before launch.
 
 # Publish with Akana: page copy
 
-Approved as draft wording. The revenue share is stated on this page: 50% of net receipts on single sales, 60% on sales through the author's own link, and 50% of the membership pool shared by reading activity. Net receipts are what we receive after tax, payment fees and refunds. The page is rendered from this copy at `apps/web/app/publish/page.tsx`.
+Approved as draft wording. The revenue share figures on this page are not written here. The page reads them from the royalty setting the ledger pays from (public.royalty_rates, migration 0079), so the page and the statements always agree: a share of net receipts on single sales, a larger share on sales through the author's own link, and a share of the membership pool shared by reading activity. Changed 7 December 2026 (fix plan 2, MO-01): this line used to state fixed figures lower than the ones the ledger pays. See docs/compliance/legal-corrections.md section K. Net receipts are what we receive after tax, payment fees and refunds. The page is rendered from this copy at `apps/web/app/publish/page.tsx`.
 
 ## Hero
 
@@ -89,7 +89,7 @@ Beneath the form: "We reply within 2 working days. Your details go to the Akana 
 Yes. The licence covers the workbook edition only. You keep the copyright and every other right in the book.
 
 **What does it cost me?**
-Nothing up front. You keep half of every sale, 60% when the reader comes through your own link, and half of the membership pool shared by reading activity. Shares are worked out on net receipts, after tax, payment fees and refunds. We agree it with you in writing before anything goes live.
+Nothing up front. You keep a share of every sale, a larger share when the reader comes through your own link, and a share of the membership pool shared by reading activity. The Publish page states the figures in force. Shares are worked out on net receipts, after tax, payment fees and refunds. We agree it with you in writing before anything goes live.
 
 **How long does a build take?**
 It depends on the book. We give you a timeline after we have read it.

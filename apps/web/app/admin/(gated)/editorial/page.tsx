@@ -6,6 +6,7 @@ import { getStaffSession } from "@/lib/staff";
 import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack } from "../_components/Bits";
 import { deleteSlot, saveAuthorBio, saveCollectionWindow, saveSlot, saveThemeIntro } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Editorial", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -54,10 +55,10 @@ export default async function AdminEditorialPage({ searchParams }: { searchParam
     supabase.from("collections").select("id, name, status, starts_on, ends_on").order("name").limit(200),
     supabase.from("authors").select("slug, display_name, bio").order("display_name").limit(300),
   ]);
-  const slotRows = (slots.data ?? []) as unknown as SlotRow[];
-  const themeRows = (themes.data ?? []) as { id: string; name: string; intro: string | null }[];
-  const collectionRows = (collections.data ?? []) as { id: string; name: string; status: string; starts_on: string | null; ends_on: string | null }[];
-  const authorRows = (authors.data ?? []) as { slug: string; display_name: string; bio: string | null }[];
+  const slotRows = rowsOf(slots, "admin_gated_editorial_slots") as unknown as SlotRow[];
+  const themeRows = rowsOf(themes, "admin_gated_editorial_themes") as { id: string; name: string; intro: string | null }[];
+  const collectionRows = rowsOf(collections, "admin_gated_editorial_collections") as { id: string; name: string; status: string; starts_on: string | null; ends_on: string | null }[];
+  const authorRows = rowsOf(authors, "admin_gated_editorial_authors") as { slug: string; display_name: string; bio: string | null }[];
   const code = Array.isArray(sp.notice) ? sp.notice[0] : sp.notice;
   const notice = code ? NOTICES[code] : undefined;
   const today = ukToday();

@@ -23,7 +23,7 @@ export function HomeView({
 }) {
   const covers = s.hero.covers;
   return (
-    <main id="main" className="home a-home">
+    <main className="home a-home">
       <section className="a-hero" aria-labelledby="home-line">
         <div className="wrap a-hero-grid">
           <div className="a-hero-text">

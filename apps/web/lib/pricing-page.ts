@@ -22,6 +22,9 @@ import { trialLabel, type TrialConfig } from "@/lib/membership-trial";
 
 export type PlanId = "annual" | "monthly" | "two" | "two_annual" | "workbook";
 
+/** The id on each card, so sign-in can bring a visitor back to the card they chose. */
+export const PLAN_ANCHORS: Readonly<Record<PlanId, string>> = { annual: "annual", monthly: "monthly", two: "two-people", two_annual: "two-people-annual", workbook: "one-workbook" };
+
 export interface PlanCard {
   id: PlanId;
   heading: string;
@@ -38,6 +41,24 @@ export interface PlanCard {
   checkout: "yearly" | "monthly" | "two_monthly" | "two_yearly" | null;
   /** For the workbook card: where to look at the library. */
   href: string | null;
+  /** PR-03: the words on the card's Join button, or null for a card with no checkout. */
+  joinLabel: string | null;
+}
+
+/** PR-03: the Join button's words. A plan with a trial says so; the checkout decides whether this reader still qualifies. */
+export function joinLabelFor(checkout: PlanCard["checkout"], trial: TrialConfig): string | null {
+  switch (checkout) {
+    case "yearly":
+      return trial.yearly > 0 ? "Start the annual trial" : "Join, annual";
+    case "monthly":
+      return trial.monthly > 0 ? "Start the monthly trial" : "Join, monthly";
+    case "two_monthly":
+      return "Join for two, monthly";
+    case "two_yearly":
+      return "Join for two, annual";
+    default:
+      return null;
+  }
 }
 
 export interface PricingInput {
@@ -93,6 +114,7 @@ export function planCards(input: PricingInput): PlanCard[] {
       ],
       checkout: input.open.yearly ? "yearly" : null,
       href: null,
+      joinLabel: null,
     });
   }
   if (monthlyMinor !== null) {
@@ -112,6 +134,7 @@ export function planCards(input: PricingInput): PlanCard[] {
       ],
       checkout: input.open.monthly ? "monthly" : null,
       href: null,
+      joinLabel: null,
     });
   }
   if (twoMinor !== null && input.sharedOpen) {
@@ -131,6 +154,7 @@ export function planCards(input: PricingInput): PlanCard[] {
       ],
       checkout: "two_monthly",
       href: null,
+      joinLabel: null,
     });
   }
   if (twoYearMinor !== null && input.sharedYearlyOpen) {
@@ -150,6 +174,7 @@ export function planCards(input: PricingInput): PlanCard[] {
       ],
       checkout: "two_yearly",
       href: null,
+      joinLabel: null,
     });
   }
   // The workbook card, last: a range from the ladder, shown as prices, never a discount.
@@ -170,7 +195,10 @@ export function planCards(input: PricingInput): PlanCard[] {
     ],
     checkout: null,
     href: "/explore",
+    joinLabel: null,
   });
+
+  for (const c of cards) c.joinLabel = joinLabelFor(c.checkout, input.trial);
 
   const first = cards.find((c) => c.id === "annual") ?? cards.find((c) => c.id === "monthly");
   if (first) first.badge = "Recommended";

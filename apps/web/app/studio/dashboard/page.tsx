@@ -6,6 +6,7 @@ import { AUTHOR_THRESHOLD, dashboardError, parseMonthRange, pivotDashboard, type
 import { requireStudio } from "@/lib/studio-server";
 import { createUserClient } from "@/lib/supabase/server";
 import { basisLabel, formatDay } from "@/lib/takedown";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Readers and sales", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -44,9 +45,8 @@ export default async function StudioDashboardPage({ searchParams }: { searchPara
     supabase.rpc("org_takedowns", { p_org: ctx.org.id }),
   ]);
   if (counts.error) console.error("studio_dashboard_failed", counts.error.code ?? "");
-  if (takedowns.error) console.error("studio_takedowns_failed", takedowns.error.code ?? "");
   const months = counts.error ? [] : pivotDashboard((counts.data ?? []) as DashboardRow[]);
-  const tds = (takedowns.data ?? []) as TakedownRow[];
+  const tds = rowsOf(takedowns, "studio_takedowns") as TakedownRow[];
 
   return (
     <div className="admin-page studio-page dash-page">
@@ -58,7 +58,7 @@ export default async function StudioDashboardPage({ searchParams }: { searchPara
       </p>
       <p className="muted">We never show who readers are, what they wrote, their check-ins or how they felt. Nobody at Akana can read their answers either.</p>
       <p className="muted small">
-        Listing views and free weeks only count visitors who have not opted out of counting. Money is on the <Link href={orgParam ? `/studio/earnings?org=${orgParam}` : "/studio/earnings"}>earnings</Link> page.
+        Listing views and free weeks only count visitors who have not opted out of counting. Money is on the <Link href={orgParam ? `/studio/money?org=${orgParam}` : "/studio/money"}>money</Link> page.
       </p>
 
       {tds.length > 0 ? (

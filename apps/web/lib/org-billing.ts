@@ -390,8 +390,10 @@ export function joinLinkCopy(state: Exclude<JoinLinkState, "ok">): { title: stri
   }
 }
 
-export function linkClaimErrorCode(code: string | undefined): "adult" | "closed" | "deletion" | "full" | "domain" | "blocked" | "busy" | "failed" {
+export function linkClaimErrorCode(code: string | undefined): "adult" | "closed" | "deletion" | "full" | "domain" | "blocked" | "removed" | "busy" | "failed" {
   switch (code) {
+    case "AKO16":
+      return "removed";
     case "AKO10":
       return "adult";
     case "AKO04":
@@ -420,6 +422,7 @@ export const LINK_CLAIM_ERRORS: Record<string, string> = {
   full: "There are no places left. Ask your organisation.",
   domain: "This link is for one email domain. Sign in with your address on that domain.",
   blocked: "This address asked not to be invited by this organisation.",
+  removed: "Your organisation removed you from these seats, so this link cannot add you again. Ask them to send you an invitation.",
   busy: "Many people used this link in the last hour. Please try again later.",
   failed: "We're sorry. That did not work just now. Please try again.",
 };

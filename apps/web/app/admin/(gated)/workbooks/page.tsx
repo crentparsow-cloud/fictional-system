@@ -18,6 +18,7 @@ import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack, labelFor } from "../_components/Bits";
 import { Notice } from "../_components/Notice";
 import { setWorkbookLive } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Workbooks", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -48,7 +49,7 @@ export default async function AdminWorkbooksPage({ searchParams }: { searchParam
     .order("code", { ascending: true })
     .limit(LIMIT);
   if (error) console.error("admin_workbooks_read_failed", error.code ?? "");
-  const all = (data ?? []) as (WorkbookRow & { current_version_id: string | null })[];
+  const all = rowsOf({ data, error }, "admin_gated_workbooks") as (WorkbookRow & { current_version_id: string | null })[];
   const rows = filterWorkbooks(all, q);
   let gaps = new Map<string, FirstUnitGap>();
   try {

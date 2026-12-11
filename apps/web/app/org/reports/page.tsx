@@ -6,6 +6,7 @@ import { requireOrgConsole, withOrgParam } from "@/lib/org-pilot-server";
 import { groupCountText, monthName, parseReportMonth, REPORT_METRIC_LABELS, reportMonths, type ReportRow } from "@/lib/org-groups";
 import { createUserClient } from "@/lib/supabase/server";
 import { setMonthlyReport } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Reports", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -35,9 +36,8 @@ export default async function OrgReportsPage({ searchParams }: { searchParams: S
   const emailOn = (pref?.data as { monthly_report?: boolean } | null)?.monthly_report !== false;
 
   const report = canRead ? await supabase.rpc("org_monthly_report", { p_org: ctx.org.id, p_month: month }) : { data: [], error: null };
-  if (report.error) console.error("org_report_failed", report.error.code ?? "");
-  const rows = (report.data ?? []) as ReportRow[];
-  const licences = ((await supabase.from("org_licences").select("id, kind, starts_at, ends_at").eq("org_id", ctx.org.id)).data ?? []) as Licence[];
+  const rows = rowsOf(report, "org_report") as ReportRow[];
+  const licences = rowsOf(await supabase.from("org_licences").select("id, kind, starts_at, ends_at").eq("org_id", ctx.org.id), "org_report_licences") as Licence[];
   const licenceName = (id: string) => {
     const l = licences.find((x) => x.id === id);
     return l ? `${labelOf(LICENCE_KIND_LABELS, l.kind)} licence, ${formatOrgDate(l.starts_at)} to ${formatOrgDate(l.ends_at)}` : "Licence";

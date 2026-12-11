@@ -22,7 +22,7 @@ function sub(over: Record<string, unknown> = {}): Stripe.Subscription {
 }
 
 function fakeRepo(opts: { fresh?: Stripe.Subscription | null; provision?: "closed"; pack?: "closed" } = {}) {
-  const calls = { apply: [] as OrgSubscriptionArgs[], invoices: [] as OrgInvoiceArgs[], receipts: [] as string[], provisions: [] as OrgSignup[], seats: [] as string[], packs: [] as OrgPackSale[] };
+  const calls = { apply: [] as OrgSubscriptionArgs[], invoices: [] as OrgInvoiceArgs[], receipts: [] as string[], provisions: [] as OrgSignup[], seats: [] as string[], packs: [] as OrgPackSale[], refused: [] as string[] };
   const repo: OrgBillingRepo = {
     retrieveSubscription: async () => (opts.fresh === undefined ? sub() : opts.fresh),
     apply: async (a) => {
@@ -48,6 +48,14 @@ function fakeRepo(opts: { fresh?: Stripe.Subscription | null; provision?: "close
     provisionPack: async (s) => {
       calls.packs.push(s);
       return opts.pack ?? { licenceId: LICENCE };
+    },
+    refuseSignup: async (id) => {
+      calls.refused.push(`sub:${id}`);
+      return "refunded";
+    },
+    refusePack: async (pi, session) => {
+      calls.refused.push(`pack:${pi}:${session}`);
+      return "refunded";
     },
   };
   return { repo, calls };

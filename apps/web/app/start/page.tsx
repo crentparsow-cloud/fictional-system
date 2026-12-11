@@ -27,7 +27,7 @@ export default async function StartPage() {
   }
   const session = await getReaderSession();
   return (
-    <main className="wrap quiz-page" id="main">
+    <main className="wrap quiz-page">
       <Quiz catalogue={buildQuizCatalogue(cards, shelves)} signedIn={Boolean(session)} />
     </main>
   );

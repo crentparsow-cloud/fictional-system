@@ -1,7 +1,7 @@
 import "server-only";
 import { buildAccountData, type AccountData, type AccountDataInput, type Row } from "@/lib/account-data";
 import { loadAllMarks } from "@/lib/marks-server";
-import { loadEntries } from "@/lib/then-now-server";
+import { loadAllEntries } from "@/lib/then-now-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createUserClient } from "@/lib/supabase/server";
 
@@ -84,10 +84,13 @@ export async function loadAccountData(supabase: UserClient, userId: string, emai
     return { id: String(e.id), code: w?.code ?? null, title: w?.title ?? null };
   });
 
-  const [marksLoaded, entriesLoaded] = await Promise.all([loadAllMarks(supabase, userId), loadEntries(supabase, userId)]);
+  // PO-05: every highlight, note and then-and-now check-in, not the newest page only.
+  const [marksLoaded, entriesRead] = await Promise.all([loadAllMarks(supabase, userId, { all: true }), loadAllEntries(supabase, userId)]);
   if (!marksLoaded) unavailable.push("highlights_and_notes");
   else if (marksLoaded.unreadable) unavailable.push(`highlights_and_notes (${marksLoaded.unreadable} could not be opened)`);
-  if (!entriesLoaded) unavailable.push("then_and_now");
+  if (!entriesRead) unavailable.push("then_and_now");
+  else if (entriesRead.unreadable) unavailable.push(`then_and_now (${entriesRead.unreadable} could not be opened)`);
+  const entriesLoaded = entriesRead?.items ?? null;
 
   const [
     habitSettings,

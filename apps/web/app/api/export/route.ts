@@ -16,7 +16,7 @@ import {
 } from "@/lib/export";
 import { EXPORT_BUSY_MESSAGE, EXPORT_UNAVAILABLE_MESSAGE, hitSelfState } from "@/lib/limits";
 import { createUserClient } from "@/lib/supabase/server";
-import { tenantIdForRequest } from "@/lib/tenant-id";
+import { MARKETPLACE_TENANT_ID, tenantIdForRequest } from "@/lib/tenant-id";
 
 /**
  * Export of the reader's own work (F-023).
@@ -27,8 +27,9 @@ import { tenantIdForRequest } from "@/lib/tenant-id";
  * Everything is read through the reader's own client, so RLS decides what
  * comes back. Enrolments are also filtered to the signed-in user id, because
  * staff can read every enrolment under RLS and an export must never carry
- * anyone else's work. Only enrolments on this request's tenant are included,
- * the same rule the answers route applies. Values are unsealed here, on the
+ * anyone else's work. On the Akana site every enrolment of the reader is
+ * included, whichever site it was written on; on a tenant host only that
+ * tenant's (PO-05). Values are unsealed here, on the
  * server, with the AAD each one was sealed under (user | tenant | field).
  *
  * The check-in partner (0012) is read the same way: the reader's own row,
@@ -85,14 +86,18 @@ export async function GET(request: NextRequest) {
   const limit = await hitSelfState(supabase, "export_user");
   if (limit === "limited") return plain(EXPORT_BUSY_MESSAGE, 429);
   if (limit === "unavailable") return plain(EXPORT_UNAVAILABLE_MESSAGE, 503);
-  const { data: enrolData, error: enrolError } = await supabase
+  // PO-05: on the Akana site the download has everything the reader wrote,
+  // including work on a publisher's own site (that site sends readers here
+  // to download it). On any other host it has that site's work only.
+  const everywhere = tenantId === MARKETPLACE_TENANT_ID;
+  let enrolQuery = supabase
     .from("enrolments")
     .select("id, user_id, tenant_id, version_id, status, started_at, workbooks(code, title)")
-    .eq("user_id", session.userId)
-    .eq("tenant_id", tenantId)
-    .order("started_at", { ascending: true });
+    .eq("user_id", session.userId);
+  if (!everywhere) enrolQuery = enrolQuery.eq("tenant_id", tenantId);
+  const { data: enrolData, error: enrolError } = await enrolQuery.order("started_at", { ascending: true });
   if (enrolError) return plain("Could not prepare your download. Please try again.", 500);
-  const enrolments = ((enrolData ?? []) as unknown as EnrolmentRow[]).filter((e) => e.user_id === session.userId && e.tenant_id === tenantId);
+  const enrolments = ((enrolData ?? []) as unknown as EnrolmentRow[]).filter((e) => e.user_id === session.userId && (everywhere || e.tenant_id === tenantId));
 
   const ids = enrolments.map((e) => e.id);
   const versionIds = [...new Set(enrolments.map((e) => e.version_id))];

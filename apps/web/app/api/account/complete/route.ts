@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { cronAuthorised } from "@/lib/cron-auth";
 import { runDeletionJob, stripeCanceller, stripeSettlement, type DueSubscription } from "@/lib/account-complete";
+import { checkoutSessionCustomer, refundInvoiceRemainder } from "@/lib/deletion-billing";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { reportOps } from "@/lib/ops-alerts";
@@ -25,6 +26,12 @@ import { removeQueuedFiles, type QueuedFile } from "@/lib/storage-erasure";
  * and metadata cleared, except akana_deleted=true. A refund or redaction
  * error is logged with a code and counted, and never stops the deletion. The order and the fakes that test it are in
  * lib/account-complete.ts.
+ *
+ * Also before step 1 (PO-04, PO-05, migration 0080): any membership invoice
+ * paid on or after the deletion request is refunded in full, less earlier
+ * refunds; and the Stripe customer any one-off, gift or bundle checkout
+ * made is redacted with the rest. A guest checkout made no customer, so
+ * there is nothing of it to clear.
  *
  * Step 1, in SQL: public.complete_due_deletions() deletes the reader's
  * answers, progress, enrolments, entitlements and memberships and clears
@@ -86,6 +93,18 @@ async function run(request: NextRequest) {
         return ((data ?? []) as { stripe_customer_id: string }[]).map((r) => r.stripe_customer_id);
       },
       redactCustomer: (id) => settle().redactCustomer(id),
+      async dueRefundInvoices() {
+        const { data, error } = await admin.rpc("due_deletion_refund_invoices");
+        if (error) throw new SqlError(error.code);
+        return ((data ?? []) as { stripe_invoice_id: string }[]).map((r) => r.stripe_invoice_id);
+      },
+      refundInvoice: (id) => refundInvoiceRemainder(getStripe(), id),
+      async dueCheckoutSessions() {
+        const { data, error } = await admin.rpc("due_deletion_checkout_sessions");
+        if (error) throw new SqlError(error.code);
+        return ((data ?? []) as { stripe_checkout_session_id: string }[]).map((r) => r.stripe_checkout_session_id);
+      },
+      sessionCustomer: (id) => checkoutSessionCustomer(getStripe(), id),
       log: (code, reason) => console.error(code, reason),
       async markSubscriptionCancelled(id) {
         const { error } = await admin.rpc("mark_subscription_cancelled", { p_subscription: id });

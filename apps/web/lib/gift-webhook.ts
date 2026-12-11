@@ -45,6 +45,8 @@ export interface GiftRepo {
   findByPaymentIntent(paymentIntent: string): Promise<{ id: string } | null>;
   refund(paymentIntent: string): Promise<{ changed: boolean; wasClaimed: boolean }>;
   buyerContact(userId: string): Promise<{ email: string; name: string | null } | null>;
+  /** MO-10: the dispute row in public.payment_disputes (0079). Optional. */
+  recordDispute?(disputeId: string, paymentIntent: string): Promise<void>;
 }
 
 export interface GiftMail {
@@ -116,6 +118,8 @@ export async function handleGiftEvent(event: Stripe.Event, repo: GiftRepo, mail:
       if (!pi) return null;
       const found = await repo.findByPaymentIntent(pi);
       if (!found) return null;
+      // MO-10: recorded like a workbook or membership dispute, so staff see it and the close finds it.
+      if (repo.recordDispute && d.id) await repo.recordDispute(d.id, pi);
       const r = await repo.refund(pi);
       return { action: r.changed ? "gift_disputed" : "gift_refund_repeat", giftId: found.id };
     }

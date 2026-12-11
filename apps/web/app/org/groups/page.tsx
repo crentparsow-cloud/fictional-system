@@ -6,6 +6,7 @@ import { requireOrgConsole, withOrgParam } from "@/lib/org-pilot-server";
 import { DAY_LABELS, GROUP_STATUS_LABELS, groupCountText, LEADER_STATE_LABELS, meetingText, weekShort } from "@/lib/org-groups";
 import { createUserClient } from "@/lib/supabase/server";
 import { createGroup } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Groups", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -60,8 +61,7 @@ export default async function OrgGroupsPage({ searchParams }: { searchParams: Se
   const supabase = await createUserClient();
 
   const groups = canRead ? await supabase.rpc("org_group_list", { p_org: ctx.org.id }) : { data: [], error: null };
-  if (groups.error) console.error("org_group_list_failed", groups.error.code ?? "");
-  const rows = (groups.data ?? []) as GroupRow[];
+  const rows = rowsOf(groups, "org_group_list") as GroupRow[];
 
   const licences = canManage
     ? (((await supabase.from("org_licences").select("id, kind, status, starts_at, ends_at").eq("org_id", ctx.org.id).eq("status", "active")).data ??
@@ -71,7 +71,7 @@ export default async function OrgGroupsPage({ searchParams }: { searchParams: Se
   await Promise.all(
     licences.map(async (l) => {
       const r = await supabase.rpc("org_licence_group_titles", { p_licence: l.id });
-      titles.set(l.id, (r.data ?? []) as Title[]);
+      titles.set(l.id, rowsOf(r, "org_groups_r") as Title[]);
     }),
   );
   const hidden = (name: string, value: string) => <input type="hidden" name={name} value={value} />;

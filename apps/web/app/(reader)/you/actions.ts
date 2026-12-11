@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { isDeleteConfirmed, type YouNotice } from "@/lib/account";
+import { holdBillingForDeletion, releaseBillingAfterCancel } from "@/lib/deletion-billing-server";
 import { requireReaderFactor } from "@/lib/mfa/reader-gate-server";
 import { createUserClient } from "@/lib/supabase/server";
 
@@ -23,8 +24,11 @@ export async function requestDeletion(formData: FormData): Promise<void> {
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/sign-in?next=/you");
   await requireReaderFactor(data.user, "/you");
-  const { error } = await supabase.rpc("request_account_deletion");
+  const { data: row, error } = await supabase.rpc("request_account_deletion");
   if (error) back("deletion-failed");
+  // PO-04: billing stops now. Every live membership is set to end at the
+  // period end in Stripe, so nothing renews in the 7 days (lib/deletion-billing.ts).
+  await holdBillingForDeletion(supabase, data.user.id, row as { id?: unknown; requested_at?: unknown } | null);
   back("deletion-requested");
 }
 
@@ -35,6 +39,8 @@ export async function cancelDeletion(): Promise<void> {
   await requireReaderFactor(data.user, "/you");
   const { error } = await supabase.rpc("cancel_account_deletion");
   if (error) back("cancel-failed");
+  // PO-04: the memberships the request set to end renew again.
+  await releaseBillingAfterCancel(data.user.id);
   back("deletion-cancelled");
 }
 

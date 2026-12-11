@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { GENRES } from "@akana/schema";
 import { submitEnquiry } from "./action";
 import {
   type EnquiryField,
   type EnquiryValues,
-  GENRE_LABELS,
+  type GenreOption,
   HONEYPOT_FIELD,
   INITIAL_ENQUIRY_STATE,
   INTERESTS,
@@ -78,7 +77,7 @@ function a11y(id: string, error: string | undefined, required = false) {
   };
 }
 
-export function EnquiryForm({ brandName }: { brandName: string }) {
+export function EnquiryForm({ brandName, genres }: { brandName: string; genres: readonly GenreOption[] }) {
   const [state, action, pending] = useActionState(submitEnquiry, INITIAL_ENQUIRY_STATE);
   const errors: Partial<Record<EnquiryField, string>> = state.status === "error" ? state.fieldErrors : {};
   const v: EnquiryValues = state.status === "error" ? state.values : {};
@@ -154,9 +153,9 @@ export function EnquiryForm({ brandName }: { brandName: string }) {
       <Field id="enq-genre" label="Genre" required error={errors.genre}>
         <select {...a11y("enq-genre", errors.genre, true)} name="genre" defaultValue={v.genre ?? ""} style={fieldStyle(!!errors.genre)}>
           <option value="">Choose one</option>
-          {GENRES.map((g) => (
-            <option key={g} value={g}>
-              {GENRE_LABELS[g]}
+          {genres.map((g) => (
+            <option key={g.value} value={g.value}>
+              {g.label}
             </option>
           ))}
         </select>

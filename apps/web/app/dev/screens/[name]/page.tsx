@@ -155,7 +155,7 @@ export default async function ScreenPage({ params }: { params: Promise<{ name: s
   if (!Screen) notFound();
   return (
     <div className="reader-shell">
-      <main id="main" className={screen === "workbook" ? "reader-main" : "wrap reader-main"}>
+      <main className={screen === "workbook" ? "reader-main" : "wrap reader-main"}>
         <Screen />
       </main>
       <ReaderNav items={TABS} label="Main" />

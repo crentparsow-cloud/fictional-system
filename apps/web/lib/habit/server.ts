@@ -17,6 +17,7 @@ import { localParts } from "@/lib/today/reminders";
 import { fieldLabel } from "@/lib/today/review-plan";
 import { effectiveFrequency, isReviewFrequency, reviewText, type ReviewFrequency } from "@/lib/today/review";
 import { countEvent } from "@/lib/funnel-server";
+import { ownEnrolmentIds } from "@/lib/own-enrolments";
 
 /**
  * Everything the habit features read, worked out on the server under the
@@ -267,7 +268,9 @@ export async function loadWordsThisMonth(userId: string, now: Date = new Date())
     const admin = createAdminClient();
     const tz = await readerTimeZone(supabase);
     const since = monthStartUtc(now, tz).toISOString();
-    const { data: answers } = await supabase.from("answers").select("id, enrolment_id, field, updated_at").like("field", "exercise:%").gte("updated_at", since).limit(3000);
+    // ST-01: filter by the reader's own enrolment ids so the answers index is used (RLS still applies).
+    const own = await ownEnrolmentIds(supabase, userId);
+    const { data: answers } = await supabase.from("answers").select("id, enrolment_id, field, updated_at").in("enrolment_id", own).like("field", "exercise:%").gte("updated_at", since).limit(3000);
     const list = (answers ?? []) as { id: string; enrolment_id: string; field: string; updated_at: string }[];
     if (list.length === 0) return { words: 0, line: null };
 

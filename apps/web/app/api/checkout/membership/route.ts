@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { readBoundedJson, SMALL_BODY_MAX_BYTES } from "@/lib/request-body";
 import { z } from "zod";
 import { getReaderSession } from "@/lib/auth";
 import { NO_STORE } from "@/lib/enrolment";
@@ -113,13 +114,10 @@ export async function POST(request: NextRequest) {
   const tenantId = await tenantIdForRequest();
   if (!tenantId) return refuse("Unknown storefront.", 404);
 
-  let raw: unknown;
-  try {
-    raw = await request.json();
-  } catch {
-    return refuse("Invalid request.", 400);
-  }
-  const parsed = Body.safeParse(raw);
+  // Review AS-01: a small JSON body, read with a hard cap.
+  const body = await readBoundedJson(request, SMALL_BODY_MAX_BYTES);
+  if (!body.ok) return refuse("Invalid request.", body.status);
+  const parsed = Body.safeParse(body.value);
   if (!parsed.success) return refuse("Invalid request.", 400);
   const { plan, workbook } = parsed.data;
   const terms = checkoutTermsDecision(parsed.data.terms);

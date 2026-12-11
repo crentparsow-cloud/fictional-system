@@ -39,7 +39,11 @@ describe("proRataRefund", () => {
   it("is not due after 14 days, for a free invoice, a period already over, or a window in the future", () => {
     expect(COOLING_OFF_DAYS).toBe(14);
     expect(inCoolingOff(daysAgo(14), NOW)).toBe(true);
-    expect(inCoolingOff(new Date(NOW.getTime() - 14 * DAY - 1000), NOW)).toBe(false);
+    // MO-05: the period runs to the end of the 14th day after the contract
+    // day (London), not 14 x 24 hours. One second past 14 days is still in;
+    // the day after the 14th day is out.
+    expect(inCoolingOff(new Date(NOW.getTime() - 14 * DAY - 1000), NOW)).toBe(true);
+    expect(inCoolingOff(daysAgo(15), NOW)).toBe(false);
     expect(proRataRefund({ amountPaid: 799, windowFrom: daysAgo(15), periodStart: daysAgo(15), periodEnd: daysOn(15), now: NOW })).toEqual({ due: false, reason: "outside_cooling_off" });
     expect(proRataRefund({ amountPaid: 0, windowFrom: daysAgo(1), periodStart: daysAgo(1), periodEnd: daysOn(29), now: NOW }).due).toBe(false);
     expect(proRataRefund({ amountPaid: 799, windowFrom: daysAgo(2), periodStart: daysAgo(31), periodEnd: daysAgo(1), now: NOW }).due).toBe(false);

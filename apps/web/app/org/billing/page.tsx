@@ -19,6 +19,7 @@ import { formatOrgDate, labelOf, LICENCE_KIND_LABELS, LICENCE_STATUS_LABELS } fr
 import { requireOrgConsole, withOrgParam } from "@/lib/org-pilot-server";
 import { createUserClient } from "@/lib/supabase/server";
 import { cancelCoolingOff, changeBand, changeSeats, endLicenceAction } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Billing", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -117,9 +118,9 @@ export default async function OrgBillingPage({ searchParams }: { searchParams: S
         .order("created_at", { ascending: false })
         .limit(100),
     ]);
-    licences = (l.data ?? []) as Licence[];
-    subs = (s.data ?? []) as Sub[];
-    invoices = (i.data ?? []) as Invoice[];
+    licences = rowsOf(l, "org_billing_l") as Licence[];
+    subs = rowsOf(s, "org_billing_s") as Sub[];
+    invoices = rowsOf(i, "org_billing_i") as Invoice[];
     // 0031: a personal plan (a consumer organiser) has a 14-day cooling-off and cancels here.
     const { data: prof } = await supabase.from("org_profiles").select("buyer_type").eq("org_id", ctx.org.id).maybeSingle();
     consumer = (prof?.buyer_type as string | undefined) === "consumer";

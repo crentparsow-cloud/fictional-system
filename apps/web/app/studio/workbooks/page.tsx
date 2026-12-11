@@ -5,6 +5,7 @@ import { authorStatus } from "@/lib/author-release";
 import { withOrg } from "@/lib/studio";
 import { requireStudio } from "@/lib/studio-server";
 import { createUserClient } from "@/lib/supabase/server";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Workbooks", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ export default async function StudioWorkbooksPage({ searchParams }: { searchPara
     .order("updated_at", { ascending: false })
     .limit(200);
   if (error) console.error("studio_workbooks_failed", error.code ?? "");
-  const rows = (data ?? []) as Row[];
+  const rows = rowsOf({ data, error }, "studio_workbooks") as Row[];
 
   return (
     <div className="admin-page studio-page">

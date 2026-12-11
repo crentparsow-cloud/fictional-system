@@ -63,6 +63,8 @@ export interface HomeInput {
   line: string;
   wellnessNotice: string;
   cards: readonly LibraryCard[];
+  /** PR-07: the catalogue could not be read. The band says so, never that the library is empty. */
+  libraryFailed?: boolean;
 }
 
 /**
@@ -115,7 +117,14 @@ export function buildHomeSections(input: HomeInput): HomeSections {
 
   const library: LibrarySection = cards.length
     ? { kind: "cards", title: "Ready to start today", cards, more: libraryLink }
-    : {
+    : input.libraryFailed
+      ? {
+          kind: "empty",
+          title: "Ready to start today",
+          message: "We're sorry. The library could not be loaded just now. Please try again in a minute.",
+          more: libraryLink,
+        }
+      : {
         kind: "empty",
         title: "Ready to start today",
         message: "The library is being stocked. Workbooks will show here as they go live.",

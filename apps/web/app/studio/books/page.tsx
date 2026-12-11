@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { getStaffAccess } from "@/lib/staff";
 import Link from "next/link";
 import { OrgSwitcher, StudioNotice } from "@/components/studio/StudioBits";
 import { BookForm, type GenreOption, type ImprintOption } from "@/components/studio/BookForm";
 import { roleCan, withOrg } from "@/lib/studio";
 import { requireStudio } from "@/lib/studio-server";
 import { createUserClient } from "@/lib/supabase/server";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Books", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -27,14 +29,16 @@ interface BookRow {
 export default async function BooksPage({ searchParams }: { searchParams: Search }) {
   const sp = await searchParams;
   const ctx = await requireStudio("/studio/books", sp.org);
+  // 0078 (AC-01): only Akana editors and owners set a book as public domain.
+  const staff = await getStaffAccess();
+  const publicDomainEditor = staff.decision === "ok" && (staff.session?.roles ?? []).some((r) => r === "owner" || r === "editor");
   const supabase = await createUserClient();
   const [books, genres, imprints] = await Promise.all([
     supabase.from("books").select("id, title, subtitle, year, rights_status, is_demo").eq("org_id", ctx.org.id).order("title"),
     supabase.from("genres").select("id, name").order("name"),
     supabase.from("imprints").select("id, name").eq("org_id", ctx.org.id).order("name"),
   ]);
-  if (books.error) console.error("studio_books_failed", books.error.code ?? "");
-  const rows = (books.data ?? []) as BookRow[];
+  const rows = rowsOf(books, "studio_books") as BookRow[];
   const can = roleCan(ctx.org.role);
 
   return (
@@ -74,9 +78,10 @@ export default async function BooksPage({ searchParams }: { searchParams: Search
           <h2 id="nb-h">Add a book</h2>
           <BookForm
             orgId={ctx.org.id}
-            genres={(genres.data ?? []) as GenreOption[]}
-            imprints={(imprints.data ?? []) as ImprintOption[]}
+            genres={rowsOf(genres, "studio_books_genres") as GenreOption[]}
+            imprints={rowsOf(imprints, "studio_books_imprints") as ImprintOption[]}
             showPublisher={ctx.org.kind !== "individual"}
+            canSetPublicDomain={publicDomainEditor}
           />
         </section>
       ) : null}

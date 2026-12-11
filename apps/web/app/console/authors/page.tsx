@@ -5,6 +5,7 @@ import { roleCan, withOrg } from "@/lib/studio";
 import { requireStudio } from "@/lib/studio-server";
 import { createUserClient } from "@/lib/supabase/server";
 import { addRosterAuthor, inviteMember, saveImprint } from "../actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Authors and imprints", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -37,8 +38,8 @@ export default async function ConsoleAuthorsPage({ searchParams }: { searchParam
     supabase.rpc("studio_authors", { p_org: ctx.org.id }),
     supabase.from("imprints").select("id, name").eq("org_id", ctx.org.id).order("name"),
   ]);
-  const rows = (authors.data ?? []) as AuthorRow[];
-  const imps = (imprints.data ?? []) as { id: string; name: string }[];
+  const rows = rowsOf(authors, "console_authors_authors") as AuthorRow[];
+  const imps = rowsOf(imprints, "console_authors_imprints") as { id: string; name: string }[];
 
   return (
     <div className="admin-page studio-page">

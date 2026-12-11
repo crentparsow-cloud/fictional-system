@@ -23,6 +23,7 @@ import { requireStudio } from "@/lib/studio-server";
 import { createUserClient } from "@/lib/supabase/server";
 import { loadThread } from "@/lib/workbook-comments-server";
 import { choosePrice, postWorkbookComment, signOffVersion } from "../actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Workbook", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -100,7 +101,7 @@ export default async function StudioWorkbookPage({ params, searchParams }: { par
     supabase.rpc("payout_schedule"),
     loadThread(id),
   ]);
-  const versions = (versionsRes.data ?? []) as QueueVersion[];
+  const versions = rowsOf(versionsRes, "studio_workbooks_id_versionsRes") as QueueVersion[];
   const version = versionUnderReview(w, versions);
 
   const [reqRes, signRes, notesRes] = version
@@ -126,7 +127,7 @@ export default async function StudioWorkbookPage({ params, searchParams }: { par
   const notes = (notesRes?.data ?? []) as { id: string; body: string; created_at: string }[];
   const submission = submissionRes.data as { status: string; status_reason: string | null; submitted_at: string } | null;
   const choice = choiceRes.data as { price_point_id: string; in_membership: boolean; status: string; review_reason: string | null; chosen_at: string } | null;
-  const points = ((pointsRes.data ?? []) as Parameters<typeof pricePointFromRow>[0][]).map(pricePointFromRow).filter((p): p is PricePoint => p !== null);
+  const points = (rowsOf(pointsRes, "studio_workbooks_id_pointsRes") as Parameters<typeof pricePointFromRow>[0][]).map(pricePointFromRow).filter((p): p is PricePoint => p !== null);
   const options = ladderOptions(points);
   const allowsMembership = allowsRes.data === true;
   const kinds = studioSignoffKinds(ctx.org.role, ctx.org.kind);
@@ -136,7 +137,7 @@ export default async function StudioWorkbookPage({ params, searchParams }: { par
   const signable = Boolean(version && !version.published_at && w.status !== "retired" && kinds.length);
   const myName = ((profileRes.data as { display_name?: string | null } | null)?.display_name ?? "").trim();
   // The share rates come from the royalty config in force, the same figures the Payments page shows.
-  const schedule = ((scheduleRes.data ?? []) as PayoutSchedule[])[0] ?? null;
+  const schedule = (rowsOf(scheduleRes, "studio_workbooks_id_scheduleRes") as PayoutSchedule[])[0] ?? null;
   const vatRate = estimateVatRate();
   const gbp = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
   const pointLabel = (pid: string | null) => options.find((o) => o.id === pid)?.label ?? pid ?? "";

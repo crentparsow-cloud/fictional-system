@@ -4,6 +4,7 @@ import { adminAbilities } from "@/lib/admin/permissions";
 import { getStaffSession } from "@/lib/staff";
 import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack, FilterLink } from "../_components/Bits";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Funnel", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -37,7 +38,7 @@ export default async function FunnelPage({ searchParams }: { searchParams: Promi
   const supabase = await createUserClient();
   const { data, error } = await supabase.rpc("funnel_summary", { p_from: from, p_to: to });
   if (error) console.error("admin_funnel_failed", error.code ?? "");
-  const table = summarise((data ?? []) as SummaryRow[]);
+  const table = summarise(rowsOf({ data, error }, "admin_gated_funnel") as SummaryRow[]);
 
   return (
     <div className="admin-page">

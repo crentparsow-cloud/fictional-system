@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicMeta } from "@/lib/seo";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
@@ -19,8 +20,7 @@ import { SUPPORT_CHECKED, contactHref, emergencyFor, regionFromAcceptLanguage, s
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Help now",
-  description: "Free crisis and support lines where you live, checked against official sources.",
+  ...publicMeta({ title: "Help now", description: "Free crisis and support lines where you live, checked against official sources.", path: "/help-now" }),
   robots: { index: false, follow: false },
 };
 

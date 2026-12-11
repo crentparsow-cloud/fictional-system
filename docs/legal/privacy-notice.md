@@ -66,11 +66,14 @@ Your data is stored in the United Kingdom. Some of our providers are headquarter
 ## 6. How long we keep data
 
 - Your account and your work: for as long as you have an account.
-- After you ask to delete your account: deletion is scheduled 7 days after you ask, so you can change your mind. Billing stops straight away. After 7 days your account, your work, your entitlements and your memberships are deleted.
+- After you ask to delete your account: deletion is scheduled 7 days after you ask, so you can change your mind. Billing stops straight away: any membership is set to end and will not renew, and if you change your mind within the 7 days it carries on as before. If a payment is still taken after you ask, we refund it when the deletion is done. After 7 days your account, your work, your entitlements and your memberships are deleted. Messages you sent us, enquiries, invitations and sign-in codes under your email address are cleared too. Any customer record our payment processor holds for you is cleared of your name and contact details; Stripe keeps its own record of each card payment, as the law requires of it.
+- What stays after deletion, without your name or email address: a record that the account was deleted; audit entries about money, consent and staff actions on the account, which hold an internal account number only; an organisation's record that one of its places was used, with your place released; and, if you were an author, the author record behind published workbooks, renamed "Former author".
+- If another reader named you as their check-in partner, that is their record and it stays when you delete your own account. You can stop the check-ins from any email we send you. Once check-ins have stopped or you declined, we delete your address after 6 months.
 - Purchase and tax records: kept for the period UK tax law requires, which is currently 6 years after the end of the tax year. These records are held apart from your account and do not include your work.
-- Consent and acceptance records: kept for as long as we need to show that consent was given, and for 6 years after your account is deleted.
-- Security logs: kept for 90 days.
-- Exports you generate: kept for 7 days, then deleted.
+- Consent and acceptance records: kept for as long as we need to show that consent was given, and for 6 years after your account is deleted. After deletion they hold a coded reference in place of your account, not your name or email address.
+- Messages you send us and enquiries: 24 months.
+- Security logs and ordinary audit entries: kept for 90 days.
+- Exports you generate: made when you ask and sent straight to your browser. We do not keep a copy.
 
 ## 7. Your rights
 
@@ -85,7 +88,7 @@ You have the right to:
 - **restrict** processing in some circumstances
 - **complain** to the Information Commissioner's Office
 
-Export and deletion are built into your account so you do not need to ask us. For anything else, email [support email]. We will respond within one month.
+Export and deletion are built into your account so you do not need to ask us. For anything else, email [support email], or use our contact form and choose "My personal data". We confirm we have it, and we reply within one month of receiving it. If a request is complex we may need up to two more months, and we will tell you why within the first month.
 
 ## 8. Children
 
@@ -93,7 +96,7 @@ Akana is not for anyone under 18. We ask you to confirm your age when you sign u
 
 ## 9. Cookies
 
-We use only the cookies we need to sign you in. There are no analytics or marketing cookies. Our cookie statement explains this.
+We use only the cookies we need to sign you in and keep the site secure, and one that remembers if you ask us not to count your visits. There are no analytics or marketing cookies. Our cookie statement lists each one.
 
 ## 10. Complaints
 

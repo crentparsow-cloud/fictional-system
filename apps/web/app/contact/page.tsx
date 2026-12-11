@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { publicMeta } from "@/lib/seo";
+import { brand } from "@/lib/brand";
 import Link from "next/link";
 import { HelpNowButton } from "@/components/HelpNowButton";
 import { DHero } from "@/components/info/DHero";
 import { company, support } from "@/lib/company";
 import { ContactForm } from "./contact-form";
 
-export const metadata: Metadata = { title: "Contact us" };
+export const metadata: Metadata = publicMeta({ title: "Contact us", description: `Send a message to the ${brand.name} team about your account, a payment, a workbook or anything else.`, path: "/contact" });
 
 /**
  * Contact (F-090). Messages land in /admin/support. The first thing on the

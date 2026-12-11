@@ -5,6 +5,7 @@ import { getReaderSession } from "@/lib/auth";
 import { labelOf } from "@/lib/org-pilot";
 import { GROUP_STATUS_LABELS } from "@/lib/org-groups";
 import { createUserClient } from "@/lib/supabase/server";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Groups you lead", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export default async function LeadIndexPage() {
   const supabase = await createUserClient();
   const { data, error } = await supabase.rpc("my_led_org_groups");
   if (error) console.error("org_led_groups_failed", error.code ?? "");
-  const rows = (data ?? []) as Led[];
+  const rows = rowsOf({ data, error }, "org_lead") as Led[];
 
   return (
     <div className="admin-page studio-page org-console">

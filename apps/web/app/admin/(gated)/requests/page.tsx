@@ -7,6 +7,7 @@ import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack, FilterLink } from "../_components/Bits";
 import { Notice } from "../_components/Notice";
 import { setRequestGroupStatus } from "./actions";
+import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Title requests", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -41,7 +42,7 @@ export default async function TitleRequestsPage({ searchParams }: { searchParams
   if (filter) q = q.eq("status", filter);
   const { data, error } = await q;
   if (error) console.error("admin_title_requests_read_failed", error.code ?? "");
-  const groups = groupRequests((data ?? []) as RequestRow[]);
+  const groups = groupRequests(rowsOf({ data, error }, "admin_gated_requests") as RequestRow[]);
 
   return (
     <div className="admin-page">

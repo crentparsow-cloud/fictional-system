@@ -6,17 +6,24 @@ import type Stripe from "stripe";
  * through the Stripe portal inside the window, and the account deletion job.
  * docs/legal/refund-policy.md section 2 is the rule this follows.
  *
- * When the window runs:
- *   * First period: 14 days from the membership starting (the
- *     subscription's start_date, which is when the first invoice was paid).
- *   * After a trial: 14 days from the first payment, the day the trial
- *     ended (coolingOffOpensAt, isFirstPaymentAfterTrial). The DMCC regime
- *     gives a new cooling-off period when a trial converts to paid.
- *   * Renewal of a yearly plan: 14 days from that renewal's payment. This is
- *     the renewal cooling-off the DMCC Act subscription regime adds for
- *     contracts of a year or more.
+ * When the window opens (coolingOffWindow, the one rule every path uses):
+ *   * First period: when the membership starts (the subscription's
+ *     start_date, which is when the first invoice was paid).
+ *   * After a trial: at the first payment, the day the trial ended
+ *     (coolingOffOpensAt, isFirstPaymentAfterTrial). The DMCC regime gives a
+ *     new cooling-off period when a trial converts to paid.
+ *   * Renewal of a yearly plan: at the start of the renewed year, when the
+ *     renewal is charged. This is the renewal cooling-off the DMCC Act
+ *     subscription regime adds for contracts of a year or more.
  *   * Renewal of a monthly plan: no window, so no refund. Cancelling simply
  *     stops the next renewal.
+ *
+ * How long it runs (MO-05): to the end of the 14th day after the day the
+ * window opened, on the UK calendar (Europe/London), as the Consumer
+ * Contracts Regulations 2013 count it (regulation 30). Not 14 times 24
+ * hours: a member who joined at 09:00 on 1 December may cancel until
+ * midnight at the end of 15 December, across a clock change too. The
+ * solicitor is asked to confirm this reading (docs/compliance/legal-corrections.md).
  *
  * The amount: amount paid times unused whole days over days in the period,
  * rounded down to the penny.
@@ -30,6 +37,47 @@ import type Stripe from "stripe";
 
 export const COOLING_OFF_DAYS = 14;
 const DAY_MS = 86_400_000;
+const LONDON = "Europe/London";
+
+/** The calendar day in London that an instant falls on. */
+function londonDay(at: Date): { y: number; m: number; d: number } {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: LONDON, year: "numeric", month: "numeric", day: "numeric" }).formatToParts(at);
+  const n = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  return { y: n("year"), m: n("month"), d: n("day") };
+}
+
+/** London's offset from UTC at an instant, in milliseconds (0 in winter, one hour in summer). */
+function londonOffsetMs(at: Date): number {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: LONDON,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+  }).formatToParts(at);
+  const n = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  const wall = Date.UTC(n("year"), n("month") - 1, n("day"), n("hour"), n("minute"), n("second"));
+  return wall - Math.floor(at.getTime() / 1000) * 1000;
+}
+
+/** Midnight at the start of a London calendar day. The clocks change at 01:00 UTC, so midnight is never skipped or doubled. */
+function londonMidnight(y: number, m: number, d: number): Date {
+  const utcMidnight = Date.UTC(y, m - 1, d);
+  return new Date(utcMidnight - londonOffsetMs(new Date(utcMidnight)));
+}
+
+/**
+ * The moment the cooling-off period ends: midnight in London at the end of
+ * the 14th day after the day it opened. A request before this moment is in
+ * time.
+ */
+export function coolingOffEndsAt(windowFrom: Date): Date {
+  const { y, m, d } = londonDay(windowFrom);
+  return londonMidnight(y, m, d + COOLING_OFF_DAYS + 1);
+}
 
 export interface ProRataInput {
   /** What the invoice took, in minor units. */
@@ -47,10 +95,9 @@ export type ProRata =
   | { due: true; amountMinor: number; unusedDays: number; periodDays: number }
   | { due: false; reason: "outside_cooling_off" | "nothing_unused" };
 
-/** True when the request falls within 14 days of the window opening. */
+/** True when the request falls in the cooling-off period that opened at windowFrom (to the end of its 14th day, London time). */
 export function inCoolingOff(windowFrom: Date, requestedAt: Date): boolean {
-  const since = requestedAt.getTime() - windowFrom.getTime();
-  return since >= 0 && since <= COOLING_OFF_DAYS * DAY_MS;
+  return requestedAt.getTime() >= windowFrom.getTime() && requestedAt.getTime() < coolingOffEndsAt(windowFrom).getTime();
 }
 
 /**
@@ -67,17 +114,67 @@ export function coolingOffOpensAt(sub: Pick<Stripe.Subscription, "start_date" | 
   return new Date(Math.max(start, trialEnd));
 }
 
+/** What decides the cooling-off window, from a Stripe subscription or the stored row. */
+export interface CoolingOffFacts {
+  status: string;
+  /** When the membership started, in Unix seconds. */
+  startSeconds: number;
+  trialEndSeconds: number | null;
+  /** A yearly plan: each renewal opens a new window (DMCC renewal cooling-off). */
+  yearly: boolean;
+  /** Start of the period paid for now, in Unix seconds, when known. */
+  periodStartSeconds: number | null;
+}
+
+export type CoolingOffBasis = "start" | "after_trial" | "renewal";
+
+/** More than a day after the window first opened: the current period is a renewal, not the first period. */
+const RENEWAL_GAP_S = 86_400;
+
+/**
+ * The one rule (M11, MO-06): when the cooling-off window that covers a
+ * request opened, and why. Null in a trial, when nothing has been paid.
+ * The first period opens at coolingOffOpensAt; a yearly plan that has
+ * renewed opens again at the start of the renewed year. A monthly renewal
+ * opens nothing, so its window is still the first one, long closed.
+ */
+export function coolingOffWindow(f: CoolingOffFacts, at: Date): { opensAt: Date; basis: CoolingOffBasis } | null {
+  if (inTrial({ status: f.status as Stripe.Subscription.Status, trial_end: f.trialEndSeconds }, at)) return null;
+  const first = Math.max(f.startSeconds, f.trialEndSeconds ?? 0);
+  if (f.yearly && f.periodStartSeconds !== null && f.periodStartSeconds > first + RENEWAL_GAP_S && f.periodStartSeconds * 1000 <= at.getTime()) {
+    return { opensAt: new Date(f.periodStartSeconds * 1000), basis: "renewal" };
+  }
+  const afterTrial = f.trialEndSeconds !== null && f.trialEndSeconds > f.startSeconds;
+  return { opensAt: new Date(first * 1000), basis: afterTrial ? "after_trial" : "start" };
+}
+
+/** The facts from a Stripe subscription: the plan's interval and the current period from its first item. */
+export function coolingOffFactsOf(sub: Pick<Stripe.Subscription, "status" | "start_date" | "trial_end"> & { items?: Stripe.Subscription["items"] }): CoolingOffFacts {
+  const item = sub.items?.data?.[0] as (Stripe.SubscriptionItem & { current_period_start?: number }) | undefined;
+  return {
+    status: sub.status,
+    startSeconds: sub.start_date,
+    trialEndSeconds: typeof sub.trial_end === "number" ? sub.trial_end : null,
+    yearly: item?.price?.recurring?.interval === "year",
+    periodStartSeconds: typeof item?.current_period_start === "number" ? item.current_period_start : null,
+  };
+}
+
 /**
  * The one rule for a cancel asked at a given moment (M11): true when the
  * membership ends now with a pro rata refund, false when it simply stops
  * renewing. In the trial nothing has been paid, so it is false. After that
- * it is true for 14 days from coolingOffOpensAt. The webhook, the cancel
- * that runs the refund and the cancel page all ask this function, so the
- * page never promises something else.
+ * it is true while coolingOffWindow's window is open, which for a yearly
+ * plan includes the 14 days after each renewal. The webhook, the cancel
+ * that runs the refund and the cancel page all ask this rule, so the page
+ * never promises something else.
  */
-export function coolingOffCancelApplies(sub: Pick<Stripe.Subscription, "status" | "start_date" | "trial_end">, requestedAt: Date): boolean {
-  if (inTrial(sub, requestedAt)) return false;
-  return inCoolingOff(coolingOffOpensAt(sub), requestedAt);
+export function coolingOffCancelApplies(
+  sub: Pick<Stripe.Subscription, "status" | "start_date" | "trial_end"> & { items?: Stripe.Subscription["items"] },
+  requestedAt: Date,
+): boolean {
+  const w = coolingOffWindow(coolingOffFactsOf(sub), requestedAt);
+  return w !== null && inCoolingOff(w.opensAt, requestedAt);
 }
 
 /** The subscription row as the cancel page reads it (migration 0075 stores started_at and trial_end). */
@@ -87,19 +184,35 @@ export interface CoolingOffRow {
   startedAt: string | null;
   trialEnd: string | null;
   createdAt: string;
+  /** subscriptions.plan: a yearly plan has a window after each renewal. */
+  plan?: string | null;
+  /** subscriptions.current_period_end: the current year started a year before it. */
+  currentPeriodEnd?: string | null;
 }
+
+const YEARLY_PLANS = new Set(["member_year", "member_two_year"]);
 
 /**
  * coolingOffCancelApplies over the stored row. afterTrial says the window is
- * counted from the first payment after a trial, so the page can say so.
+ * counted from the first payment after a trial, and renewal that it is the
+ * window after a yearly renewal, so the page can say which.
  */
-export function coolingOffForRow(row: CoolingOffRow, at: Date): { applies: boolean; afterTrial: boolean } {
-  const seconds = (iso: string | null) => (iso && Number.isFinite(Date.parse(iso)) ? Math.floor(Date.parse(iso) / 1000) : null);
+export function coolingOffForRow(row: CoolingOffRow, at: Date): { applies: boolean; afterTrial: boolean; renewal?: true } {
+  const seconds = (iso: string | null | undefined) => (iso && Number.isFinite(Date.parse(iso)) ? Math.floor(Date.parse(iso) / 1000) : null);
   const start = seconds(row.startedAt) ?? seconds(row.createdAt);
   if (start === null) return { applies: false, afterTrial: false };
   const trialEnd = seconds(row.trialEnd);
-  const sub = { status: row.status as Stripe.Subscription.Status, start_date: start, trial_end: trialEnd };
-  return { applies: coolingOffCancelApplies(sub, at), afterTrial: trialEnd !== null && trialEnd > start };
+  const yearly = YEARLY_PLANS.has(row.plan ?? "");
+  const end = row.currentPeriodEnd ? new Date(row.currentPeriodEnd) : null;
+  let periodStart: number | null = null;
+  if (yearly && end && Number.isFinite(end.getTime())) {
+    const s = new Date(end.getTime());
+    s.setUTCFullYear(s.getUTCFullYear() - 1);
+    periodStart = Math.floor(s.getTime() / 1000);
+  }
+  const w = coolingOffWindow({ status: row.status, startSeconds: start, trialEndSeconds: trialEnd, yearly, periodStartSeconds: periodStart }, at);
+  const applies = w !== null && inCoolingOff(w.opensAt, at);
+  return { applies, afterTrial: trialEnd !== null && trialEnd > start, ...(w?.basis === "renewal" ? { renewal: true as const } : {}) };
 }
 
 /**
@@ -182,12 +295,13 @@ export async function refundCoolingOff(
   const period = line?.period ?? { start: invoice.period_start, end: invoice.period_end };
 
   // First period: the window opens when the membership starts. Yearly
-  // renewal: it opens at that renewal's payment (the DMCC renewal
-  // cooling-off). Monthly renewal: no window.
+  // renewal: it opens at the start of the renewed year, as coolingOffWindow
+  // has it, so the page, the webhook and the refund agree (MO-06). Monthly
+  // renewal: no window.
   let windowFrom: number | null;
   if (invoice.billing_reason === "subscription_create") windowFrom = sub.start_date ?? paidAt;
   else if (isFirstPaymentAfterTrial(sub, period.start)) windowFrom = paidAt;
-  else if (isYearly(sub, period)) windowFrom = paidAt;
+  else if (isYearly(sub, period)) windowFrom = period.start;
   else windowFrom = null;
   if (windowFrom === null) return { status: "not_due", reason: "outside_cooling_off" };
 
