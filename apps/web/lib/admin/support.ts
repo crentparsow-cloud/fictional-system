@@ -39,15 +39,23 @@ export function parseSupportFilter(raw: string | string[] | undefined): SupportS
 }
 
 /**
- * Saved replies, for staff to copy into the team inbox. Drafts for Crent to
- * approve. They never ask for or quote a reader's answers.
+ * How quickly we aim to reply to a message. The one source for the contact
+ * page, the contact form, the saved replies and company.replyTime in
+ * lib/company.ts. It lives here because the contact form loads this file in
+ * the browser, and lib/company.ts reads files on the server.
+ */
+export const SUPPORT_REPLY_TIME = "2 working days";
+
+/**
+ * Saved replies, for staff to copy into the team inbox. They never ask for
+ * or quote a reader's answers.
  */
 export const SAVED_REPLIES: Record<SupportTopic, { title: string; body: string }> = {
   refund: {
     title: "Refunds",
     body:
       "Thank you for getting in touch. I am sorry it did not work out. Please reply with the email address you used to pay and the date of the payment. " +
-      "We will check it against our refund policy and reply within [support response time]. You do not need to tell us anything you wrote in a workbook.",
+      `We will check it against our refund policy and reply within ${SUPPORT_REPLY_TIME}. You do not need to tell us anything you wrote in a workbook.`,
   },
   access: {
     title: "Access",
@@ -65,14 +73,14 @@ export const SAVED_REPLIES: Record<SupportTopic, { title: string; body: string }
     title: "Payouts",
     body:
       "Thank you for getting in touch. Payments go out monthly with a statement. Please reply with your author code and the month you are asking about, " +
-      "and we will check it and reply within [support response time].",
+      `and we will check it and reply within ${SUPPORT_REPLY_TIME}.`,
   },
   data_protection: {
     title: "Data protection",
     body:
       "Thank you for your request about your personal data. We received it on [date received], reference [DP reference]. We will reply by [reply-by date], " +
       "which is one calendar month from when we received it. If we need more time because the request is complex, we will tell you before then and say why. " +
-      "If you are not happy with how we handle it, you can complain to the Information Commissioner's Office at ico.org.uk.",
+      "If you are not happy with how we handle it, you can complain to the Information Commission (the ICO) at ico.org.uk.",
   },
   worried: {
     title: "I am worried about someone",
@@ -82,7 +90,7 @@ export const SAVED_REPLIES: Record<SupportTopic, { title: string; body: string }
   },
   other: {
     title: "General",
-    body: "Thank you for getting in touch. We have your message and will reply within [support response time].",
+    body: `Thank you for getting in touch. We have your message and will reply within ${SUPPORT_REPLY_TIME}.`,
   },
 };
 
