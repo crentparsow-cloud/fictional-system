@@ -123,6 +123,28 @@ export function isPostalPlaceholder(postal: string | null | undefined): boolean 
   return !p || p.toUpperCase() === "PLACEHOLDER" || p.startsWith("[");
 }
 
+/**
+ * A Companies House number: eight characters, digits or a two-letter prefix
+ * such as SC or NI followed by digits. Anything else (blank, a placeholder in
+ * square brackets) is treated as not set.
+ */
+export function validCompanyNumber(value: string | null | undefined): string | null {
+  const v = (value ?? "").trim().toUpperCase();
+  return /^(?:\d{8}|[A-Z]{2}\d{6})$/.test(v) ? v : null;
+}
+
+/**
+ * The company line for the footer, with the company number added once it is
+ * set (Trading Disclosures Regulations 2015, reg 25, which covers business
+ * emails). Same wording as the web footer: "Company number 12345678."
+ * The result is passed to footerText as the postal line.
+ */
+export function companyFooterLine(postal: string | null | undefined, companyNumber: string | null | undefined): string {
+  const base = isPostalPlaceholder(postal) ? DEFAULT_COMPANY : (postal ?? "").trim();
+  const number = validCompanyNumber(companyNumber);
+  return number ? `${base.replace(/\.$/, "")}. Company number ${number}` : base;
+}
+
 /** The footer for each kind of email. Returns buttons and lines. */
 export function footerText(kind: FooterKind, links: FooterLinks, postal?: string | null, otherName?: string): Footer {
   const company = isPostalPlaceholder(postal) ? DEFAULT_COMPANY : (postal ?? "").trim();

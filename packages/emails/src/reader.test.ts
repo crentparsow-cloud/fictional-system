@@ -47,6 +47,8 @@ const sample = (themeName: string): { [K in ReaderTemplateName]: ReaderProps[K] 
   purchase_lifetime: { ...base(themeName), offerName: "a single workbook", price: "£14" },
   purchase_membership: { ...base(themeName), price: "£6", periodWords: "a month", nextDate: "6 November 2026" },
   renewal_notice: { ...base(themeName), renewDate: "6 October 2027", price: "£48" },
+  cooling_off_notice: { ...base(themeName), paidOn: "6 October 2027", price: "£48", periodWords: "a year", lastDay: "20 October 2027", basis: "renewal" },
+  discount_ending: { ...base(themeName), renewDate: "6 October 2027", price: "£7.99", periodWords: "a month" },
   trial_started: {
     ...base(themeName),
     trialLength: "14 days",
@@ -307,5 +309,54 @@ describe("reader templates", () => {
       const b = renderReader("membership_paused", props.membership_paused, links);
       expect(a).toEqual(b);
     });
+  });
+});
+
+describe("subscription regime notices (DMCC Act, from 1 January 2027)", () => {
+  // The footer links are not under test here. FooterLinks has no postal address field; the mailer adds the address.
+  const links = {};
+  const b = { appUrl: "https://akana.test", settingsUrl: "https://akana.test/you#membership", supportEmail: "help@akana.test" };
+
+  it("cooling_off_notice states the 14 days, the last day, how to cancel and the refund, with no title", () => {
+    const r = renderReader("cooling_off_notice", { ...b, paidOn: "6 October 2027", price: "£69.99", periodWords: "a year", lastDay: "20 October 2027", basis: "renewal" }, links);
+    expect(r.subject).toBe("You have 14 days to change your mind");
+    expect(r.text).toContain("Your annual membership has renewed. £69.99 was taken on 6 October 2027.");
+    expect(r.text).toContain("at the end of 20 October 2027");
+    expect(r.text).toContain("Go to You, then Cancel membership");
+    expect(r.text).toContain("The days you have not used");
+    expect(r.footer).toBe("service");
+    const t = renderReader("cooling_off_notice", { ...b, paidOn: "6 October 2027", price: "£7.99", periodWords: "a month", lastDay: "20 October 2027", basis: "after_trial" }, links);
+    expect(t.text).toContain("Your trial has ended. Your first payment of £7.99 was taken on 6 October 2027.");
+    expect(t.text).toContain("£7.99 a month until you cancel");
+    const f = renderReader("cooling_off_notice", { ...b, paidOn: "6 October 2027", price: "£7.99", periodWords: "a month", lastDay: "20 October 2027", basis: "full_price" }, links);
+    expect(f.text).toContain("Your lower price has ended. Your first payment at the full price, £7.99, was taken on 6 October 2027.");
+    expect(f.text).toContain("at the end of 20 October 2027");
+  });
+
+  it("discount_ending says the full payment is owed unless cancelled, the date, later payments and the 14 days after (0090)", () => {
+    const r = renderReader("discount_ending", { ...b, renewDate: "6 October 2027", price: "£7.99", periodWords: "a month" }, links);
+    expect(r.subject).toBe("Your lower price ends on 6 October 2027");
+    expect(r.text).toContain("Unless you cancel before 6 October 2027, we take the full price of £7.99 on that date.");
+    expect(r.text).toContain("£7.99 a month, until you cancel");
+    expect(r.text).toContain("14 days from that payment");
+    expect(r.footer).toBe("service");
+  });
+
+  it("renewal_notice and trial_ending say the payment is owed unless cancelled, later payments and the 14 days after", () => {
+    const early = renderReader("renewal_notice", { ...b, renewDate: "6 October 2027", price: "£69.99", stage: "early" }, links);
+    expect(early.text).toContain("Unless you cancel before 6 October 2027, we take £69.99 on that date.");
+    expect(early.text).toContain("£69.99 every year, until you cancel");
+    expect(early.text).toContain("14 days from the renewal");
+    expect(early.text).toContain("We will remind you again");
+    const final = renderReader("renewal_notice", { ...b, renewDate: "6 October 2027", price: "£69.99", stage: "final" }, links);
+    expect(final.text).not.toContain("We will remind you again");
+    const trial = renderReader("trial_ending", { ...b, firstPaymentDate: "20 October 2026", price: "£7.99", periodWords: "a month" }, links);
+    expect(trial.text).toContain("Unless you cancel before 20 October 2026, we take £7.99 on that date, and then £7.99 a month until you cancel.");
+    expect(trial.text).toContain("you still have 14 days to change your mind");
+  });
+
+  it("the six-monthly reminder says monthly payments start no new 14 days", () => {
+    const r = renderReader("membership_terms_reminder", { ...b, price: "£7.99", periodWords: "a month", nextDate: "6 October 2027" }, links);
+    expect(r.text).toContain("Monthly payments do not start a new 14-day cancellation period.");
   });
 });

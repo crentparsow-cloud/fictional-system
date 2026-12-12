@@ -13,13 +13,14 @@
 //  - Sending goes to Resend when RESEND_API_KEY is set, otherwise to a dev
 //    transport that records what would have gone out.
 
-import { type Rendered, isPostalPlaceholder } from "./layout";
+import { type Rendered, companyFooterLine, isPostalPlaceholder } from "./layout";
 import { type AuthorProps, type AuthorTemplateName, renderAuthor } from "./author";
 import { type ReaderProps, type ReaderTemplateName, renderReader } from "./reader";
 import { type OrganisationProps, type OrganisationTemplateName, renderOrganisation } from "./organisation";
 import { type GiftProps, renderGift } from "./gift";
 import { type TenantCodeProps, renderTenantCode } from "./tenant-code";
 import { type DataProtectionAckProps, renderDataProtectionAck } from "./data-protection-ack";
+import { type ModerationProps, type ModerationTemplateName, renderModeration } from "./moderation";
 import { type NewsletterProps, type NewsletterTemplateName, renderNewsletter } from "./newsletter";
 import type { FooterLinks } from "./layout";
 
@@ -62,6 +63,12 @@ export type MailerEnv = {
   EMAIL_FROM?: string;
   EMAIL_REPLY_TO?: string;
   POSTAL_ADDRESS?: string;
+  /**
+   * The Companies House number for the footer. When this is not given, the
+   * mailer reads NEXT_PUBLIC_COMPANY_NUMBER, the variable the web footer uses.
+   * Blank or not a valid number: the footer leaves it out.
+   */
+  COMPANY_NUMBER?: string;
   /** "live" sends to the real recipient. Anything else sends to TEST_RECIPIENT with a [Test] subject. */
   EMAIL_MODE?: string;
   TEST_RECIPIENT?: string;
@@ -166,6 +173,10 @@ const defaultId = () => (typeof crypto.randomUUID === "function" ? crypto.random
 
 export function createMailer(o: MailerOptions) {
   const env = o.env;
+  // The footer's company line: the postal address (or the registered office)
+  // and, once set, the company number. Placeholder checks still use
+  // env.POSTAL_ADDRESS itself.
+  const footerLine = companyFooterLine(env.POSTAL_ADDRESS, env.COMPANY_NUMBER ?? processCompanyNumber());
   const secrets = [env.RESEND_API_KEY];
   const owned = new Set<string>();
   const claim = o.claim ?? ((k: string) => (owned.has(k) ? false : (owned.add(k), true)));
@@ -232,12 +243,12 @@ export function createMailer(o: MailerOptions) {
     devSends: dev?.sends ?? [],
 
     async sendReader<K extends ReaderTemplateName>(template: K, props: ReaderProps[K], s: SendOptions): Promise<SendResult> {
-      const r = renderReader(template, props, s.links ?? {}, env.POSTAL_ADDRESS, s.lang);
+      const r = renderReader(template, props, s.links ?? {}, footerLine, s.lang);
       return deliver(r, r.category, "reader", template, s);
     },
 
     async sendAuthor<K extends AuthorTemplateName>(template: K, props: AuthorProps[K], s: SendOptions): Promise<SendResult> {
-      const r = renderAuthor(template, props, s.links ?? {}, env.POSTAL_ADDRESS, s.lang);
+      const r = renderAuthor(template, props, s.links ?? {}, footerLine, s.lang);
       return deliver(r, "transactional", "author", template, s);
     },
 
@@ -246,34 +257,45 @@ export function createMailer(o: MailerOptions) {
      * mailer refuses it without a real postal address and an unsubscribe link. Logged under the reader audience.
      */
     async sendNewsletter<K extends NewsletterTemplateName>(template: K, props: NewsletterProps[K], s: SendOptions): Promise<SendResult> {
-      const r = renderNewsletter(template, props, s.links ?? {}, env.POSTAL_ADDRESS, s.lang);
+      const r = renderNewsletter(template, props, s.links ?? {}, footerLine, s.lang);
       return deliver(r, r.category, "reader", `newsletter_${template}`, s);
     },
 
     /** Akana for organisations (F-203). Logged under the reader audience: the recipient is, or may become, a reader. */
     async sendOrganisation<K extends OrganisationTemplateName>(template: K, props: OrganisationProps[K], s: SendOptions): Promise<SendResult> {
-      const r = renderOrganisation(template, props, env.POSTAL_ADDRESS, s.lang);
+      const r = renderOrganisation(template, props, footerLine, s.lang);
       return deliver(r, "transactional", "reader", `organisation_${template}`, s);
     },
 
     /** "Send this workbook" (14.14): to the person receiving the gift. Never names a title or the giver. */
     async sendGift(props: GiftProps, s: SendOptions): Promise<SendResult> {
-      const r = renderGift(props, env.POSTAL_ADDRESS, s.lang);
+      const r = renderGift(props, footerLine, s.lang);
       return deliver(r, "transactional", "reader", "gift_workbook", s);
     },
 
     /** The sign-in code for a tenant site (F-133). No link, no title; names the site that asked. */
     async sendTenantCode(props: TenantCodeProps, s: SendOptions): Promise<SendResult> {
-      const r = renderTenantCode(props, env.POSTAL_ADDRESS, s.lang);
+      const r = renderTenantCode(props, footerLine, s.lang);
       return deliver(r, "transactional", "reader", "tenant_sign_in_code", s);
     },
 
     /** The acknowledgement of a data protection request (PO-07). Fixed words, no link, nothing the sender typed. */
     async sendDataProtectionAck(props: DataProtectionAckProps, s: SendOptions): Promise<SendResult> {
-      const r = renderDataProtectionAck(props, env.POSTAL_ADDRESS, s.lang);
+      const r = renderDataProtectionAck(props, footerLine, s.lang);
       return deliver(r, "transactional", "reader", "data_protection_ack", s);
+    },
+
+    /** Online safety notices (0091): a removal, a stopped feature, a suspension or a restore. Fixed words, never the removed text. */
+    async sendModeration<K extends ModerationTemplateName>(template: K, props: ModerationProps[K], s: SendOptions): Promise<SendResult> {
+      const r = renderModeration(template, props, footerLine, s.lang);
+      return deliver(r, "transactional", "reader", `moderation_${template}`, s);
     },
   };
 }
 
 export type Mailer = ReturnType<typeof createMailer>;
+
+/** NEXT_PUBLIC_COMPANY_NUMBER from the process, where there is one. */
+function processCompanyNumber(): string | undefined {
+  return typeof process !== "undefined" ? process.env?.NEXT_PUBLIC_COMPANY_NUMBER : undefined;
+}

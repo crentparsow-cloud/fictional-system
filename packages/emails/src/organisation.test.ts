@@ -169,6 +169,9 @@ describe("organisation emails", () => {
   it("the terms reminder states price, how often, next payment and how to cancel", () => {
     const m = renderOrganisation("org_terms_reminder", sample.org_terms_reminder).text;
     for (const s of ["£18.00", "Every month", "20 October 2026", "Cancel", "six months"]) expect(m).toContain(s);
+    // The regime's reminder: the payment is owed unless cancelled, with its date and amount, and when to cancel by.
+    expect(m).toContain("Unless you cancel before 20 October 2026, we take £18.00 on that date");
+    expect(m).toContain("Monthly payments do not start a new 14 days");
     const y = renderOrganisation("org_terms_reminder", { ...sample.org_terms_reminder, yearly: true }).text;
     expect(y).toContain("Every year");
     expect(y).toContain("14 days");
