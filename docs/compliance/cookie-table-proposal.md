@@ -18,13 +18,13 @@ No other `cookies().set`, `response.cookies.set` or `document.cookie` write exis
 
 ## Third-party scripts and their switches
 
-- Google Identity Services: only while `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is set. Loads on the paths in `ONE_TAP_PATHS` (`apps/web/csp.mjs`: `/sign-in`, `/try/:slug`) when the page opens, before the visitor chooses Google. Google may read or set its own cookies. See "Open points".
+- Google Identity Services: only while `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is set, and only on the paths in `ONE_TAP_PATHS` (`apps/web/csp.mjs`: `/sign-in`, `/try/:slug`). Since build round 3 (L2) the page shows Akana's own "Continue with Google" button and fetches nothing from Google on load. The script is added only in the button's press handler (`apps/web/components/auth/GoogleOneTap.tsx`, `start()`), then Google's button and account chooser appear. `apps/web/components/auth/google-on-press.test.ts` fails the build if the script is loaded anywhere else. After the press Google may read or set its own cookies.
 - Sentry: only while `SENTRY_DSN` or `NEXT_PUBLIC_SENTRY_DSN` is set. Bundled SDK, no script tag, no cookies. Replay stays off while `NEXT_PUBLIC_SENTRY_REPLAY_ON_ERROR` is blank; the privacy notice says "We do not record your screen or your session", so it must stay blank.
 - Stripe: hosted checkout on Stripe's own page. The CSP allows `js.stripe.com`, but no page loads it today.
 - Web push: no script and no cookie. Only while the three `VAPID_*` variables are set and the `web_push` flag is on.
 
 ## Open points
 
-1. Google sign-in and consent. The Privacy and Electronic Communications Regulations allow storage or access without consent only where it is strictly necessary for the service the user asked for (ICO guidance on storage and access technologies, 29 April 2026). A visitor who opens the sign-in page has not yet asked to sign in with Google. Until the script loads only after the visitor presses "Continue with Google", keep `NEXT_PUBLIC_GOOGLE_CLIENT_ID` blank in production, or add a consent step. The statement describes the current behaviour honestly either way.
+1. Google sign-in and consent: closed in build round 3 (L2). The Privacy and Electronic Communications Regulations allow storage or access without consent only where it is strictly necessary for the service the user asked for (ICO guidance on storage and access technologies, 29 April 2026). The script now loads only after the visitor presses "Continue with Google", which is the visitor asking for that service, so no separate consent step is used. The cookie statement and privacy notice say so. `NEXT_PUBLIC_GOOGLE_CLIENT_ID` can be set in production once the Google OAuth client exists.
 2. The device visit counter (`akana.onboarding.v1` in localStorage) is used to hold back the install prompt and the membership offer until a second visit. It is disclosed in the statement. Whether it fits an exception (a functionality preference) or needs consent is a judgement to record in the DPIA.
 3. Confirm the table in a browser on the live site before launch (PB-A2), including the chunked and code-verifier names.

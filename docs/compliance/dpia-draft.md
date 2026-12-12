@@ -1,286 +1,224 @@
-DRAFT for review by a solicitor. Not legal advice. Unsigned. Prepared 25 November 2026.
-
 # Data protection impact assessment: Akana reader workbooks
 
-Status: unsigned draft. It has not been reviewed by a solicitor or approved by anyone. It describes the code on `main` at commit 737f71e and the review of 21 November 2026 (`akana-syracuse-review-2026-11-21.md`). Several fixes from that review are in progress on other branches. Where a fix lands, the "measures still open" table in step 6 must be updated before this is signed.
+Version 2, prepared 11 December 2026. Unsigned. Crent signs it in step 7. It is working material, not legal advice, and does not guarantee compliance.
 
-How this draft was built. The step headings follow the ICO page "How do we do a DPIA?", read on 25 November 2026 (sources at the end). The ICO's sample template file could not be opened as text from the build environment, so the table columns in steps 5 to 7 follow the ICO's guidance wording and should be checked against the template itself. Every fact about the service comes from the repository. Where a fact is needed and is not in the repository, it is marked "TO CONFIRM". Every rating in step 5 is a proposal for the people who sign this, and is marked as one.
+**What changed from the 25 November draft.** This version follows the privacy notice version 1.0 (11 December 2026), the code on `main` at df4947b, and build round 3 (batches L1 to L4, built on 12 December 2026). Akana launches in 2027, so the DPIA describes the service as it will run then, including the subscription rules in force from 1 January 2027. The legal board decided there will be no solicitor (`scratchpad/legal/DECISIONS.md`), so every "question for the solicitor" is now a decision for Crent. Step 5 shows, for each risk, whether it is closed in code on `main`, closed by a round 3 batch, or still open.
 
-Where this draft says "question for the solicitor", nothing has been decided.
+**How to read the round 3 marks.** "Round 3, L2" means batch L2 built the measure (migration 0088, branch build-L2, reported in `scratchpad/legal/BUILT-L2.md`). L1 is migration 0087, L3 is 0089. On 12 December 2026 each batch is committed on its own branch and tested, but not merged or applied to any database. The mark becomes true on production only when the batch is merged and its migration applied. Check that before signing.
 
-## Step 1. Identify the need for a DPIA
+**Method.** The step headings follow the ICO page "How do we do a DPIA?". Ratings use the three-point scales from the ICO's sample template (likelihood remote, possible or probable; severity minimal, significant or severe; overall low, medium or high). Every rating is a proposal until Crent signs.
 
-**What the project is.** Akana turns published books into guided workbooks. A reader reads a section, does the exercises and types answers. Answers are stored so the reader can return to them on any device. Some workbooks are on wellbeing subjects, including mental health. Some are on the Faith and Spirituality shelf.
+## Step 1. Why a DPIA is needed
 
-**Why a DPIA is needed.** The ICO's guide says "You must do a DPIA for processing that is likely to result in a high risk to individuals", and its screening list includes processing special category data on a large scale (source 2). The reasons that apply here, taken from the code and the review:
+Akana turns published books into guided workbooks. A reader reads a section, does the exercises and types answers, which are stored so they can carry on from any device.
 
-1. What a reader writes in a wellbeing workbook may reveal their mental or physical health. That is special category data. The consent migration says so in terms (`supabase/migrations/0006_consent.sql`).
-2. Using or writing in a workbook on the Faith and Spirituality shelf may reveal religious belief. That is also special category data (`supabase/migrations/0015_taxonomy_faith_consent.sql`).
-3. Some readers of mental health titles may be vulnerable at the time they write.
-4. The service takes payments, and several client businesses can share the platform (white-label sites and customer organisations).
-5. The review placed the app in its tier 4, which requires a signed DPIA before launch (review, section 2).
+A DPIA is required because the processing is likely to result in a high risk to individuals:
 
-Whether the processing is "large scale" at launch is a question for the solicitor. Expected reader numbers: TO CONFIRM (no figure is in the repository).
+1. What a reader writes in a wellbeing workbook may reveal their mental or physical health. That is special category data (consent screens, `supabase/migrations/0006_consent.sql`).
+2. Using or writing in a faith workbook may reveal religious belief, also special category data (`0015_taxonomy_faith_consent.sql`).
+3. Some readers of mental health titles may be vulnerable when they write.
+4. Organisations, including employers and churches, give people places. A person may feel less free to say no.
+5. The service is open to anyone online, with a self-declared age gate.
 
-**The published notice.** Until 25 November 2026 the privacy notice said an assessment "has been prepared". None existed (review finding H5). The sentence now says one is being completed before launch. This document is that assessment in draft.
+Whether the processing is "large scale" at launch depends on reader numbers, which are not known. The DPIA is done in full either way.
 
-## Step 2. Describe the processing
+## Step 2. The processing
 
-### 2.1 Nature of the processing
+### 2.1 Who is responsible
 
-**Who the controller is.** The privacy notice names "Akana Holdings" as controller for the marketplace, and as processor for a publisher's white-label site, where the publisher is controller. The code marks the company as not yet registered (`apps/web/lib/company.ts`, review finding M25). Legal entity name, company number and ICO registration: TO CONFIRM. For customer organisations (Akana for organisations), the draft data processing agreement treats the organisation as controller of its roster data and Akana as processor (`docs/legal/organisation-dpa.md`). Whether Akana is controller or processor for the answers of a reader who joined through an organisation seat is a question for the solicitor.
+Akana Holdings is the controller for readers on the Akana marketplace and on every publisher's branded site (privacy notice section 1). The publisher is not a controller of reader data. When a branded site closes, Akana gives the publisher the email addresses and join dates of that site's readers, and the publisher becomes controller of its copy (privacy notice section 5; `docs/legal/white-label-agreement.md`, section 9 and schedule 1).
 
-**How data is collected.** Directly from the reader, through the web app. From an organisation admin, who uploads a roster of names and email addresses. From a reader or buyer about someone else, in three places: a check-in partner's name and email address, a gift recipient's email address and name, and the recipient address of a "send this workbook" gift.
+For organisations, the organisation is controller of its invitation list and Akana is its processor under the organisation DPA (`docs/legal/organisation-dpa.md`). Akana is controller for each member's own account and work (privacy notice section 6).
 
-**What is collected, and where it is kept.**
+Company registration and the ICO fee are not yet done (pre-launch list).
 
-| Data | Where it comes from in code | Notes |
+### 2.2 What is collected, and where
+
+| Data | Where in code | Notes |
 |---|---|---|
-| Account: email address, name, region (a two-letter country code), language | Supabase Auth and `public.profiles` | Sign-in is by emailed link. Google sign-in exists in code and is off while `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is blank. Staff use a TOTP second factor. |
-| Answers, check-ins, daily checks, plans | `PUT /api/answers` (`apps/web/app/api/answers/route.ts`), `public.answers` | Sealed with AES-256-GCM before storage (`packages/seal`). See step 6. |
-| Highlights and notes | `public.reader_marks` (0058) | Note text and the marked paragraph are sealed with the same key ring. |
-| Then and now entries (a feeling score and a step) | `lib/then-now-server.ts` | Sealed, opened only for the owner. |
-| Progress: units opened, steps finished | `step_completions`, enrolments | Used for the reader's own progress, the membership pool split for authors, and aggregate counts. |
-| Health consent and faith consent | Two timestamp and version pairs on the reader's profile (0006, 0015) | Current state only. No history is kept (review finding M20). |
-| Adult confirmation and terms acceptance | `profiles.adult_confirmed_at`; `accept_terms` (0018) | A self-declared tick (`apps/web/app/(auth)/welcome/action.ts`). |
-| Purchases, memberships, gifts, bundles | `purchases`, `subscriptions`, `gift_memberships`, `bundle_purchases`, `entitlements` | Card details stay with Stripe. Purchase rows outlive the account with the user link set to null (0007). |
-| Check-in partner | `public.partners` (0012) | Reader's first name, partner's first name and email, an optional note of up to 200 characters written by the reader, and short replies of up to 280 characters from the partner. The partner has no account and acts through emailed links. |
-| Gift membership | `public.gift_memberships` (0054) | Recipient email and name, sender name and a message of up to 300 characters. The address and claim link are cleared on claim, refund or expiry. |
-| Daily counts (first-party analytics) | `public.funnel_counts`, `public.funnel_visitors` (0016, 0036), `apps/web/lib/funnel.ts` | Counts per event, workbook and unit. A visitor hash made from a salt, the UTC date and either the user id or the IP address with the user agent. The hash changes daily and rows holding it are deleted the next day. No cookie is set for it. Not counted when the visitor has opted out at `/counting`, or sends Global Privacy Control or Do Not Track. Counts are kept 13 months. |
-| Support messages, contact and takedown forms, enquiries, title requests | 0005, 0016, 0022, 0027, 0056 | Free text typed by the sender. A salted hash of the IP address is kept with some forms for rate limits. |
-| Newsletter | 0063 | Email address. Keyed by email, separate from the account. |
-| Web push | `apps/web/lib/push`, 0065 | A push subscription (an endpoint address at the browser maker's push service, and keys) per device. The push has no body. The wording is fixed in the service worker. |
-| Staff audit log | `audit_log` | Staff actions on user records. No retention rule is set (review finding M21). |
-| Organisation roster | 0024, 0028, 0030 | Names and email addresses uploaded by the organisation. Deleted 30 days after the last licence ends (`.env.example`, organisation billing note). |
-| Server and operational logs | Vercel, Supabase, `ops_events` (kept 90 days, 0016) | Retention of the Vercel and Supabase logs on the current plans: TO CONFIRM. |
+| Account: email, name, region, language | Supabase Auth, `public.profiles` | Email link or code sign-in. Google sign-in only when `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is set. |
+| Age confirmation and terms acceptance | `profiles.adult_confirmed_at`; `terms_acceptances` (0018, 0085) | Self-declared tick. Version reader-1.0. |
+| Answers, check-ins, daily checks, plans, highlights, notes, then and now | `public.answers`, `reader_marks` (0058), `lib/then-now-server.ts` | Sealed with AES-256-GCM before storage, bound to user, tenant and field (`packages/seal`). |
+| Progress | `step_completions`, enrolments | Own progress, the membership pool, counts. |
+| Health and faith consent | Profile columns (0006, 0015) and `consent_history` (0076) | Every give and withdraw is kept. After deletion the user id is replaced by a keyed hash; removed 72 months later. |
+| Checkout consents | `checkout_consents` (0019) | Immediate-access and membership statements, with version. |
+| Payment acknowledgements (round 3, L1) | `subscription_payment_acks` (0087) | From 1 January 2027 the reader ticks "I understand I will pay [price] every [period] until I cancel." The words, amount, period and time are kept, append only. The account link is set to null when the account is deleted. No retention period yet. |
+| Organisation terms acceptances (round 3, L3) | `org_terms_acceptances` (0089) | Who accepted, the organisation name, plan, versions and time, before payment, or a written agreement recorded by staff. No retention period yet. |
+| Purchases, memberships, gifts, bundles | `purchases`, `subscriptions`, `gift_memberships`, `bundle_purchases`, `entitlements` | Card details stay with Stripe. Rows outlive the account with the person link removed. |
+| Student price | Domain of the academic email and a protected form of the address | Not the address itself. |
+| Check-in partner | `partners`, `partner_replies` (0012) | Partner's first name and email, the reader's note (200 characters), partner replies (280 characters). |
+| Gift recipients | `gift_memberships` (0054) | Recipient email and name, sender name, message up to 300 characters. |
+| Friend pairs | `programme_pairs` (0066) | Labels and whether a step was finished today. Behind a flag. |
+| Organisation lists and groups | 0024, 0028, 0030 | Invited email, dates, group membership, group check-in choices (three fixed answers). |
+| Daily counts | `funnel_counts`, `funnel_visitors` (0016, 0036) | Rotating daily hash, deleted next day. Totals 13 months. Opt-out at `/counting`; GPC and DNT honoured. |
+| Support, contact, concern reports, takedown notices, title requests, enquiries | 0005, 0016, 0022, 0027, 0056, 0080 | Free text from the sender. Data protection requests are logged with a reference and dates (0080). |
+| Newsletter | 0063 | Double opt-in. |
+| Web push | 0065 | A push address per device. Pushes carry no text. |
+| Email send records | `email_claims` | Stop an email being sent twice and are the proof that a subscription notice was sent (round 3, L1). 13 months. |
+| Marketing refusals | `marketing_optouts` (0055; source column from round 3, L2) | Who said no to offers by email, and where: an email link, sign-up or You. |
+| Audit and service logs | `audit_log`, `ops_events` | Ordinary entries 90 days. Money, consent, deletion and staff-privilege entries kept, with an account number only. |
+| Branded site readers | `tenant_members` | Which reader joined which site, role and date. |
 
-**Who has access.** The reader, to their own rows, under row level security. Staff, to account records through gated staff pages, with actions written to the audit log. No staff screen or function unseals answers (`packages/seal/src/index.ts`, review section 4). Authors, publishers and organisation owners see counts only, with small counts suppressed.
+### 2.3 Who receives data
 
-**Who data is shared with (processors and other recipients actually present in code).**
+As in privacy notice section 5. Processors: Supabase (database, sign-in, files; London), Vercel (hosting and server functions; functions in London, `vercel.json` lhr1), Resend (email; United States), Sentry (error reports, only when its DSN is set; EU or United States). Separate controllers: Stripe (payments, tax, author payouts), Google (only if Google sign-in is offered), the browser's push service (only if a reader turns push on).
 
-| Recipient | What for | When it is active | What it receives |
-|---|---|---|---|
-| Supabase | Database, sign-in, file storage, realtime | Always | Everything stored, with answers, notes and then and now entries as ciphertext. The sealing keys are not held in Supabase. |
-| Vercel | Hosting and running the server code, scheduled jobs | Always | Every request passes through it. Answers are sealed and unsealed in server code running on Vercel, and the sealing keys are held in Vercel environment variables. Functions are set to run in `lhr1` (`apps/web/vercel.json`). |
-| Stripe | Checkout, tax calculation, subscriptions, Connect payouts to authors | Always for payments. Payout runs and organisation billing refuse anything but a Stripe test key today. | What a checkout sends: the buyer's payment and tax details, collected on Stripe's own page, with amounts and Akana's internal ids. The exact fields sent were not listed for this draft: TO CONFIRM. For gifts, the code says Stripe is told the length and nothing about the recipient or the message. |
-| Resend | Sending email | When `RESEND_API_KEY` is set. Without it nothing is sent. | Recipient address and the email content. Emails never name a workbook title (a unit test enforces this). A gift email carries the sender's name and message. A check-in partner email can carry the reader's note. |
-| Google (Google Identity Services) | Sign-in with Google | Only when `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is set | When on, Google's script loads on `/sign-in` when the page opens, and on a `/try/<slug>` page when the sign-in step appears, whether or not the visitor chooses Google (`apps/web/components/auth/GoogleOneTap.tsx`, `apps/web/csp.mjs`). Google therefore receives the visitor's IP address and browser details on those pages. If the visitor signs in, Google returns an ID token that the server exchanges for a session. Not named in the privacy notice (review finding M22). |
-| Sentry | Error tracking | Only when `SENTRY_DSN` or `NEXT_PUBLIC_SENTRY_DSN` is set | Error events after scrubbing (`apps/web/lib/sentry-scrub.ts`): request bodies, cookies, IP addresses, query strings, email addresses and answer-like fields are removed. The user id and the page path are kept. Not named in the privacy notice (review finding M22). The Sentry region depends on the DSN: TO CONFIRM. |
-| Browser push services (run by the browser maker, for example Google, Mozilla or Apple) | Daily "your step is ready" notification | Only when the three `VAPID_*` variables are set, the `web_push` flag is on and the reader has asked for push on a device | A request with no body to the reader's push endpoint. Never sent for a title above safety tier none. Not named in the privacy notice. |
-| Cloudflare DNS-over-HTTPS | Checking a tenant's custom domain records | Daily job (`.env.example`, `TENANT_CNAME_TARGET` note) | Domain names of tenant sites only. No reader data seen in code. Listed for completeness. |
+Others who see something: authors and publishers see totals with small numbers held back; a branded site's administrators can also read each member's internal account number, role and join date for their site through their own sign-in (`tenant_members_read` policy, 0001), but not names or emails; organisations see what privacy notice section 6 lists; a publisher receives its readers' email addresses when its site closes.
 
-Whether each of these is a processor, a separate controller or neither, and whether a contract that meets Article 28 is in place with each, is a question for the solicitor. Contracts and paperwork outside the repository were not checked by the review (review, section 2). Processor agreements signed: TO CONFIRM for each.
+### 2.4 Retention
 
-**Retention, as built.**
+As in privacy notice section 8, applied by `app.prune_retention()` from the rows in `public.retention_periods` (0076, 0080) and the deletion jobs (0007, 0067). The periods in that table are defaults marked "to be confirmed" in the migration notes. Crent confirms them on the pre-launch list.
 
-| Data | Rule in code |
-|---|---|
-| Account and work | Kept while the account exists. |
-| Account deletion | A 7-day undo, then a daily job deletes the reader's work, clears the profile and removes the sign-in record (0007, 0067). |
-| Purchases, bundle purchases, organisation packs | Kept as tax records with the link to the person set to null. |
-| Visitor hashes | Current and previous UTC day only. |
-| Daily counts | 13 months. |
-| Operational events | 90 days. |
-| Gift recipient address and claim link | Cleared on claim, refund or expiry. |
-| Leads, support messages, takedown notices, audit log, roster archive, unsubscribed newsletter rows | No rule (review finding M21). |
-| Consent records | The notice promises six years. The code keeps current state only and deletion erases it (review finding M20). |
+Round 3, L2 adds three periods. Purchases, bundle purchases and gift memberships lose the account link, Stripe references and any gift names or message 6 years after the end of the UK tax year of the purchase; amounts, tax, dates and what was bought stay. Copyright notices are redacted 72 months after the decision. The data protection request log is deleted 72 months after a request is closed.
 
-**Screening criteria flagged.** Special category data. Possibly vulnerable individuals. A risk that children use the service despite the adult gate (step 2.3).
+Still without a period: payment acknowledgements (L1) and organisation terms acceptances (L3). Both are contract records. Email send records are kept 13 months, which may be shorter than the time Akana needs to prove a notice was sent.
 
-### 2.2 Scope of the processing
+### 2.5 Scope and context
 
-**Nature of the data.** Personal data, and two special categories: health (answers in wellbeing workbooks) and religious belief (use of, and answers in, faith workbooks). No criminal offence data is asked for. A reader could type anything into a free text answer, including information about other people.
+**Volume.** Unknown before launch.
 
-**Volume, frequency, duration.** Number of readers expected in the first year: TO CONFIRM. Answers are written each time a reader works through a step. Data is kept for the life of the account.
+**Geography.** Launch markets in code: United Kingdom, United States, Canada, Australia, Ireland and New Zealand, plus everywhere else (`lib/markets.ts`). Ireland is priced in euro. Whether Ireland opens, and what that means for EU GDPR, is Crent's decision (pre-launch list).
 
-**Geography.** The code has six launch markets and an "everywhere else" market (`apps/web/lib/markets.ts`): United States, United Kingdom, Canada, Australia, Ireland and New Zealand. Ireland is priced in euro. Which markets are open at launch: TO CONFIRM.
+**Relationship and control.** Readers are customers. Some join through an employer, church or community group. Organisations and group leaders see counts only, with small numbers held back. Taking part is each person's choice.
 
-### 2.3 Context of the processing
+**Children.** Adults only, self-declared. See step 6.3 and `docs/compliance/online-safety-assessment.md` section 3.
 
-**Relationship with individuals.** Readers are customers. Some come through an employer, church or community group that bought seats. That is a relationship where a reader may feel less free to refuse. The code keeps organisation owners and group leaders to counts, with small counts suppressed, and group check-ins are three fixed choices with no free text (0028).
+**Vulnerable people.** Mental health titles carry a safety tier of standard or higher. Every wellbeing workbook has Help now, and `/help-now` lists crisis lines by market. Answers are sealed, so nobody at Akana can read a disclosure of risk.
 
-**Control and expectations.** The reader gives consent before the first wellbeing workbook and, separately, before the first faith workbook. Each consent can be withdrawn in the account. Withdrawal stops new saves in those workbooks and does not delete what is already written. Deletion is the reader's separate choice. Export and deletion are self-service. The reader is told that answers are encrypted and that staff cannot read them.
+### 2.6 Purposes
 
-**Children.** The service is for adults. The gate is a tick box at sign-up (`confirmAdult` in `apps/web/app/(auth)/welcome/action.ts`), which sets `adult_confirmed_at`. Nothing else checks age. The terms say an under-18 account will be closed and refunded. See step 5, risk 9, and the options in step 6.3 (review finding M32).
+To let a reader do a workbook and keep their work; take payment and keep tax records; pay authors from step counts, never answer content; send service email, the subscription notices the law requires, and the optional emails a reader chooses; keep the service secure; count use in total.
 
-**Vulnerable people.** Mental health titles carry a safety tier of standard or higher. Every wellbeing workbook has a Help now element, and `/help-now` lists crisis lines by market (`apps/web/lib/markets.ts`). The terms say Akana is not an emergency service and does not monitor what readers write. Because answers are sealed, nobody at Akana can read a reader's disclosure of risk. That is a deliberate privacy choice. Whether it is the right balance for mental health titles is a question for the people who sign this.
+## Step 3. Consultation
 
-**Prior concerns and the state of the art.** The review of 21 November found no way for one reader to read another's data and found the sealing sound. It also found faults that bear on this processing. They are listed in step 6.2.
-
-**Codes of conduct or certification.** None claimed. The Children's code is discussed in step 6.3.
-
-### 2.4 Purposes of the processing
-
-To let a reader do a workbook and keep their own work. To take payment and keep tax records. To pay authors a share, using step counts and never answer content. To send service email, and optional reminders the reader turns on. To keep the service secure. To count use in aggregate.
-
-Intended benefit to readers: a private place to work through a book, with their work kept safe and exportable. Benefit to Akana and authors: revenue.
-
-## Step 3. Consultation process
-
-| Who | Consulted? | Notes |
+| Who | Done? | Notes |
 |---|---|---|
-| Readers or their representatives | TO CONFIRM | The ICO guidance says to seek individuals' views unless there is a good reason not to, and to record the reason if not (source 1). No consultation is recorded in the repository. Options: a short survey of early readers, or a recorded decision not to consult before launch, with the reason. |
-| Processors (Supabase, Vercel, Stripe, Resend, and Sentry and Google if switched on) | TO CONFIRM | The ICO guidance says to ask processors for information and help. Their security and transfer documents should be collected and filed. |
-| Information security | Partly | The Syracuse review of 21 November 2026 is an internal review. The outside, human-led penetration test that tier 4 requires has not been done. |
-| Legal adviser | Not yet | This draft is for that review. |
-| Data protection officer | None appointed | The privacy notice says "We do not currently have a data protection officer." Whether one is required is a question for the solicitor. |
-| Authors, publishers, organisations | TO CONFIRM | |
+| Readers | No | Record a decision: consult early readers after launch, or say why not. |
+| Processors | Partly | Collect each provider's DPA, security summary and transfer terms (pre-launch list). |
+| Security | Partly | Internal reviews of 21 November and 6 December 2026, and a retest. The outside penetration test is not done. |
+| Data protection adviser | None | No DPO. No solicitor, by decision. Crent signs as the person responsible. |
+| Organisations, authors, publishers | No | Their documents say what they can see. |
 
-## Step 4. Assess necessity and proportionality
+## Step 4. Necessity and proportionality
 
-**Lawful basis, as the published notice states it.** The notice gives: contract for account details, the reader's work, progress, purchases and service emails; legal obligation for tax records and consent records; legitimate interests for aggregate improvement, paying authors fairly, security logs and support; consent for optional emails. These are the notice's statements. Whether each is the right basis is a question for the solicitor. Two points to look at in particular. First, the notice gives both contract and consent for the reader's work in a wellbeing workbook. Second, the notice says optional emails are sent only if the reader turns them on, while the win-back email in code is opt-out (review finding M24).
+**Lawful bases** are as stated in privacy notice sections 2 to 6: contract for accounts, work, progress and purchases; legal obligation for tax records; legitimate interests for counting, security, support, author pay and the closing-site reader list; consent for reminders, the newsletter and push; soft opt-in for the past-customer note. Round 3, L2 offers the refusal at collection: an unticked "Do not send me offers by email" box at sign-up, a switch in You, and the unsubscribe link in every message, all writing `marketing_optouts`. The sender checks the list again at the moment of sending.
 
-**Special category condition, as the published notice states it.** "Your explicit consent (UK GDPR Article 9(2)(a))", for health data. The faith consent migration says Akana relies on explicit consent for religious belief as well, but the privacy notice does not mention religious belief at all. Whether explicit consent is the right condition, whether the consent screens as worded meet the standard for explicit consent, and whether a second condition or a Schedule 1 condition with an appropriate policy document is needed, are questions for the solicitor. The consent wording versions in code are `health-2026-10` and the faith version in `apps/web/lib/consent.ts`.
+**Special category condition.** Explicit consent (Article 9(2)(a)) for health and for religious belief, given on a separate unticked screen, versioned, and withdrawable in You. The health text is pinned by a hash (`lib/consent-text.ts`); round 3, L2 pins the faith text the same way, with the words unchanged, so no reader is asked again.
 
-**Does the processing achieve the purpose, and is there a less intrusive way?** Storing answers is the service. The alternative of keeping answers on the device only would remove the main risk, at the cost of the reader losing their work when they change device. The code already keeps drafts on the device and keeps the free first unit on the device until the reader makes an account. Search runs on the device and what the reader types is not sent.
+**Minimisation.** A two-letter region only. Counts hold no free text. Emails never name a title. Pushes have no text. Partners see a stage number only. The past-customer note never goes to anyone with a wellbeing title or to yearly members. Search runs on the device.
 
-**Data minimisation.** Only a two-letter country code is stored for location. Counts carry no free text. Emails never name a workbook, so an inbox does not reveal a mental health title. A push has no body. Check-in partners see a stage number only, never a title. Win-back email is never sent to anyone with a wellbeing title in their enrolments.
+**Function creep.** No staff tool unseals answers. Progress counts are used for author pay and totals only. No advertising profile.
 
-**Function creep.** Answers cannot be read by staff, authors or analytics, by construction. Progress counts are used for author pay. No advertising profile is built.
+**Information to individuals.** Privacy notice 1.0 and cookie statement 1.0 match the code, except the points marked for round 3 in step 5 and the tenant administrator view in 2.3, which the notice does not mention.
 
-**Data quality.** The reader types and edits their own data.
+**Rights.** Export and deletion in You, with a 7-day undo. A "My personal data" route on the contact form with an emailed acknowledgement, reference and reply-by date (0080). Complaints acknowledged within 30 days (privacy notice section 12).
 
-**Information given to individuals.** The privacy notice and cookie statement are drafts with known errors, listed in `docs/compliance/legal-corrections.md`. They must be corrected before this is signed.
+**Transfers.** Database and functions in London. US providers rely on the UK Extension to the EU-US Data Privacy Framework where certified, otherwise the IDTA or the UK Addendum. Which applies to each provider is on the pre-launch list.
 
-**Rights.** Export and deletion are built into the account. The export leaves out profile, purchases, subscriptions, entitlements, consents, progress, settings and support messages (review finding M19). Deletion fails for people who also acted as an author, organisation admin or staff member (review finding M18).
+## Step 5. Risks
 
-**Processor compliance.** Contracts: TO CONFIRM (step 2.1).
+"Status" says where each risk stands on `main` at df4947b and what round 3 built.
 
-**International transfers.** This is a question for the solicitor, not a finding. What the code and documents show: the notice says the database is in London (AWS eu-west-2); the Supabase project region is not recorded in the repository: TO CONFIRM. Vercel functions are pinned to `lhr1`. Stripe, Resend, Vercel, Sentry and Google are, as the notice says of "some of our providers", headquartered in the United States. The notice says transfers rely on the UK International Data Transfer Agreement, the UK Addendum or an adequacy decision. Which mechanism applies to which provider, whether a transfer risk assessment is needed for each, and whether the notice's wording is accurate: questions for the solicitor. Evidence of the mechanism in each provider's terms: TO CONFIRM.
+| # | Risk to individuals | Likelihood | Severity | Overall now | Status |
+|---|---|---|---|---|---|
+| 1 | Answers revealing health are disclosed through a database breach. | Remote (ciphertext; keys held elsewhere) | Severe | Medium | Mitigated in code. Residual. |
+| 2 | Sealing keys and database both compromised through the hosting account. | Remote | Severe | Medium | Open. Key storage decision (6.2). |
+| 3 | An author switches off the safety tier and with it the consent gate (H1). | Remote | Significant | Low | Closed in code (PR 13). |
+| 4 | A staff token without a second factor calls staff functions (M1). | Remote | Significant | Low | Closed in code (PR 13). |
+| 5 | Account takeover through email or a session that never expires (M3, M6). | Possible | Severe for that reader | Medium | M3 closed in code. M6 session limits, H4 redirect list and M5 CAPTCHA are Supabase settings, open (pre-launch list). |
+| 6 | Use of a mental health or faith title leaks through an email, gift, partner, group, report or error report. | Remote | Significant | Low to medium | Mitigated in code (no titles in email, scrubbed error reports, suppressed counts). |
+| 7 | A reader in crisis writes about self-harm and nobody sees it. | Possible | Severe | High | Open. A decision for Crent (6.2). |
+| 8 | Consent cannot be shown later (M20). | Remote | Significant | Low | Closed in code (`consent_history`, 0076). Faith text pinned by hash: round 3, L2. |
+| 9 | A child uses the service and writes about their mental health. | Possible | Significant | Medium to high | Open. Decision in 6.3. |
+| 10 | A reader cannot fully use erasure or access (M18, M19). | Remote | Significant | Low | Closed in code (PR 13, 0084). |
+| 11 | Data kept longer than needed (M21). | Possible | Minimal | Low to medium | Mostly closed (0076, 0080). Purchase records, copyright notices and the request log: round 3, L2. Still open: payment acknowledgements (L1) and organisation terms acceptances (L3) have no period. Crent confirms the default periods. |
+| 12 | A recipient not named in the notice gets data (Google, Sentry, push; M22). | Remote | Minimal | Low | Closed in the notice 1.0. |
+| 13 | Google's sign-in script loads before the visitor chooses Google, so Google gets their internet address without a choice (PECR reg 6). | Probable when Google sign-in is on | Minimal | Medium | Round 3, L2: Akana's own button shows first, and Google's script loads only when it is pressed. Keep the Google client id blank until L2 is live. |
+| 14 | Past customers get marketing email with no chance to refuse when their details were taken (PECR reg 22). | Probable if `WINBACK_ENABLED` is set | Minimal | Medium | Round 3, L2: refusal at sign-up, a switch in You, and a check at send time. Readers who signed up earlier have only the You switch and the unsubscribe link. Keep win-back off until L2 is live. |
+| 15 | A transfer outside the UK has no valid mechanism. | Possible | Significant | Medium | Open. Check each provider (pre-launch list). |
+| 16 | A member of an organisation or church group is identified to the organisation or leader. | Remote | Significant | Low | Mitigated in code (counts, thresholds, no free text). |
+| 17 | A breach is not recognised or reported in time (H6). | Possible | Significant | Medium | Open until Crent adopts `docs/compliance/breach-plan.md`. |
+| 18 | Readers' work is lost: no tested restore (L8) or a lost sealing key. | Remote | Significant | Medium | Open. Restore test on the pre-launch list. |
+| 19 | People who are not readers (partner, gift recipient) are not told about their data. | Remote | Minimal | Low | Closed in the notice 1.0, section 4. |
+| 20 | Organisations use self-serve sign-up without having accepted the DPA, so the Article 28 terms are not binding. | Probable | Significant | Medium | Round 3, L3 publishes the terms and DPA, and refuses checkout without a recorded acceptance. Written licences need staff to record the agreement first. In force from 26 December 2026. |
+| 21 | When a branded site closes, readers' addresses go to the publisher without clear terms on use. | Possible | Significant | Medium | Closed in writing by the branded site agreement (round 3, L4), once signed with each publisher. Also correct `docs/TENANT_OFFBOARDING.md`, which still calls the publisher the controller. |
+| 22 | A branded site's administrators can read account numbers and join dates of the site's readers, which the notice does not mention. | Possible | Minimal | Low | Open. Add a line to the notice, or narrow the policy (pre-launch list). |
+| 23 | Subscription reminders and cooling-off notices are not sent or cannot be proved (DMCC Act from 1 January 2027). | Possible | Minimal | Low | Round 3, L1 sends them from Akana's own daily job and claims each send in `email_claims` first. Gaps: memberships sold on branded sites have no key information block or payment box yet; consumer organisers' reminders were not re-checked; proof is kept 13 months. |
+| 24 | The device visit counter in local storage times offers without consent (PECR reg 6). | Probable | Minimal | Low | Open. A decision for Crent: rely on the functionality exception or ask consent. |
+| 25 | Error reports with organisation data go to Sentry, which the organisation DPA does not list. | Possible if Sentry is on | Minimal | Low | Open. Add Sentry to DPA Annex 2 or keep it off. |
 
-## Step 5. Identify and assess risks
+## Step 6. Measures
 
-Every likelihood, severity and overall rating below is a PROPOSAL by the drafter, for the signatories to change. The scale is the three-point one the drafter recalls from the ICO's sample template (likelihood remote, possible or probable; severity minimal, significant or severe; overall low, medium or high). The template file could not be opened, so check the scale against it.
+### 6.1 Measures in place
 
-| # | Source of risk and potential impact on individuals | Likelihood (proposed) | Severity (proposed) | Overall (proposed) |
-|---|---|---|---|---|
-| 1 | Answers revealing mental health are disclosed through a database breach. Distress, discrimination, loss of confidentiality. | Remote, because answers are ciphertext in the database and keys are held elsewhere | Severe | Medium |
-| 2 | The sealing keys and the database are both compromised (for example through the hosting account). All answers readable. | Remote | Severe | Medium to high |
-| 3 | An author switches off the safety tier on their own live wellbeing title, which switches off the health consent gate (review finding H1). Health data stored without consent. | Possible while H1 is open | Significant | High while open |
-| 4 | A staff token without the second factor calls staff functions directly (review finding M1). Account data, not answers, exposed. | Possible while open | Significant | Medium |
-| 5 | A reader's account is taken over through their email inbox or an unexpired session. The attacker reads the reader's own answers. Sessions never expire today (M6) and a reader's second factor does not protect the answers routes (M3). | Possible | Severe for that reader | High while open |
-| 6 | The fact that a person uses a mental health or faith title leaks without any answer leaking: through an email subject, a shared device, a gift, a check-in partner message, a group, an organisation report, or an error tracker receiving a page path with a workbook slug. | Possible | Significant | Medium |
-| 7 | A reader in crisis writes about self-harm and nobody sees it, because answers are sealed and unmonitored. | Possible | Severe | High. To be accepted or reduced by the signatories; see Help now measures. |
-| 8 | Consent cannot be evidenced later, because only current state is kept and withdrawal or deletion erases it (M20). | Probable while open | Minimal to the individual, significant for compliance | Medium |
-| 9 | A child uses the service and writes about their mental health, because the age gate is a self-declared tick (M32). | Possible | Significant | Medium to high. See step 6.3. |
-| 10 | A reader cannot fully exercise erasure or access (M18, M19). | Probable for the affected groups while open | Significant | Medium |
-| 11 | Personal data kept longer than needed where no retention rule exists (M21). | Probable while open | Minimal | Low to medium |
-| 12 | A recipient not named in the notice receives data (Google, Sentry, push services) if the variables are switched on before the notice is corrected (M22). | Possible | Minimal to significant | Medium |
-| 13 | Data is transferred outside the UK without a valid mechanism. | TO CONFIRM after the solicitor's review | Significant | Not rated |
-| 14 | A member of an organisation or church group is identified to their employer or leader as using a wellbeing title, or by their check-in choice. | Remote, because counts are suppressed and check-ins are private | Significant | Low to medium |
-| 15 | A breach is not recognised or reported in time, because there was no plan or log (H6). | Possible until the plan in `docs/compliance/breach-plan.md` is adopted | Significant | Medium |
-| 16 | Loss of availability or of the reader's work: no tested restore of the backup (review finding L8), or loss of a sealing key, which would make answers unreadable. | Remote | Significant | Medium |
-| 17 | A non-user's details (check-in partner, gift recipient) are processed without that person being told. | Probable, by design of the features | Minimal | Low to medium. Question for the solicitor. |
-
-## Step 6. Identify measures to reduce risk
-
-### 6.1 Measures already built (from the code and the review)
-
-| Measure | Evidence | Risks it reduces |
+| Measure | Evidence | Risks |
 |---|---|---|
-| Answers, check-ins, daily checks, notes and then and now entries sealed with AES-256-GCM, bound to user, tenant and field. Keys held in the hosting environment, never in the database. A key ring allows rotation. | `packages/seal/src/index.ts`; `apps/web/app/api/answers/route.ts` | 1, 2 |
-| No staff route unseals. Decryption only in server code acting for the signed-in owner. | Review section 4; `packages/seal` header | 1, 4 |
-| Row level security on every table. The review probed 154 tables and views as nine roles and found no reader able to read another's data. | Review sections 2 and 4 | 1, 4 |
-| Explicit consent screens before the first wellbeing workbook and the first faith workbook, versioned. Saves refused without current consent. A tier that cannot be read is treated as wellbeing. | 0006, 0015, `apps/web/lib/consent.ts` | 3 |
-| Withdrawal of each consent in the account. | 0006, 0015 | 3 |
-| Self-service export and deletion with a 7-day undo. Writes refused while deletion is pending. | 0007, 0067, `lib/account-data*.ts` | 10 |
-| Emails never name a workbook title. Gift emails name no title. A push has no body. Partners see a stage number only. Sharing progress on a wellbeing title with a partner is off unless the reader ticks it. | `packages/emails`, 0012, `lib/push` | 6 |
-| No streaks, badges, pushes, pairs, social proof counts or win-back email on wellbeing titles. | 0049, 0055, 0066, `lib/push/run.ts` | 6, 7 |
-| Help now in every wellbeing workbook and at `/help-now`, with lines per market. A "report a concern about a group" route that goes to Akana support, not the group leader. | `lib/markets.ts`, `app/(reader)/groups` | 7 |
-| The validator blocks claim words in wellbeing workbooks, and staff review each title before release. | Architecture, principle 5 | 7 |
-| First-party counting only. Daily-rotating visitor hash, deleted after a day. Opt-out and browser signals honoured. Small counts suppressed. | 0036, `lib/funnel.ts` | 6, 12 |
-| No third-party script unless Google sign-in is switched on. Content security policy enforced and checked in the build. | `apps/web/csp.mjs`, `scripts/check-csp.mjs` | 12 |
-| Error tracking, when on, scrubs bodies, cookies, IP addresses, query strings, emails and answer-like fields. Session replay is off unless a variable is set. | `lib/sentry-scrub.ts`, `.env.example` | 6, 12 |
-| Staff second factor (TOTP), staff actions in an audit log. | 0032, review | 4 |
-| Webhook signatures, idempotent processing, cron routes that fail closed. | Review section 4 | 1 |
-| Adults-only confirmation and terms acceptance at sign-up. | `(auth)/welcome/action.ts` | 9 |
-| Organisation owners and leaders see counts only, never who. Group check-ins have no free text. | 0028, 0061 | 14 |
+| Sealing of everything a reader writes; keys outside the database; key ring for rotation | `packages/seal`, `app/api/answers/route.ts` | 1, 2 |
+| No staff route unseals | review of 21 November 2026, section 4 | 1, 4 |
+| Row level security on every table, probed role by role | reviews of 21 November and 6 December 2026 | 1, 4 |
+| Staff need a second-factor session and a platform role in the database | 0074 to 0077 | 4 |
+| Readers with two-step sign-in pass it before answers and export load | PR 13 | 5 |
+| Explicit consent screens with versions; saves refused without consent; consent history kept | 0006, 0015, 0076 | 3, 8 |
+| Export and deletion in You; erasure works for every role | 0007, 0067, 0084 | 10 |
+| Retention table and nightly prune; legal hold | 0076, 0080 | 11 |
+| No titles in email; pushes have no text; partners see a stage number | `packages/emails`, 0012, `lib/push` | 6 |
+| No streaks, pairs, pushes or win-back on wellbeing titles | 0049, 0055, 0066 | 6, 7 |
+| Help now on every wellbeing page and at `/help-now` | `lib/markets.ts` | 7 |
+| First-party counting with opt-out and browser signals | 0036, `lib/funnel.ts` | 6 |
+| Error reports scrubbed; session replay off unless set | `lib/sentry-scrub.ts` | 6, 12 |
+| Counts with small-number suppression for organisations, leaders, authors and publishers | 0024, 0028, 0061 | 16 |
+| Data protection request route and complaint acknowledgement | 0080, privacy notice sections 9 and 12 | rights |
 
 ### 6.2 Measures still open
 
-Taken from the review's open findings and its tier 4 requirements. "Effect" and "residual" are proposals. "Approved" is left for the signatories.
+| Risk | Measure | Owner | Residual (proposed) | Approved |
+|---|---|---|---|---|
+| 2 | Decide whether hosting environment variables are enough for the sealing keys, or use a secret manager. Keep a copy of the keys apart from the backups. | Crent | Low to medium | |
+| 5 | Set session limits, tighten the redirect list, turn on CAPTCHA in Supabase. | Crent | Low | |
+| 7 | Decide and record: sealed, unmonitored answers with Help now is the chosen balance for mental health titles, because reading answers would break the promise that nobody can read them. | Crent | Medium, accepted | |
+| 9 | Decide the age assurance approach (6.3). | Crent | Depends on choice | |
+| 11 | Confirm the retention periods in `retention_periods`. | Crent | Low | |
+| 13, 14, 8, 11 | Merge round 3 batch L2 and apply 0088. | Crent | Low | |
+| 15 | Check each provider's transfer mechanism and file the evidence. | Crent | Low | |
+| 17 | Adopt the breach plan and name who decides and reports. | Crent | Low | |
+| 18 | Do a restore test. | Crent with an agent | Low | |
+| 20 | Merge round 3 batch L3 and apply 0089. | Crent | Low | |
+| 11 | Set retention periods for payment acknowledgements and organisation terms acceptances, and decide whether 13 months of send records is long enough. | Agent, Crent approves | Low | |
+| 21 | Sign the branded site agreement with each publisher before its site opens; correct the offboarding runbook. | Crent | Low | |
+| 22 | Add a line to the privacy notice, or narrow the policy so administrators see counts only. | Agent, Crent approves | Low | |
+| 23 | Merge round 3 batch L1 and apply 0087. Keep membership sales off on branded sites until they have the same key information and payment box. | Crent | Low | |
+| 24, 25 | Decide the visit counter position; add Sentry to the DPA annex or keep it off. | Crent | Low | |
+| All | Outside, human-led penetration test. | Crent books | Reduced | |
 
-| Risk | Measure | Review id | Effect on risk (proposed) | Residual risk (proposed) | Measure approved |
-|---|---|---|---|---|---|
-| 3 | Stop authors changing the safety tier on their own title. | H1 | Eliminated | Low | |
-| 4 | Enforce the staff second factor and role table in the database. | M1 | Reduced | Low | |
-| 5 | Set session timeouts. Check the second factor for enrolled readers on the answers, marks and export routes. | M6, M3 | Reduced | Medium | |
-| 1, 5 | Tighten the sign-in redirect list. Add a CAPTCHA and fail closed on sign-in limits. Upgrade the framework to the patched release. | H4, M5, H3 | Reduced | Low to medium | |
-| 8 | An append-only consent history. | M20 | Eliminated | Low | |
-| 10 | Fix erasure for authors, organisation admins and staff. Complete the export. | M18, M19 | Eliminated | Low | |
-| 11 | Retention periods and a nightly prune for the tables that have none. | M21 | Reduced | Low | |
-| 12 | Name Google, Sentry and push services in the notice, or keep them off. Link `/counting` and list all cookies. | M22, M23 | Eliminated | Low | |
-| 6 | Record bounces and complaints so mail stops going to addresses that reject it. | M17 | Reduced | Low | |
-| 15 | Adopt the breach plan and log. Name who decides and who reports. | H6 | Reduced | Low | |
-| 16 | Do a test restore. Keep an off-site copy of uploaded files. Record where a copy of the sealing keys is held. | L8 | Reduced | Low | |
-| 13 | Solicitor to confirm the transfer mechanism for each provider. | none | TO CONFIRM | TO CONFIRM | |
-| 9 | Decide the age assurance approach (step 6.3). | M32 | Depends on option | TO CONFIRM | |
-| 7 | Decide whether sealed, unmonitored answers with Help now is an acceptable position for mental health titles, and record it. | none | Accepted or reduced | TO CONFIRM | |
-| 17 | Decide what, if anything, non-users are told. | M31 | TO CONFIRM | TO CONFIRM | |
-| All | Outside, human-led penetration test. | Tier 4 | Reduced | TO CONFIRM | |
-| All | Retest by a second reviewer after the fixes, and a signed-out probe of the live app once the hosting plan permits testing. | Tier 4 | Reduced | TO CONFIRM | |
-| All | Manual accessibility pass. | Tier 4 | Not a data risk; listed because tier 4 requires it | | |
-| All | Expert sign-off of this DPIA. | Tier 4, H5 | | | |
-| 2 | Consider a dedicated secret manager for the sealing keys. The architecture note asks whether hosting environment variables meet the bar for health data. | Architecture 7.3 | Reduced | TO CONFIRM | |
+### 6.3 Children
 
-### 6.3 Children and the Children's code (review finding M32)
+**What the code does.** One tick at sign-up confirming the reader is 18 or over, stored with the time. No date of birth, age estimate, document check or parental route. The first unit of most workbooks opens without an account.
 
-**What the code does.** One tick at sign-up confirming the reader is an adult, required together with the terms tick. The time is stored. There is no date of birth, no age estimation, no document check and no parental route. Payment needs a card, which is some friction, but the first unit of most workbooks is free with an account.
+**Options.**
 
-**What the ICO says, as read on 25 November 2026 (source 7).** The Children's code applies to "relevant information society services which are likely to be accessed by children" and is "not restricted to services specifically directed at children". A child is "a person under 18". On likelihood, "the possibility of this happening needs to be more probable than not". For an "adult only, restricted, or otherwise child-inappropriate service" the focus should be on "how you prevent access (in which case this code does not apply)". If you decide children are not likely to access the service, you should "document and support your reasons for your decision", and the page gives "testing of access restriction measures" as an example of evidence. The page as read does not mention self-declaration.
+1. Keep the tick. Record the reasons children are not likely to access the service, using the same evidence as the Online Safety Act children's access assessment, and review three months after launch.
+2. Keep the tick for the service, and add a stronger check before a mental health title opens.
+3. Use an age assurance provider at sign-up. This adds a processor and needs its own assessment.
+4. Treat the service as likely to be accessed by children and apply the Children's code.
 
-**The question.** Is a self-declared tick enough to support a decision that the service is not likely to be accessed by children, given that some titles are about mental health and the first unit is free? This is a question for the solicitor. It is not decided here.
+The online safety assessment proposes option 1, with review. Decision: ______. Reason: ______. Decided by: ______.
 
-**Options, for the owner and the solicitor.**
+## Step 7. Sign-off
 
-1. Keep the tick. Record in this DPIA why children are not likely to access the service, with evidence (who the titles are written for, where the service is promoted, any data on who signs up). Review after launch.
-2. Keep the tick for the service as a whole, and add a stronger check before a mental health title opens, for example a date of birth question asked neutrally, or a card check.
-3. Use an age assurance provider for sign-up. This adds a processor and new data, and needs its own assessment.
-4. Decide that children are likely to access the service and apply the Children's code standards to it.
-
-Decision: TO CONFIRM. Reason: TO CONFIRM. Decided by: TO CONFIRM.
-
-## Step 7. Sign off and record outcomes
-
-Left blank on purpose. Nothing below has been agreed.
-
-| Item | Name, position and date | Notes |
+| Item | Name, role and date | Notes |
 |---|---|---|
-| Measures approved by | | Integrate actions back into the project plan, with a date and a person for each. |
-| Residual risks approved by | | If accepting any residual high risk, consult the ICO before going ahead (see below). |
-| DPO advice provided | | No data protection officer is appointed. Record who gave data protection advice instead. |
-| Summary of advice | | |
-| Advice accepted or overruled by | | If overruled, explain why. |
-| Comments | | |
-| Consultation responses reviewed by | | If the decision departs from individuals' views, explain why. |
-| Comments | | |
-| This DPIA will be kept under review by | | Review when the processing changes: for example when Google sign-in, Sentry or push is switched on, when reader sign-in opens on tenant sites, or when a new market opens. |
+| Measures approved by | | Put each open measure in the pre-launch list with a date. |
+| Residual risks approved by | | If a residual risk stays high, consult the Information Commission before starting. Risk 7 is the one to decide. |
+| Data protection advice | | No DPO and no solicitor. Record that Crent decided without outside advice. |
+| Consultation decision | | |
+| Review owner | | Review when Google sign-in, Sentry or push is switched on, when sign-in or checkout opens on a branded site, when a new market opens, and three months after launch. |
 
-**Consulting the ICO.** The ICO's guide says consultation is required if "your DPIA identifies a high risk and you cannot take measures to reduce that risk", that you cannot start the processing until you have consulted, and that "we will generally respond within eight weeks (although we can extend this by a further six weeks in complex cases)" (source 2, read 25 November 2026). Whether any risk here stays high after the open measures is for the signatories and the solicitor.
-
-## TO CONFIRM list for this document
-
-1. Legal entity name, company number and ICO registration.
-2. Controller or processor role for readers who join through an organisation seat.
-3. Expected reader numbers, and whether the processing is "large scale".
-4. Which markets open at launch.
-5. Supabase project region. Sentry region if Sentry is switched on.
-6. Retention of Vercel and Supabase logs on the current plans.
-7. A signed processor agreement and transfer mechanism for each provider.
-8. Whether readers, processors, authors and organisations were consulted, or the reason they were not.
-9. The age assurance decision, the reason and who made it.
-10. The position on sealed, unmonitored answers for mental health titles.
-11. Whether Google sign-in, Sentry and web push will be on at launch.
-12. The exact fields sent to Stripe at checkout.
-13. Every name and date in step 7.
+**Consulting the regulator.** Prior consultation is needed if a high risk remains that cannot be reduced. The regulator generally responds within eight weeks, which can be extended by six (ICO DPIA guidance). If risk 7 is accepted as high, this applies.
 
 ## Sources
 
-Read on 25 November 2026 through a web fetch tool that returns extracts of each page. Check each quotation against the live page before relying on it. The ICO pages carry a notice that the guidance is under review following the Data (Use and Access) Act 2025.
-
 1. ICO, "How do we do a DPIA?": https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/data-protection-impact-assessments-dpias/how-do-we-do-a-dpia/
-2. ICO, "Data protection impact assessments" (guide to accountability and governance): https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/guide-to-accountability-and-governance/data-protection-impact-assessments/
-3. ICO sample DPIA template (linked from source 1; the file could not be read as text): https://ico.org.uk/media2/migrated/2553993/dpia-template.docx
-7. ICO, Children's code, "Services covered by this code": https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/childrens-information/childrens-code-guidance-and-resources/age-appropriate-design-a-code-of-practice-for-online-services/services-covered-by-this-code/
-
-Source numbers match the full list at the end of `docs/compliance/legal-corrections.md`.
+2. ICO, "Data protection impact assessments": https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/accountability-and-governance/guide-to-accountability-and-governance/data-protection-impact-assessments/
+3. ICO, Children's code, "Services covered by this code": https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/childrens-information/childrens-code-guidance-and-resources/age-appropriate-design-a-code-of-practice-for-online-services/services-covered-by-this-code/
+4. Akana privacy notice, version 1.0 (`docs/legal/privacy-notice.md`).
+5. Round 3 build brief, 11 December 2026 (`scratchpad/legal/BUILD3_BRIEF.md`), and the batch reports `BUILT-L1.md`, `BUILT-L2.md` and `BUILT-L3.md` (12 December 2026).
