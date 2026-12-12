@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CHECKOUT_CONSENTS, CONSENT_CHANGED_MESSAGE, CONSENT_REQUIRED_MESSAGE } from "@/lib/checkout-consent";
+import { CHECKOUT_CONSENTS, CONSENT_CHANGED_MESSAGE, CONSENT_REQUIRED_MESSAGE, PAYMENT_ACK, paymentAckText } from "@/lib/checkout-consent";
 import { READER_TERMS_VERSION } from "@/lib/terms";
 
 /**
@@ -13,6 +13,8 @@ const TENANT = "00000000-0000-0000-0000-00000000000a";
 
 const fake = {
   rpcs: [] as { name: string; args: Record<string, unknown> }[],
+  acks: [] as Record<string, unknown>[],
+  ackFails: false,
   limits: [] as string[],
   limited: false,
   recordFails: false,
@@ -25,6 +27,8 @@ const fake = {
   expired: [] as string[],
   reset() {
     this.rpcs = [];
+    this.acks = [];
+    this.ackFails = false;
     this.limits = [];
     this.limited = false;
     this.recordFails = false;
@@ -79,6 +83,12 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
+    rpc: async (name: string, args: Record<string, unknown>) => {
+      if (name !== "record_subscription_payment_ack") return { data: null, error: { code: "42883" } };
+      if (fake.ackFails) return { data: null, error: { code: "AKC03" } };
+      fake.acks.push(args);
+      return { data: 501, error: null };
+    },
     from: () => ({
       insert: async (row: Record<string, unknown>) => {
         fake.purchases.push(row);
@@ -104,9 +114,23 @@ vi.mock("@/lib/stripe", () => ({
   }),
 }));
 
-const { POST } = await import("@/app/api/checkout/membership/route");
+const { GET, POST } = await import("@/app/api/checkout/membership/route");
 
-function post(body: Record<string, unknown>) {
+/** The payment box as the last step shows it, at the ladder price for the plan (0087). Pass payment: null to leave it out. */
+const LADDER_PRICE: Record<string, [string, "month" | "year"]> = {
+  monthly: ["£7.99", "month"],
+  yearly: ["£69.99", "year"],
+  two_monthly: ["£11.99", "month"],
+  two_yearly: ["£104.99", "year"],
+};
+function withAck(body: Record<string, unknown>): Record<string, unknown> {
+  if ("payment" in body) return body.payment === null ? { ...body, payment: undefined } : body;
+  const [price, interval] = LADDER_PRICE[String(body.plan)] ?? ["£7.99", "month"];
+  return { ...body, payment: { version: PAYMENT_ACK.version, text: paymentAckText(price, interval) } };
+}
+
+function post(raw: Record<string, unknown>) {
+  const body = withAck(raw);
   return POST(
     new NextRequest("https://akana.test/api/checkout/membership", {
       method: "POST",
@@ -331,5 +355,79 @@ describe("POST /api/checkout/membership: one Checkout Session for one attempt (L
     const { checkoutIdempotencyKey } = await import("@/lib/checkout-idempotency");
     expect(checkoutIdempotencyKey("membership", "user-1", fake.created[0])).toBe(keys[0]);
     expect(keys[0]).not.toContain("user-1");
+  });
+});
+
+describe("the payment acknowledgement and the last step (DMCC regime, 0087)", () => {
+  beforeEach(() => {
+    fake.reset();
+    keys.length = 0;
+    vi.stubEnv("STRIPE_PRICE_MEMBERSHIP_MONTHLY", "price_test_monthly");
+    vi.stubEnv("STRIPE_PRICE_MEMBERSHIP_YEARLY", "price_test_yearly");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("refuses without the box ticked, before anything is recorded or Stripe is called", async () => {
+    const res = await post({ ...good, payment: null });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ code: "payment_ack_required" });
+    expect(fake.rpcs).toEqual([]);
+    expect(fake.acks).toEqual([]);
+    expect(fake.created).toEqual([]);
+  });
+
+  it("refuses words with another price, and sends back the words for the price it will charge", async () => {
+    const res = await post({ ...good, plan: "yearly", payment: { version: PAYMENT_ACK.version, text: paymentAckText("£7.99", "year") } });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ code: "payment_ack_changed", text: "I understand I will pay £69.99 every year until I cancel." });
+    expect(fake.created).toEqual([]);
+  });
+
+  it("records the acknowledgement against the consent, for the signed-in reader, before Stripe", async () => {
+    const res = await post({ ...good, plan: "yearly" });
+    expect(res.status).toBe(200);
+    expect(fake.acks).toEqual([
+      {
+        p_user: "user-1",
+        p_consent: 91,
+        p_version: PAYMENT_ACK.version,
+        p_plan: "member_year",
+        p_amount_minor: 6999,
+        p_currency: "GBP",
+        p_interval: "year",
+        p_wording: "I understand I will pay £69.99 every year until I cancel.",
+      },
+    ]);
+  });
+
+  it("does not open Stripe when the acknowledgement cannot be recorded", async () => {
+    fake.ackFails = true;
+    const res = await post(good);
+    expect(res.status).toBe(500);
+    expect(fake.created).toEqual([]);
+  });
+
+  it("GET gives the last step the price, trial, key information and the exact words of the box", async () => {
+    const res = await GET(new NextRequest("https://akana.test/api/checkout/membership?plan=monthly", { headers: { host: "akana.test" } }));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      price: string;
+      interval: string;
+      trialDays: number;
+      keyInformation: { label: string; value: string }[];
+      payment: { version: string; text: string };
+    };
+    expect(body).toMatchObject({ price: "£7.99", interval: "month", trialDays: 14 });
+    expect(body.payment).toEqual({ version: PAYMENT_ACK.version, text: "I understand I will pay £7.99 every month until I cancel." });
+    expect(body.keyInformation.map((r) => r.label)).toContain("Reminders");
+    expect(body.keyInformation.map((r) => r.label)).toContain("Cooling-off");
+    expect(fake.rpcs).toEqual([]);
+    expect(fake.acks).toEqual([]);
+    expect((await GET(new NextRequest("https://akana.test/api/checkout/membership?plan=weekly", { headers: { host: "akana.test" } }))).status).toBe(400);
   });
 });

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CHECKOUT_CONSENTS } from "@/lib/checkout-consent";
+import { CHECKOUT_CONSENTS, PAYMENT_ACK, paymentAckText } from "@/lib/checkout-consent";
 import { READER_TERMS_VERSION } from "@/lib/terms";
 
 /**
@@ -55,7 +55,7 @@ vi.mock("@/lib/supabase/server", () => ({
     },
   }),
 }));
-vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: () => ({ insert: async () => ({ error: null }) }) }) }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: () => ({ insert: async () => ({ error: null }) }), rpc: async () => ({ data: 7, error: null }) }) }));
 vi.mock("@/lib/stripe", () => ({
   getStripe: () => ({
     checkout: {
@@ -70,12 +70,15 @@ vi.mock("@/lib/stripe", () => ({
   }),
 }));
 
-const { POST } = await import("@/app/api/checkout/membership/route");
+const { GET, POST } = await import("@/app/api/checkout/membership/route");
 
 const post = (body: Record<string, unknown>) =>
   POST(new NextRequest("https://akana.test/api/checkout/membership", { method: "POST", headers: { host: "akana.test", "content-type": "application/json" }, body: JSON.stringify(body) }));
 
-const base = { plan: "monthly", terms: READER_TERMS_VERSION, consent: CHECKOUT_CONSENTS.membership.version, student: true };
+// The payment box at the student price: 50 percent off £7.99 is £4.00 (0087), and it
+// names the standard price that follows (review 3, R3-05).
+const studentAck = { version: PAYMENT_ACK.version, text: paymentAckText("£4.00 (£7.99 once the student price ends)", "month") };
+const base = { plan: "monthly", terms: READER_TERMS_VERSION, consent: CHECKOUT_CONSENTS.membership.version, student: true, payment: studentAck };
 const running = () => ({ verified_at: new Date(Date.now() - 86_400_000).toISOString(), expires_at: new Date(Date.now() + 200 * 86_400_000).toISOString() });
 
 describe("POST /api/checkout/membership with student true", () => {
@@ -141,10 +144,29 @@ describe("POST /api/checkout/membership with student true", () => {
     expect(p.custom_text?.submit?.message).not.toContain("£7.99");
   });
 
+  it("refuses a student whose box shows the full price, and says the price they will pay", async () => {
+    vi.stubEnv("STRIPE_COUPON_STUDENT", "STUDENT50");
+    fake.verification = running();
+    const res = await post({ ...base, payment: { version: PAYMENT_ACK.version, text: paymentAckText("£7.99", "month") } });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ code: "payment_ack_changed", text: "I understand I will pay £4.00 (£7.99 once the student price ends) every month until I cancel." });
+    expect(fake.created).toEqual([]);
+  });
+
+  it("names the standard price that follows the student price in the key information and the box (R3-05)", async () => {
+    vi.stubEnv("STRIPE_COUPON_STUDENT", "STUDENT50");
+    fake.verification = running();
+    const res = await GET(new NextRequest("https://akana.test/api/checkout/membership?plan=monthly&student=1", { headers: { host: "akana.test" } }));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { keyInformation: { label: string; value: string }[]; payment: { text: string } };
+    expect(body.keyInformation.find((r) => r.label === "Price")?.value).toBe("£4.00 (£7.99 once the student price ends) every month, taken automatically.");
+    expect(body.payment.text).toBe(studentAck.text);
+  });
+
   it("leaves an ordinary checkout alone", async () => {
     vi.stubEnv("STRIPE_COUPON_STUDENT", "STUDENT50");
     fake.verification = running();
-    await post({ ...base, student: undefined });
+    await post({ ...base, student: undefined, payment: { version: PAYMENT_ACK.version, text: paymentAckText("£7.99", "month") } });
     const p = fake.created[0] as { discounts?: unknown; allow_promotion_codes?: boolean; subscription_data?: { metadata?: Record<string, string> } };
     expect(p.discounts).toBeUndefined();
     expect(p.allow_promotion_codes).toBe(true);
