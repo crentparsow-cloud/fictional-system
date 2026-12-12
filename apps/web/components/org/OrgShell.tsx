@@ -25,6 +25,7 @@ export function OrgShell({ children }: { children: React.ReactNode }) {
             <Link href="/org/groups">Groups</Link>
             <Link href="/org/reports">Reports</Link>
             <Link href="/org/billing">Billing</Link>
+            <Link href="/org/terms">Terms</Link>
             <Link href="/trust">How answers are protected</Link>
             <Link href="/help">Help</Link>
           </nav>
