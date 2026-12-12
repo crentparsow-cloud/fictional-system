@@ -1,6 +1,7 @@
 import { CHECKOUT_CONSENTS } from "@/lib/checkout-consent";
 import { SELF_SERVE_BOUNDS } from "@/lib/org-billing";
 import type { PlanPrice } from "@/lib/org-plans";
+import { ORG_TERMS_FIELD, orgTermsProblem } from "@/lib/org-terms";
 
 /**
  * PR-06 and MO-08: the field messages for the organisation start forms and
@@ -27,6 +28,12 @@ function wholeNumber(raw: string): number | null {
   return raw !== "" && Number.isInteger(n) ? n : null;
 }
 
+/** 0089: every order form asks for the organisation terms and the DPA before payment. */
+function termsProblem(get: Get, e: Record<string, string>): void {
+  const p = orgTermsProblem(get);
+  if (p) e[ORG_TERMS_FIELD] = p;
+}
+
 /** The Group or small Teams subscription form on /org/start. */
 export function signupProblems(get: Get): Record<string, string> {
   const e: Record<string, string> = {};
@@ -43,6 +50,7 @@ export function signupProblems(get: Get): Record<string, string> {
   if (qty === null || qty < bounds.min || qty > bounds.max) e.quantity = `Enter a whole number from ${bounds.min} to ${bounds.max}.`;
   if (!ticked(get, "adult")) e.adult = "Everyone taking part must be 18 or over. Tick to confirm.";
   if (!ticked(get, "renews")) e.renews = "Tick to confirm you understand it renews until you cancel.";
+  termsProblem(get, e);
   return e;
 }
 
@@ -59,6 +67,7 @@ export function smallOrgProblems(get: Get, price: Pick<PlanPrice, "minSeats" | "
   if (seats === null || seats < lo || seats > hi) e.seats = `Enter a whole number of seats from ${lo} to ${hi}.`;
   if (!ticked(get, "adult")) e.adult = "Everyone taking part must be 18 or over. Tick to confirm.";
   if (!ticked(get, "renews")) e.renews = "Tick to confirm you understand it renews each year until you cancel.";
+  termsProblem(get, e);
   return e;
 }
 
@@ -76,5 +85,6 @@ export function groupLicenceProblems(get: Get, allowed: readonly string[]): Reco
   if (name) e.name = name;
   if (!ticked(get, "adult")) e.adult = "Everyone taking part must be 18 or over. Tick to confirm.";
   if (!ticked(get, EXPRESS_START_FIELD)) e[EXPRESS_START_FIELD] = "Tick the box to ask for access to start now. Without it we cannot start the licence straight away.";
+  termsProblem(get, e);
   return e;
 }

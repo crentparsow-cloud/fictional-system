@@ -34,6 +34,7 @@ function repo(closed: { signup?: boolean; pack?: boolean }) {
       refused.push(pi);
       return "refunded";
     },
+    attachTerms: async () => true,
   };
   return { repo: r, refused };
 }

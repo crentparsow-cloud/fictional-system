@@ -18,6 +18,7 @@ import {
 import { createUserClient } from "@/lib/supabase/server";
 import { checkoutIdempotencyKey } from "@/lib/checkout-idempotency";
 import { consentMetadata } from "@/lib/checkout-consent";
+import { orgTermsMetadata, type OrgTermsPair } from "@/lib/org-terms";
 
 /**
  * Server side of the Phase B organisation plans (6.6, 9.1, 9.5, 13.14, 14.37).
@@ -104,6 +105,8 @@ interface Who {
   userId: string;
   email: string | null;
   origin: string;
+  /** 0089: the organisation terms acceptance, recorded before Checkout. Required. */
+  terms: { id: number; pair: OrgTermsPair };
 }
 
 /** Small organisation: one annual subscription, quantity = seats. */
@@ -118,6 +121,7 @@ export async function startSmallOrgCheckout(a: Who & { input: SmallOrgInput }): 
     org_name: a.input.name,
     quantity: String(a.input.seats),
     auto_seat: a.input.autoSeat ? "yes" : "no",
+    ...orgTermsMetadata(a.terms),
   };
   return checkout(ready.stripe, {
     mode: "subscription",
@@ -152,6 +156,7 @@ export async function startGroupLicenceCheckout(
     workbook_id: a.input.workbookId,
     org_name: a.input.name,
     ...(a.consent ? consentMetadata(a.consent.id, a.consent.version) : {}),
+    ...orgTermsMetadata(a.terms),
   };
   return checkout(ready.stripe, {
     mode: "payment",

@@ -472,6 +472,10 @@ export const BILLING_NOTICES = {
   link_closed: { tone: "ok", text: "Link closed. It no longer works." },
   csv_sent: { tone: "ok", text: "Invitations sent." },
   billing_started: { tone: "ok", text: "Billing started in Stripe (test mode). The first invoice is on 30-day terms." },
+  terms_needed: {
+    tone: "error",
+    text: "The organisation has not agreed to the organisation terms and the data processing agreement in force. Record that first. Nothing changed.",
+  },
   band_up: { tone: "ok", text: "Band changed. The extra cost for the rest of this period is on a new invoice." },
   band_down: { tone: "ok", text: "Band changed. The unused part of this period comes off your next invoice." },
   band_same: { tone: "ok", text: "No change: that is the band you have." },
