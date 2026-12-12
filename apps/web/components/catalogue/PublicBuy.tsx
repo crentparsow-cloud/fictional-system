@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { TrustStrip } from "@/components/TrustStrip";
+import { JoinLastStep } from "@/components/membership/JoinLastStep";
 import { CHECKOUT_CONSENTS, CONSENT_REQUIRED_MESSAGE, type CheckoutConsentKind } from "@/lib/checkout-consent";
 import { READER_TERMS_LINKS, READER_TERMS_VERSION } from "@/lib/terms";
 import type { PaywallState } from "@/components/reader/paywall";
@@ -48,6 +49,7 @@ export function PublicBuy({ slug, state, signedIn, returnTo, start, outlineOnlyL
   const [message, setMessage] = useState<string | null>(null);
   const [agreed, setAgreed] = useState<Record<CheckoutConsentKind, boolean>>({ workbook: false, membership: false });
   const [missing, setMissing] = useState<CheckoutConsentKind | null>(null);
+  const [lastStep, setLastStep] = useState<"monthly" | "yearly" | null>(null);
   const boxes = { workbook: useRef<HTMLInputElement>(null), membership: useRef<HTMLInputElement>(null) };
   const signInHref = `/sign-in?next=${encodeURIComponent(returnTo)}`;
 
@@ -89,9 +91,8 @@ export function PublicBuy({ slug, state, signedIn, returnTo, start, outlineOnlyL
     if (slug && consented("workbook")) void go("/api/checkout", { workbook: slug, consent: CHECKOUT_CONSENTS.workbook.version });
   };
   const join = (plan: "monthly" | "yearly") => {
-    if (consented("membership")) {
-      void go("/api/checkout/membership", { plan, ...(slug ? { workbook: slug } : {}), consent: CHECKOUT_CONSENTS.membership.version });
-    }
+    // The last step (key information and payment box) posts the checkout itself.
+    if (consented("membership")) setLastStep(plan);
   };
 
   const offer = state.kind === "offer" ? state : null;
@@ -211,6 +212,10 @@ export function PublicBuy({ slug, state, signedIn, returnTo, start, outlineOnlyL
           ))}
           .
         </p>
+      ) : null}
+
+      {lastStep ? (
+        <JoinLastStep plan={lastStep} consent={CHECKOUT_CONSENTS.membership.version} workbook={slug ?? null} code={code ?? null} onBack={() => setLastStep(null)} />
       ) : null}
 
       {message ? (
