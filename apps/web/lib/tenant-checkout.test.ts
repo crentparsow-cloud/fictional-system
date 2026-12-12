@@ -71,9 +71,19 @@ describe("the forms (red team: no tenant from the browser)", () => {
   });
 
   it("takes the single-person plans only", () => {
-    expect(parseTenantJoinForm(form({ plan: "monthly", from: "wb-a", sale_tenant_id: "y" }))).toEqual({ plan: "monthly", from: "wb-a", terms: null, consent: null });
+    expect(parseTenantJoinForm(form({ plan: "monthly", from: "wb-a", sale_tenant_id: "y" }))).toEqual({ plan: "monthly", from: "wb-a", terms: null, consent: null, payment: null });
     expect(parseTenantJoinForm(form({ plan: "two_monthly" }))).toBeNull();
     expect(parseTenantJoinForm(form({ plan: "yearly", from: "https://evil" }))?.from).toBeNull();
+  });
+
+  it("reads the payment box only when ticked, with the words shown", () => {
+    const words = "I understand I will pay £7.99 every month until I cancel.";
+    expect(parseTenantJoinForm(form({ plan: "monthly", payment_ack: "yes", payment_version: "pay-until-cancel-2027-01", payment_text: words }))?.payment).toEqual({
+      version: "pay-until-cancel-2027-01",
+      text: words,
+    });
+    expect(parseTenantJoinForm(form({ plan: "monthly", payment_version: "pay-until-cancel-2027-01", payment_text: words }))?.payment).toBeNull();
+    expect(parseTenantJoinForm(form({ plan: "monthly", payment_ack: "yes", payment_version: "pay-until-cancel-2027-01", payment_text: "x".repeat(301) }))?.payment).toBeNull();
   });
 
   it("sends a refused reader to a path on this host", () => {

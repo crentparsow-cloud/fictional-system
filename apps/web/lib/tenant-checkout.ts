@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
 import { brand } from "@/lib/brand";
-import { WORKBOOK_SUBMIT_NOTICE, consentMetadata } from "@/lib/checkout-consent";
+import { PAYMENT_ACK_CHANGED_MESSAGE, PAYMENT_ACK_REQUIRED_MESSAGE, WORKBOOK_SUBMIT_NOTICE, consentMetadata } from "@/lib/checkout-consent";
 import { membershipCheckoutParams, type MembershipPlan } from "@/lib/membership";
 import type { Price } from "@/lib/pricing";
 
@@ -31,6 +31,10 @@ export type TenantCheckoutRefusal =
   | "gates"
   | "terms"
   | "consent"
+  /** Membership: the "I understand I will pay" box was not ticked (DMCC Act 2024, from 1 January 2027). */
+  | "payment_ack"
+  /** Membership: the price in the box is no longer the price, so it must be read and ticked again. */
+  | "payment_ack_changed"
   | "not_listed"
   | "demo"
   | "faith"
@@ -49,6 +53,8 @@ export const TENANT_CHECKOUT_REFUSALS: readonly TenantCheckoutRefusal[] = [
   "gates",
   "terms",
   "consent",
+  "payment_ack",
+  "payment_ack_changed",
   "not_listed",
   "demo",
   "faith",
@@ -73,6 +79,8 @@ export const TENANT_CHECKOUT_MESSAGES: Readonly<Record<TenantCheckoutRefusal, st
   gates: "Please confirm you are 18 or over and agree to the reader terms first.",
   terms: "Please agree to the reader terms to continue.",
   consent: "Please tick the box to confirm you want access to start now before you pay.",
+  payment_ack: PAYMENT_ACK_REQUIRED_MESSAGE,
+  payment_ack_changed: PAYMENT_ACK_CHANGED_MESSAGE,
   not_listed: "This workbook is not sold on this site.",
   demo: "Demo workbooks cannot be bought.",
   faith: "This workbook cannot be bought on this site yet.",
@@ -282,11 +290,30 @@ export function parseTenantBuyForm(fd: { get(name: string): unknown }): { slug: 
 }
 
 /** The fields the membership form may send, and nothing else. */
-export function parseTenantJoinForm(fd: { get(name: string): unknown }): { plan: TenantMembershipPlan; from: string | null; terms: string | null; consent: string | null } | null {
+/** The form fields that carry the payment acknowledgement: the version and the exact words shown beside the box. */
+export const TENANT_PAYMENT_VERSION_FIELD = "payment_version";
+export const TENANT_PAYMENT_TEXT_FIELD = "payment_text";
+/** The box itself. Ticked sends "yes"; the words travel in a hidden field so the server checks what was shown. */
+export const TENANT_PAYMENT_ACK_FIELD = "payment_ack";
+
+export interface TenantJoinForm {
+  plan: TenantMembershipPlan;
+  from: string | null;
+  terms: string | null;
+  consent: string | null;
+  /** Null unless the box was ticked. */
+  payment: { version: string; text: string } | null;
+}
+
+export function parseTenantJoinForm(fd: { get(name: string): unknown }): TenantJoinForm | null {
   const plan = fd.get("plan");
   if (!isTenantMembershipPlan(plan)) return null;
   const from = fd.get("from");
-  return { plan, from: typeof from === "string" && SLUG.test(from) && from.length <= 120 ? from : null, terms: field(fd, "terms"), consent: field(fd, "consent") };
+  const version = field(fd, TENANT_PAYMENT_VERSION_FIELD);
+  const textRaw = fd.get(TENANT_PAYMENT_TEXT_FIELD);
+  const text = typeof textRaw === "string" && textRaw.length > 0 && textRaw.length <= 300 ? textRaw : null;
+  const payment = fd.get(TENANT_PAYMENT_ACK_FIELD) === "yes" && version && text ? { version, text } : null;
+  return { plan, from: typeof from === "string" && SLUG.test(from) && from.length <= 120 ? from : null, terms: field(fd, "terms"), consent: field(fd, "consent"), payment };
 }
 
 /** Where a refused checkout sends the reader. Paths on this host only. */

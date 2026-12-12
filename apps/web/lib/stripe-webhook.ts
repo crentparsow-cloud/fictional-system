@@ -223,6 +223,8 @@ export interface InvoiceRecord {
   periodStart: string | null;
   periodEnd: string | null;
   at: string;
+  /** What the discounts took off this invoice, in minor units (0090: discounted periods). */
+  discountMinor?: number;
 }
 
 export interface MembershipRepo {
@@ -243,8 +245,12 @@ export interface MembershipRepo {
    * End a membership now and refund the unused days, for a cancel asked
    * within 14 days of the start (lib/membership-refund.ts). Optional: without
    * it a portal cancel only stops the renewal. Throws on a Stripe error.
+   * fullPriceFrom (0090): when the first full-price payment after a lower
+   * price was taken, which opens a new 14 days.
    */
-  cancelInCoolingOff?(subscriptionId: string, requestedAt: Date): Promise<CoolingOffCancelResult>;
+  cancelInCoolingOff?(subscriptionId: string, requestedAt: Date, fullPriceFrom?: Date | null): Promise<CoolingOffCancelResult>;
+  /** 0090: subscriptions.full_price_from, or null. Optional: without it only the first period and yearly renewals count. */
+  fullPriceFrom?(subscriptionId: string): Promise<Date | null>;
   /**
    * M9: the Stripe ids of the other live subscriptions on record for the
    * reader this one belongs to. Optional: without it a refused second
@@ -543,9 +549,10 @@ export async function handleStripeEvent(
       if (!membership) return { ...base, action: "ignored", purchaseId: null };
       const sub = event.data.object;
       const fresh = await upsertFresh(sub.id, sub, event, membership);
-      if (event.type === "customer.subscription.updated" && fresh && membership.cancelInCoolingOff && cancelRequestedInCoolingOff(fresh.sub, event)) {
+      const fullPriceFrom = event.type === "customer.subscription.updated" && fresh && membership.fullPriceFrom ? await membership.fullPriceFrom(sub.id) : null;
+      if (event.type === "customer.subscription.updated" && fresh && membership.cancelInCoolingOff && cancelRequestedInCoolingOff(fresh.sub, event, fullPriceFrom)) {
         const requestedAt = new Date((fresh.sub.canceled_at ?? event.created) * 1000);
-        const done = await membership.cancelInCoolingOff(sub.id, requestedAt);
+        const done = await membership.cancelInCoolingOff(sub.id, requestedAt, fullPriceFrom);
         if (done.status === "cancelled") {
           const outcome: WebhookOutcome = { ...base, action: "cooling_off_cancelled", purchaseId: null, subscriptionId: sub.id };
           const to = await subscriberEmail(fresh.sub, membership);
@@ -617,6 +624,7 @@ export async function handleStripeEvent(
         periodStart: isoOf(invoice.period_start),
         periodEnd: isoOf(invoice.period_end),
         at: new Date(event.created * 1000).toISOString(),
+        discountMinor: invoiceDiscountMinor(invoice),
       });
       // F-100: membership money waits in the pool month.
       if (ledger && !failed && recorded !== "unlinked") await ledger.recordMembership(invoice.id, event.livemode);
@@ -820,7 +828,7 @@ async function refundFailed(
  * days of the membership starting. The request time is canceled_at, which
  * Stripe sets when the cancel is asked for, else the event's own time.
  */
-export function cancelRequestedInCoolingOff(sub: Stripe.Subscription, event: Pick<Stripe.Event, "created">): boolean {
+export function cancelRequestedInCoolingOff(sub: Stripe.Subscription, event: Pick<Stripe.Event, "created">, fullPriceFrom: Date | null = null): boolean {
   if (sub.status !== "active" && sub.status !== "trialing") return false;
   // PO-04: the deletion request set this end, not the reader. It stays undoable for 7 days.
   if (isDeletionHold(sub)) return false;
@@ -829,7 +837,7 @@ export function cancelRequestedInCoolingOff(sub: Stripe.Subscription, event: Pic
   const requestedAt = new Date((sub.canceled_at ?? event.created) * 1000);
   // A cancel in the trial just stops the subscription at the trial's end.
   // One rule, shared with the cancel page (M11).
-  return coolingOffCancelApplies(sub, requestedAt);
+  return coolingOffCancelApplies(sub, requestedAt, fullPriceFrom);
 }
 
 /**
@@ -967,6 +975,11 @@ async function subscriberEmail(sub: Stripe.Subscription, membership: MembershipR
 }
 
 /** The dedupe key for one trial reminder: the subscription and the day the trial ends (UTC). */
+/** 0090: what the discounts took off an invoice, in minor units. 0 when none. */
+export function invoiceDiscountMinor(invoice: Pick<Stripe.Invoice, "total_discount_amounts">): number {
+  return (invoice.total_discount_amounts ?? []).reduce((sum, d) => sum + (typeof d.amount === "number" && d.amount > 0 ? d.amount : 0), 0);
+}
+
 export function trialReminderDedupeKey(subscriptionId: string, trialEndsAt: string): string {
   return `trial_reminder:${subscriptionId}:${trialEndsAt.slice(0, 10)}`;
 }

@@ -2,6 +2,7 @@ import "server-only";
 import { marketFor } from "@/lib/markets";
 import { MEMBERSHIP_PLAN_POINT, membershipPriceId, type SubscriptionRow } from "@/lib/membership";
 import { formatMinor } from "@/lib/membership-email";
+import { PAYMENT_ACK } from "@/lib/checkout-consent";
 import { trialConfigFrom, TRIAL_CONFIG_KEYS } from "@/lib/membership-trial";
 import { checkoutCurrencyFor, isPlaceholder, marketPriceFor, PRICE_LADDER, pricePointFromRow, type PricePoint } from "@/lib/pricing";
 import type { SectionRow } from "@/lib/rebuild-workbook";
@@ -299,9 +300,32 @@ export function tenantCheckoutDeps(): TenantCheckoutDeps {
         const point = row && !isPlaceholder(row) ? row : PRICE_LADDER[id];
         const currency = checkoutCurrencyFor(point, market);
         const minor = (point.amounts as Record<string, number | undefined>)[currency];
-        return { currency, renewal: typeof minor === "number" && minor > 0 ? (formatMinor(minor, currency) ?? null) : null };
+        const ok = typeof minor === "number" && minor > 0;
+        return { currency, renewal: ok ? (formatMinor(minor, currency) ?? null) : null, renewalMinor: ok ? minor : null };
       } catch {
         return null;
+      }
+    },
+    async recordPaymentAck(i) {
+      try {
+        const { data, error } = await createAdminClient().rpc("record_subscription_payment_ack", {
+          p_user: i.userId,
+          p_consent: i.consentId,
+          p_version: PAYMENT_ACK.version,
+          p_plan: i.plan,
+          p_amount_minor: i.amountMinor,
+          p_currency: i.currency,
+          p_interval: i.interval,
+          p_wording: i.text,
+        });
+        if (error || data === null || data === undefined) {
+          console.error("tenant_payment_ack_failed", error?.code ?? "no_id");
+          return false;
+        }
+        return true;
+      } catch {
+        console.error("tenant_payment_ack_failed", "unavailable");
+        return false;
       }
     },
     now: () => new Date(),

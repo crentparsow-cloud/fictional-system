@@ -17,17 +17,18 @@ const ROOT = path.join(process.cwd(), "..", "..");
 describe("reader terms (F-122)", () => {
   it("uses a version the database accepts and that a migration seeds as not a draft", () => {
     expect(READER_TERMS_VERSION).toMatch(/^[a-z0-9][a-z0-9._-]{0,31}$/);
-    const sql = readFileSync(path.join(ROOT, "supabase", "migrations", "0085_reader_terms_1_0.sql"), "utf8");
+    const sql = readFileSync(path.join(ROOT, "supabase", "migrations", "0087_subscription_regime.sql"), "utf8");
     expect(sql).toContain(`('reader_terms', '${READER_TERMS_VERSION}',`);
-    expect(sql).toMatch(/false, '2026-12-11 00:00:00\+00', '2026-12-11 00:00:00\+00'/);
+    // The app shows one version and accept_terms refuses one not yet in effect, so 1.1 takes effect when 0087 runs.
+    expect(sql).toMatch(/false, now\(\), now\(\)\)/);
   });
 
   it("matches the version line at the top of the reader terms and the refund policy", () => {
     for (const file of ["reader-terms.md", "refund-policy.md"]) {
       const first = readFileSync(path.join(ROOT, "docs", "legal", file), "utf8").split(/\r?\n/)[0];
-      expect(first).toBe("Version 1.0, 11 December 2026.");
+      expect(first).toBe("Version 1.1, 11 December 2026.");
     }
-    expect(READER_TERMS_VERSION).toBe("reader-1.0");
+    expect(READER_TERMS_VERSION).toBe("reader-1.1");
   });
 
   it("asks when nothing was accepted or an older version was", () => {

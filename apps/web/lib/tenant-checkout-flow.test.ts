@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type Stripe from "stripe";
-import { CHECKOUT_CONSENTS } from "@/lib/checkout-consent";
+import { CHECKOUT_CONSENTS, PAYMENT_ACK } from "@/lib/checkout-consent";
 import { FAITH_SHELF_ID } from "@/lib/consent";
 import { READER_TERMS_VERSION } from "@/lib/terms";
-import { startTenantMembershipCheckout, startTenantWorkbookCheckout, type TenantCheckoutDeps } from "./tenant-checkout-flow";
+import { startTenantMembershipCheckout, startTenantWorkbookCheckout, tenantMembershipQuote, type TenantCheckoutDeps } from "./tenant-checkout-flow";
 
 
 /** The Stripe parameters as sent, with the nested parts the tests read. */
@@ -25,10 +25,10 @@ const MARKET = "00000000-0000-0000-0000-00000000000a";
 const USER = "a8300000-0000-0000-0000-000000000001";
 const WB = "a8300000-0000-0000-0000-0000000000d1";
 
-type Calls = { created: unknown[]; keys: string[]; expired: string[]; purchases: unknown[]; consents: unknown[]; links: unknown[]; settled: unknown[] };
+type Calls = { created: unknown[]; keys: string[]; expired: string[]; purchases: unknown[]; consents: unknown[]; links: unknown[]; settled: unknown[]; acks: unknown[] };
 
 function fake(over: Partial<TenantCheckoutDeps> = {}): { deps: TenantCheckoutDeps; calls: Calls } {
-  const calls: Calls = { created: [], keys: [], expired: [], purchases: [], consents: [], links: [], settled: [] };
+  const calls: Calls = { created: [], keys: [], expired: [], purchases: [], consents: [], links: [], settled: [], acks: [] };
   const deps: TenantCheckoutDeps = {
     request: async () => ({ tenantId: A, host: "books.example.com", signIn: true }),
     checkoutOpen: async () => true,
@@ -67,7 +67,11 @@ function fake(over: Partial<TenantCheckoutDeps> = {}): { deps: TenantCheckoutDep
     subscriptions: async () => [],
     holdsSharedSeat: async () => false,
     trialConfig: async () => ({ monthly: 14, yearly: 21 }),
-    membershipPrice: async () => ({ currency: "GBP", renewal: "£7.99" }),
+    membershipPrice: async () => ({ currency: "GBP", renewal: "£7.99", renewalMinor: 799 }),
+    recordPaymentAck: async (i) => {
+      calls.acks.push(i);
+      return true;
+    },
     now: () => new Date("2026-12-07T10:00:00Z"),
     marketplaceTenantId: MARKET,
     ...over,
@@ -76,9 +80,11 @@ function fake(over: Partial<TenantCheckoutDeps> = {}): { deps: TenantCheckoutDep
 }
 
 const buy = { slug: "wb-a", terms: READER_TERMS_VERSION, consent: CHECKOUT_CONSENTS.workbook.version };
-const join = { plan: "monthly" as const, terms: READER_TERMS_VERSION, consent: CHECKOUT_CONSENTS.membership.version };
+const ACK = { version: PAYMENT_ACK.version, text: "I understand I will pay £7.99 every month until I cancel." };
+const join = { plan: "monthly" as const, terms: READER_TERMS_VERSION, consent: CHECKOUT_CONSENTS.membership.version, payment: ACK as { version: string; text: string } | null };
 
 function nothingHappened(calls: Calls) {
+  expect(calls.acks).toEqual([]);
   expect(calls.created).toHaveLength(0);
   expect(calls.purchases).toHaveLength(0);
   expect(calls.consents).toHaveLength(0);
@@ -219,7 +225,35 @@ describe("tenant membership checkout", () => {
     expect((calls.created[0] as Params).success_url).toBe("https://books.example.com/paid?session_id={CHECKOUT_SESSION_ID}&m=1");
   });
 
-  const cases: [string, Partial<TenantCheckoutDeps>, { terms?: string | null; consent?: string | null } | null, string][] = [
+  it("records the payment acknowledgement against the consent before Stripe (DMCC Act 2024 subscription regime)", async () => {
+    const { deps, calls } = fake();
+    await startTenantMembershipCheckout(join, deps);
+    expect(calls.acks).toEqual([{ userId: USER, consentId: 41, plan: "member_month", amountMinor: 799, currency: "GBP", interval: "month", text: ACK.text }]);
+    expect(calls.created).toHaveLength(1);
+  });
+
+  it("refuses when the acknowledgement does not save, before Stripe", async () => {
+    const { deps, calls } = fake({ recordPaymentAck: async () => false });
+    expect(await startTenantMembershipCheckout(join, deps)).toEqual({ ok: false, reason: "failed" });
+    expect(calls.created).toHaveLength(0);
+  });
+
+  it("shows the key information and the box words for this reader's price and trial", async () => {
+    const { deps } = fake();
+    const q = await tenantMembershipQuote("yearly", USER, [], deps);
+    expect(q?.payment).toEqual({ version: PAYMENT_ACK.version, text: "I understand I will pay £7.99 every year until I cancel." });
+    expect(q?.trialDays).toBe(21);
+    const labels = q?.keyInformation.map((r) => r.label);
+    expect(labels).toEqual(["Plan", "Price", "First payment", "How long", "Price changes", "To cancel", "Reminders", "Cooling-off"]);
+    expect(q?.keyInformation.find((r) => r.label === "First payment")?.value).toContain("28 December 2026");
+    expect(await tenantMembershipQuote("monthly", USER, [], fake({ membershipPrice: async () => ({ currency: "GBP", renewal: null, renewalMinor: null }) }).deps)).toBeNull();
+  });
+
+  const cases: [string, Partial<TenantCheckoutDeps>, { terms?: string | null; consent?: string | null; payment?: { version: string; text: string } | null } | null, string][] = [
+    ["the payment box not ticked", {}, { payment: null }, "payment_ack"],
+    ["the payment box ticked for another price", {}, { payment: { version: PAYMENT_ACK.version, text: "I understand I will pay £1.00 every month until I cancel." } }, "payment_ack_changed"],
+    ["the payment box for an old wording", {}, { payment: { version: "pay-old", text: ACK.text } }, "payment_ack_changed"],
+    ["no price to state in the box", { membershipPrice: async () => ({ currency: "GBP", renewal: null, renewalMinor: null }) }, null, "no_price"],
     ["checkout switched off", { checkoutOpen: async () => false }, null, "closed"],
     ["signed out", { scopedUser: async () => null }, null, "signed_out"],
     ["a two-step account", { scopedUser: async () => ({ userId: USER, email: null, claims: { sub: USER, role: "tenant_reader", akana_tenant: A }, scope: "tenant", tenantId: A, twoStep: true }) }, null, "two_step"],

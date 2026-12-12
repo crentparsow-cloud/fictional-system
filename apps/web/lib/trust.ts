@@ -21,12 +21,12 @@ export const TRUST_CLAIMS: readonly TrustClaim[] = [
   },
   {
     title: "No ad pixels or advertising trackers",
-    body: "Our pages load scripts from Akana only, with one exception. If sign-in with Google is offered, Google's sign-in script runs on the sign-in page and on the sign-in step of a free first unit, and nowhere else. You pay on Stripe's own page. A check in every build fails if any other script source is added.",
-    enforcedBy: ["apps/web/next.config.ts", "scripts/check-csp.mjs", "apps/web/e2e/third-party.spec.ts"],
+    body: "Our pages load scripts from Akana only, with one exception. If sign-in with Google is offered, Google's sign-in script loads only when you press Continue with Google, on the sign-in page or the sign-in step of a free first unit, and nowhere else. You pay on Stripe's own page. A check in every build fails if any other script source is added.",
+    enforcedBy: ["apps/web/next.config.ts", "scripts/check-csp.mjs", "apps/web/e2e/third-party.spec.ts", "apps/web/components/auth/GoogleOneTap.tsx", "apps/web/components/auth/google-on-press.test.ts"],
   },
   {
     title: "Only the cookies we need",
-    body: "Our own cookies keep you signed in and keep sign-in secure. Two of them last ten minutes while you sign in with a code. One more is set only if you ask us not to count your visits. None is for advertising or tracking. If sign-in with Google is offered, Google may use its own cookies on the sign-in page. The cookie statement lists every one.",
+    body: "Our own cookies keep you signed in and keep sign-in secure. Two of them last ten minutes while you sign in with a code. One more is set only if you ask us not to count your visits. None is for advertising or tracking. If you press Continue with Google, Google may use its own cookies from then on. The cookie statement lists every one.",
     enforcedBy: ["apps/web/lib/supabase/server.ts", "apps/web/lib/supabase/proxy.ts", "apps/web/lib/tenant-session-store.ts", "apps/web/app/(auth)/sign-in/action.ts", "apps/web/app/counting/action.ts", "apps/web/csp.mjs", "docs/legal/cookie-statement.md"],
   },
   {
@@ -37,7 +37,7 @@ export const TRUST_CLAIMS: readonly TrustClaim[] = [
   {
     title: "Consent before health or faith information",
     body: "Before your first wellbeing workbook opens, and before your first faith workbook, we ask for your explicit consent to store what you write. If you withdraw it, new answers in those workbooks are not saved. If the wording changes, we ask again.",
-    enforcedBy: ["supabase/migrations/0006_consent.sql", "supabase/migrations/0015_taxonomy_faith_consent.sql", "apps/web/lib/consent.ts", "apps/web/app/(reader)/consent/faith/page.tsx"],
+    enforcedBy: ["supabase/migrations/0006_consent.sql", "supabase/migrations/0015_taxonomy_faith_consent.sql", "apps/web/lib/consent.ts", "apps/web/lib/consent-text.ts", "apps/web/lib/consent-text.test.ts", "apps/web/app/(reader)/consent/faith/page.tsx"],
   },
   {
     title: "Help now, one tap away",
@@ -61,7 +61,7 @@ export const TRUST_CLAIMS: readonly TrustClaim[] = [
   },
   {
     title: "Your work is yours to take or delete",
-    body: "You can download everything you wrote at any time: answers, highlights, notes and check-ins. If you ask to delete your account, any membership is set not to renew straight away, and the account is deleted 7 days later. A membership payment taken after you asked is refunded when the deletion is done. Any customer record our payment provider holds for you is then cleared of your name and contact details. The provider keeps its own record of each card payment, as the law requires of it. Purchase records are kept because tax law requires it. They do not include your work.",
+    body: "You can download everything you wrote at any time: answers, highlights, notes and check-ins. If you ask to delete your account, any membership is set not to renew straight away, and the account is deleted 7 days later. A membership payment taken after you asked is refunded when the deletion is done. Any customer record our payment provider holds for you is then cleared of your name and contact details. The provider keeps its own record of each card payment, as the law requires of it. Purchase records are kept because tax law requires it, for 6 years after the end of the tax year. They do not include your work.",
     enforcedBy: [
       "apps/web/app/api/export/route.ts",
       "apps/web/lib/account-data-server.ts",
@@ -70,6 +70,7 @@ export const TRUST_CLAIMS: readonly TrustClaim[] = [
       "apps/web/lib/deletion-billing.ts",
       "supabase/migrations/0007_account_rights.sql",
       "supabase/migrations/0080_privacy_truth.sql",
+      "supabase/migrations/0088_privacy_consent.sql",
     ],
   },
   {

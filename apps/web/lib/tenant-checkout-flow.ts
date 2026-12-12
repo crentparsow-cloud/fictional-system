@@ -1,8 +1,9 @@
-import { checkoutConsentDecision } from "@/lib/checkout-consent";
+import { checkoutConsentDecision, PAYMENT_ACK, paymentAckDecision, paymentAckText } from "@/lib/checkout-consent";
 import { checkoutIdempotencyKey } from "@/lib/checkout-idempotency";
 import { isFaithWorkbook } from "@/lib/consent";
 import { hasLiveMembership, MEMBERSHIP_PLAN_POINT, portalCustomerId, type SubscriptionRow } from "@/lib/membership";
-import { trialCheckoutNotice, trialEligible, type TrialConfig } from "@/lib/membership-trial";
+import { keyInformationRows, type BillingInterval, type KeyInformationRow } from "@/lib/membership-schedule";
+import { addDaysUtc, trialCheckoutNotice, trialEligible, ukDateWords, type TrialConfig } from "@/lib/membership-trial";
 import type { Price } from "@/lib/pricing";
 import { TENANT_CLAIM, TENANT_READER_ROLE, type JwtClaims, type SessionScope } from "@/lib/session-scope";
 import {
@@ -39,6 +40,12 @@ import type Stripe from "stripe";
  *      not already held (or for a membership: not already a member).
  *   7. A workbook only: the reader's earlier open sessions for the title
  *      are expired (a paid one refuses this checkout as owned).
+ *   7b. A membership only: the key information was shown and the separate
+ *      box "I understand I will pay [price] every [period] until I cancel"
+ *      was ticked, with the words for the price this reader will pay
+ *      (DMCC Act 2024 subscription regime, from 1 January 2027). The
+ *      acknowledgement is recorded against the consent (0087) before Stripe
+ *      is called, as on the Akana site.
  *   8. The consent is recorded (the database checks 1, 3, 4 and 6 again
  *      and counts the hour's checkouts), then the session is created with
  *      an idempotency key, the consent is linked and the pending purchase
@@ -137,8 +144,10 @@ export interface TenantCheckoutDeps {
   subscriptions(userId: string): Promise<SubscriptionRow[] | null>;
   holdsSharedSeat(userId: string): Promise<boolean | null>;
   trialConfig(): Promise<TrialConfig>;
-  /** The renewal price as words, for the trial notice. Null when it cannot be formatted. */
-  membershipPrice(plan: TenantMembershipPlan, userId: string): Promise<{ currency: string; renewal: string | null } | null>;
+  /** The renewal price as words and in minor units, for the key information, the payment box and the trial notice. Null when it cannot be worked out. */
+  membershipPrice(plan: TenantMembershipPlan, userId: string): Promise<{ currency: string; renewal: string | null; renewalMinor?: number | null } | null>;
+  /** public.record_subscription_payment_ack (0087), with the service role. False when it did not save. */
+  recordPaymentAck(i: { userId: string; consentId: number; plan: string; amountMinor: number; currency: string; interval: BillingInterval; text: string }): Promise<boolean>;
   now(): Date;
   marketplaceTenantId: string;
 }
@@ -281,6 +290,43 @@ export interface TenantMembershipInput {
   from?: string | null;
   terms?: string | null;
   consent?: string | null;
+  /** The payment box: the version and the words shown beside it. Null or absent when not ticked. */
+  payment?: { version: string; text: string } | null;
+}
+
+export interface TenantMembershipQuote {
+  price: string;
+  amountMinor: number;
+  currency: string;
+  interval: BillingInterval;
+  trialDays: number;
+  keyInformation: KeyInformationRow[];
+  payment: { version: string; text: string };
+}
+
+const TENANT_PLAN_NAMES: Readonly<Record<TenantMembershipPlan, string>> = { monthly: "Monthly", yearly: "Annual" };
+
+/**
+ * What this reader would pay for the plan on this site, the key information
+ * and the exact words of the payment box. The join page shows it; the start
+ * below works it out again and refuses words that do not match. Null when the
+ * price cannot be worked out, so nothing is offered.
+ */
+export async function tenantMembershipQuote(plan: TenantMembershipPlan, userId: string, rows: readonly SubscriptionRow[], deps: TenantCheckoutDeps): Promise<TenantMembershipQuote | null> {
+  const price = await deps.membershipPrice(plan, userId);
+  if (!price || !price.renewal || typeof price.renewalMinor !== "number" || price.renewalMinor <= 0) return null;
+  const interval: BillingInterval = plan === "yearly" ? "year" : "month";
+  const trialDays = trialEligible(rows.length) ? (await deps.trialConfig())[plan] : 0;
+  const firstPaymentDate = trialDays > 0 ? ukDateWords(addDaysUtc(deps.now(), trialDays)) : null;
+  return {
+    price: price.renewal,
+    amountMinor: price.renewalMinor,
+    currency: price.currency,
+    interval,
+    trialDays,
+    keyInformation: keyInformationRows({ planName: TENANT_PLAN_NAMES[plan], price: price.renewal, interval, trialDays, firstPaymentDate }),
+    payment: { version: PAYMENT_ACK.version, text: paymentAckText(price.renewal, interval) },
+  };
 }
 
 export async function startTenantMembershipCheckout(input: TenantMembershipInput, deps: TenantCheckoutDeps): Promise<TenantCheckoutResult> {
@@ -297,14 +343,27 @@ export async function startTenantMembershipCheckout(input: TenantMembershipInput
   if (seat) return no("member");
   const from = input.from ? ((await deps.listing(r.req.tenantId, input.from))?.slug ?? null) : null;
 
-  const price = await deps.membershipPrice(input.plan, r.reader.userId);
-  if (!price) return no("no_price");
-  const days = trialEligible(rows.length) ? (await deps.trialConfig())[input.plan] : 0;
-  const notice = days > 0 ? trialCheckoutNotice(input.plan, days, price.renewal, deps.now()) : null;
+  const quote = await tenantMembershipQuote(input.plan, r.reader.userId, rows, deps);
+  if (!quote) return no("no_price");
+  // 7b: the box, with the words for this price. Not ticked, or ticked for other words, is refused.
+  const ack = paymentAckDecision(input.payment ?? null, quote.payment.text);
+  if (!ack.ok) return no(ack.code === "payment_ack_changed" ? "payment_ack_changed" : "payment_ack");
+  const days = quote.trialDays;
+  const notice = days > 0 ? trialCheckoutNotice(input.plan, days, quote.price, deps.now()) : null;
 
   const consentId = await deps.recordConsent({ userId: r.reader.userId, tenantId: r.req.tenantId, kind: "membership", version: r.consentVersion, workbookId: null, plan: MEMBERSHIP_PLAN_POINT[input.plan] });
   if (consentId === "busy") return no("busy");
   if (consentId === null) return no("failed");
+  const acked = await deps.recordPaymentAck({
+    userId: r.reader.userId,
+    consentId,
+    plan: MEMBERSHIP_PLAN_POINT[input.plan],
+    amountMinor: quote.amountMinor,
+    currency: quote.currency.toUpperCase(),
+    interval: quote.interval,
+    text: ack.text,
+  });
+  if (!acked) return no("failed");
 
   const params = tenantMembershipSessionParams({
     userId: r.reader.userId,
@@ -319,7 +378,7 @@ export async function startTenantMembershipCheckout(input: TenantMembershipInput
     customerId: portalCustomerId(rows),
     urls: tenantMembershipUrls(r.origin, from),
     trial: notice ? { days, notice } : null,
-    yearlyTotal: input.plan === "yearly" ? price.renewal : null,
+    yearlyTotal: input.plan === "yearly" ? quote.price : null,
     expiresAt: tenantSessionExpiresAt(deps.now()),
   });
   return finish(deps, r, consentId, params, "membership", {
@@ -330,7 +389,7 @@ export async function startTenantMembershipCheckout(input: TenantMembershipInput
     kind: "membership",
     pricePointId: MEMBERSHIP_PLAN_POINT[input.plan],
     // The real amount is copied from the session when it completes.
-    currency: price.currency,
+    currency: quote.currency,
     amountMinor: 0,
   });
 }
