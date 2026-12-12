@@ -28,6 +28,8 @@ import { SharedSeatLink } from "@/components/you/SharedSeatLink";
 import { partnerNoticeText, type PartnerRow } from "@/lib/partner";
 import { createUserClient } from "@/lib/supabase/server";
 import { resumeMembership } from "./membership/cancel/actions";
+import { setOffers } from "./offers-actions";
+import { offersNotice } from "@/lib/marketing-optout";
 import { cancelDeletion, leaveSharedMembership, removeSharedMember, requestDeletion, withdrawFaithConsent, withdrawHealthConsent } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -72,6 +74,15 @@ export default async function YouPage({ searchParams }: Props) {
     : { data: null, error: null };
   const showFaithConsent = Boolean(session) && !faithError;
   const faithConsentAt = (faithRow as { faith_consent_at: string | null } | null)?.faith_consent_at ?? null;
+
+  // Offers by email (0088): the reader's own opt-out row, under RLS (0055).
+  // Left out if it cannot be read rather than guessed at.
+  const { data: optoutRow, error: optoutError } = session
+    ? await supabase.from("marketing_optouts").select("user_id").eq("user_id", session.userId).maybeSingle()
+    : { data: null, error: null };
+  const showOffers = Boolean(session) && !optoutError;
+  const offersOff = Boolean(optoutRow);
+  const offersMessage = offersNotice(params.offers);
 
   // Membership (F-097): the reader's own subscription rows under RLS (0009).
   // If they cannot be read, the section is left out rather than guessed at.
@@ -135,7 +146,7 @@ export default async function YouPage({ searchParams }: Props) {
     : { data: null, error: null };
   const { data: replyRows } =
     session && partnerRow
-      ? await supabase.from("partner_replies").select("body, created_at").order("created_at", { ascending: false }).limit(5)
+      ? await supabase.from("partner_replies").select("id, body, created_at").order("created_at", { ascending: false }).limit(5)
       : { data: null };
   const showPartner = Boolean(session) && !partnerError;
 
@@ -305,6 +316,30 @@ export default async function YouPage({ searchParams }: Props) {
 
       {/* Email reminders, the daily review, the welcome-back note and the calendar link (4.3, 4.7, 4.8, 4.9). */}
       {session ? <TodaySettings userId={session.userId} notice={typeof params.today === "string" ? params.today : undefined} /> : null}
+
+      {/* Offers by email (0088, PECR reg 22). Service emails are not affected. */}
+      {showOffers ? (
+        <section className="you-section" id="offers" aria-labelledby="you-offers">
+          <h2 id="you-offers">Offers by email</h2>
+          {offersMessage ? (
+            <p className="note" role="status">
+              {offersMessage}
+            </p>
+          ) : null}
+          {offersOff ? (
+            <p>We do not send you offers by email.</p>
+          ) : (
+            <p>If you have bought from us, we may email you about membership now and then. Every one has an unsubscribe link.</p>
+          )}
+          <p className="small muted">This does not change receipts, renewal reminders or other emails about your account. The newsletter has its own sign-up.</p>
+          <form action={setOffers}>
+            <input type="hidden" name="offers" value={offersOff ? "on" : "off"} />
+            <button type="submit" className="btn secondary">
+              {offersOff ? "Send me offers again" : "Do not send me offers"}
+            </button>
+          </form>
+        </section>
+      ) : null}
 
       {/* Then and now (3.10): the reader's own check-ins, each one deletable. */}
       {session ? <ThenNowHistory userId={session.userId} /> : null}
