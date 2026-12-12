@@ -94,3 +94,16 @@ describe("plan cards", () => {
     expect(a).toMatch(/do not have to give a reason/);
   });
 });
+
+describe("pricing FAQ, round 3 part B", () => {
+  it("says nothing loads from Google until Continue with Google is pressed (L2 built this)", () => {
+    const a = FAQ.find((f) => f.q === "Do you track me?")!.a;
+    expect(a).toContain("nothing loads from Google until you press Continue with Google");
+    expect(a).not.toContain("loads on the sign-in page");
+  });
+
+  it("states the reminder and the new 14 days when a lower price ends (0090)", () => {
+    expect(FAQ.find((f) => f.q === "When am I charged?")!.a).toContain("1 to 7 days before your first payment at the full price");
+    expect(FAQ.find((f) => f.q === "What if I cancel soon after paying?")!.a).toContain("14 days again from your first payment at the full price");
+  });
+});

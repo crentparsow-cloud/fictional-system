@@ -181,6 +181,8 @@ export const PARTNER_NOTICES = {
   "deletion-pending": "Your account is scheduled for deletion, so new invitations are off.",
   "rate-limited": "You can send three invitations a month. Please try again later.",
   "note-invalid": "Please keep the note short, with no links, email addresses or phone numbers.",
+  // 0091: staff switched off notes for this account after a report.
+  "note-stopped": "Notes to your partner are switched off for your account. Save without a note, or contact us.",
   failed: "We're sorry. That did not work just now. Nothing has changed. Please try again.",
 } as const;
 export type PartnerNotice = keyof typeof PARTNER_NOTICES;

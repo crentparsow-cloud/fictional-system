@@ -109,7 +109,7 @@ export function planCards(input: PricingInput): PlanCard[] {
       billing: `${total} once a year, until you cancel. The monthly figure is the yearly price divided by twelve.`,
       terms: [
         ...(trialTerm("yearly", input.trial.yearly, total) ? [trialTerm("yearly", input.trial.yearly, total)!] : []),
-        "Renews once a year, automatically, until you cancel. We email you before each renewal.",
+        "Renews once a year, automatically, until you cancel. We email you 21 to 30 days and again 3 to 7 days before each renewal.",
         COOLING_YEARLY,
         CANCEL_TERMS,
       ],
@@ -129,7 +129,7 @@ export function planCards(input: PricingInput): PlanCard[] {
       billing: `${price} each month, until you cancel.`,
       terms: [
         ...(trialTerm("monthly", input.trial.monthly, price) ? [trialTerm("monthly", input.trial.monthly, price)!] : []),
-        "Renews every month, automatically, until you cancel. We email you every six months with the price and the next payment date.",
+        "Renews every month, automatically, until you cancel. We email you every six months, 3 to 14 days before a payment, with the price and the next payment date.",
         COOLING,
         CANCEL_TERMS,
       ],
@@ -169,7 +169,7 @@ export function planCards(input: PricingInput): PlanCard[] {
       billing: `${total} once a year for two people, until you cancel. The monthly figure is the yearly price divided by twelve.`,
       terms: [
         "One person pays and owns the membership. The second person joins from a link, and each of you keeps your own answers private to you.",
-        "Renews once a year, automatically, until you cancel. We email you before each renewal. If the person who pays cancels, you both lose access at the end of the paid period.",
+        "Renews once a year, automatically, until you cancel. We email you 21 to 30 days and again 3 to 7 days before each renewal. If the person who pays cancels, you both lose access at the end of the paid period.",
         COOLING_YEARLY,
         CANCEL_TERMS,
       ],
@@ -229,11 +229,11 @@ export interface Faq {
 export const FAQ: readonly Faq[] = [
   {
     q: "Can I cancel?",
-    a: "Yes, at any time. Go to You, then Cancel membership, then press Cancel. That is two taps. You do not have to give a reason. You can also write to support and say you want to cancel, and we will do it. We email you to confirm as soon as it is done. You keep access until the end of the period you have paid for, and nothing more is charged.",
+    a: "Yes, at any time. Go to You, then Cancel membership, then press Cancel. That is two taps. You do not have to give a reason. You can also write to support and say you want to cancel, and we will do it. We email you to confirm as soon as it is done, and within 24 hours at the latest. You keep access until the end of the period you have paid for, and nothing more is charged.",
   },
   {
     q: "What if I cancel soon after paying?",
-    a: "If you cancel within 14 days of your first payment, or of a yearly renewal, your membership ends that day and you are refunded for the days you have not used. With a trial, the 14 days start from the first payment after the trial. The refund goes back to the card you paid with and the email we send says how much. If you cancel during a trial, you are not charged.",
+    a: "If you cancel within 14 days of your first payment, or of a yearly renewal, your membership ends that day and you are refunded for the days you have not used. With a trial, the 14 days start from the first payment after the trial. If you joined at a lower price for a time, such as the student price or a code, you get 14 days again from your first payment at the full price. The refund goes back to the card you paid with and the email we send says how much. We email you on the day each new 14 days starts. If you cancel during a trial, you are not charged.",
   },
   {
     q: "What happens to my answers if I cancel?",
@@ -245,7 +245,7 @@ export const FAQ: readonly Faq[] = [
   },
   {
     q: "When am I charged?",
-    a: "The first payment date is shown before you pay. A membership that starts with a trial takes nothing until the trial ends, and we email you three days before. After that it renews each month or each year until you cancel.",
+    a: "The first payment date is shown before you pay. A membership that starts with a trial takes nothing until the trial ends, and we email you 2 to 3 days before. After that it renews each month or each year until you cancel. If you pay a lower price for a time, we email you 1 to 7 days before your first payment at the full price. Before you pay, the last step shows the key information and asks you to confirm the price you will pay each month or year.",
   },
   {
     q: "Is there a free week?",
@@ -253,6 +253,6 @@ export const FAQ: readonly Faq[] = [
   },
   {
     q: "Do you track me?",
-    a: "No. There are no advertising trackers or pixels on Akana, and no analytics cookies. We count page visits ourselves, without a cookie or a profile, and you can turn that off on the What we count page. If sign-in with Google is offered, Google's sign-in script loads on the sign-in page. If error reporting is switched on, a report of a page error goes to our error-tracking provider, without your answers, email address or IP address. The cookie statement has the details.",
+    a: "No. There are no advertising trackers or pixels on Akana, and no analytics cookies. We count page visits ourselves, without a cookie or a profile, and you can turn that off on the What we count page. If sign-in with Google is offered, nothing loads from Google until you press Continue with Google on the sign-in page. If error reporting is switched on, a report of a page error goes to our error-tracking provider, without your answers, email address or IP address. The cookie statement has the details.",
   },
 ];

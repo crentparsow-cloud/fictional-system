@@ -304,6 +304,15 @@ describe("invoice.paid and invoice.payment_failed", () => {
     expect(again.notify).toBeUndefined();
   });
 
+  it("records what the discounts took off, so the end of a lower price is seen (0090)", async () => {
+    const m = await seeded();
+    await handleStripeEvent(event("invoice.paid", invoice({ total_discount_amounts: [{ amount: 400, discount: "di_1" }] }), "evt_d"), new FakePurchases(), m);
+    expect(m.invoices.get("in_1")).toMatchObject({ discountMinor: 400 });
+    const m2 = await seeded();
+    await handleStripeEvent(event("invoice.paid", invoice(), "evt_d2"), new FakePurchases(), m2);
+    expect(m2.invoices.get("in_1")).toMatchObject({ discountMinor: 0 });
+  });
+
   it("asks for the failed-payment email once per invoice, with no title in it", async () => {
     const m = await seeded();
     const out = await handleStripeEvent(event("invoice.payment_failed", invoice({ amount_paid: 0 }), "evt_f1"), new FakePurchases(), m);
@@ -450,6 +459,8 @@ describe("invoice.upcoming: renewal reminders (DMCC subscription regime)", () =>
       claim: (k: string) => (claimed.has(k) ? false : (claimed.add(k), true)),
       release: (k: string) => void claimed.delete(k),
       log: () => {},
+      // Five days before the renewal: inside the 3 to 7 day window (lib/membership-schedule.ts).
+      now: new Date("2028-01-10T00:00:00Z"),
       transport: async (msg: OutboundMessage) => {
         if (fail) return { ok: false as const, error: "down" };
         sent.push(msg);
@@ -473,6 +484,24 @@ describe("invoice.upcoming: renewal reminders (DMCC subscription regime)", () =>
     expect(msg.text).toContain("go to You, then Cancel membership before 15 January 2028");
     expect(msg.text).toContain("https://akana.test/you#membership");
     expect(msg.text).not.toMatch(/\bpass\b/i);
+  });
+
+  it("drops a renewal_notice that arrives outside the 3 to 7 day window, so Stripe's setting cannot move the reminder", async () => {
+    const claimed = new Set<string>();
+    const sent: OutboundMessage[] = [];
+    const deps = {
+      env: { EMAIL_MODE: "live", EMAIL_FROM: "Akana <hello@akana.test>", POSTAL_ADDRESS: "Akana Ltd, 1 Example Street, Edinburgh" },
+      claim: (k: string) => (claimed.has(k) ? false : (claimed.add(k), true)),
+      release: (k: string) => void claimed.delete(k),
+      log: () => {},
+      transport: async (msg: OutboundMessage) => (sent.push(msg), { ok: true as const, id: "re_1" }),
+      now: new Date("2027-12-16T00:00:00Z"),
+    };
+    const out = await handleStripeEvent(event("invoice.upcoming", upcoming()), new FakePurchases(), membershipWith(yearly()));
+    const r = await sendMembershipNotice(out.notify!, "https://akana.test", deps);
+    expect(r).toMatchObject({ status: "skipped", reason: "outside_window" });
+    expect(claimed.size).toBe(0);
+    expect(sent).toHaveLength(0);
   });
 
 });
