@@ -8,6 +8,9 @@ import { createUserClient } from "@/lib/supabase/server";
 import { GroupLicenceForm, SignupForm, SmallOrgForm } from "@/components/org/StartForms";
 import { groupLicenceCard, PILOT_AND_REFUND_TEXT, priceOf, SMALL_ORG_PLAN, smallOrgCard } from "@/lib/org-plans";
 import { loadPackTitles, loadPlanPrices } from "@/lib/org-plans-server";
+import { ORG_DPA_PATH, ORG_TERMS_NOT_IN_FORCE, ORG_TERMS_PATH } from "@/lib/org-terms";
+import { loadOrgTermsCurrent } from "@/lib/org-terms-server";
+import { loadGroupPlanPrice } from "@/lib/org-payment-ack-server";
 
 export const metadata: Metadata = { title: "Start an organisation", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -19,23 +22,32 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
  * Self-serve sign-up for a Group or a small Teams plan (F-226). Behind the
  * org_self_serve feature flag, off until Crent sets prices. While it is
  * off, or a plan has no price id, this page says "Talk to us" and offers
- * nothing to buy. No price is ever written here: Stripe Checkout shows it.
+ * nothing to buy. The Group plan's last step shows its price from Stripe;
+ * the team plans' price is shown by Stripe Checkout.
  *
  * PR-06: the forms keep what was typed and say which answer needs fixing
  * (components/org/StartForms.tsx). MO-08: the group licence asks for access
  * to start now, as a single workbook does. PR-16: the band plans are withdrawn.
+ * 0089: each form shows the organisation terms and the DPA in force and asks
+ * for a tick before payment. With no version in force, no form is shown.
+ * 0090: the Group plan's price per place is read from Stripe, so the form can
+ * show the key information and the payment box for the total (the Group plan
+ * is a consumer subscription). Without it the Group plan is not offered.
  */
 export default async function OrgStartPage({ searchParams }: { searchParams: Search }) {
   const sp = await searchParams;
   const supabase = await createUserClient();
   const { data: open } = await supabase.rpc("org_self_serve_open");
-  const groupPriced = orgPriceId("group_member_month") !== null;
+  // 0090: the Group plan is offered only when its monthly price per place can be read, for the key information.
+  const groupPrice = orgPriceId("group_member_month") !== null ? await loadGroupPlanPrice() : null;
+  const groupPriced = groupPrice !== null;
   const teamsPriced = orgPriceId("teams_seat_month") !== null || orgPriceId("teams_seat_year") !== null;
   const prices = await loadPlanPrices();
   const small = smallOrgCard(prices);
   const smallPrice = priceOf(prices, SMALL_ORG_PLAN);
   const licence = groupLicenceCard(prices);
   const anyPriced = groupPriced || teamsPriced || small !== null || licence !== null;
+  const terms = await loadOrgTermsCurrent();
 
   if (one(sp.done) === "group") {
     return (
@@ -65,12 +77,18 @@ export default async function OrgStartPage({ searchParams }: { searchParams: Sea
     );
   }
 
-  if (open !== true || !anyPriced) {
+  if (open !== true || !anyPriced || !terms) {
     return (
       <section className="card auth-card">
         <h1>{brand.name} for organisations</h1>
         <p>{orgPrivacyLine(brand.name)}</p>
-        <p>Sign-up for groups and teams is not open yet. {TALK_TO_US} and we will set you up.</p>
+        <p>
+          {open === true && anyPriced && !terms ? `${ORG_TERMS_NOT_IN_FORCE} ` : "Sign-up for groups and teams is not open yet. "}
+          {TALK_TO_US} and we will set you up.
+        </p>
+        <p className="muted small">
+          You can read the <Link href={ORG_TERMS_PATH}>organisation terms</Link> and the <Link href={ORG_DPA_PATH}>data processing agreement</Link> now.
+        </p>
         <p>
           <Link className="btn" href="/contact">
             {TALK_TO_US}
@@ -99,8 +117,10 @@ export default async function OrgStartPage({ searchParams }: { searchParams: Sea
       ) : !(groupPriced || teamsPriced) ? null : (
         <SignupForm
           bounds={SELF_SERVE_BOUNDS}
+          groupPrice={groupPrice}
           plans={{ group: groupPriced, teamsMonthly: orgPriceId("teams_seat_month") !== null, teamsYearly: orgPriceId("teams_seat_year") !== null }}
           talkToUs={TALK_TO_US}
+          terms={terms}
         />
       )}
       {session && small && smallPrice ? (
@@ -112,10 +132,11 @@ export default async function OrgStartPage({ searchParams }: { searchParams: Sea
           minSeats={smallPrice.minSeats ?? 5}
           maxSeats={smallPrice.maxSeats ?? 50}
           refundText={PILOT_AND_REFUND_TEXT.small}
+          terms={terms}
         />
       ) : null}
       {session && licence && titles.length > 0 ? (
-        <GroupLicenceForm heading={licence.heading} primary={licence.primary} lines={licence.lines} titles={titles} from="org" />
+        <GroupLicenceForm heading={licence.heading} primary={licence.primary} lines={licence.lines} titles={titles} from="org" terms={terms} />
       ) : null}
     </section>
   );
