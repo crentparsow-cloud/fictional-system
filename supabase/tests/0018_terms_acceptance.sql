@@ -14,15 +14,15 @@ insert into public.organisations (id, kind, legal_name, display_name, slug, coun
 insert into public.org_members (org_id, user_id, role) values
   ('a18a18a1-0000-0000-0000-00000000f001', 'a18a18a1-0000-0000-0000-0000000000c1', 'owner');
 
--- The current version (reader-1.0, migration 0085) is public, in force and not a draft.
+-- The current version (reader-1.1, migration 0087) is public, in force and not a draft.
 set local role anon;
 do $$ declare v text; d boolean; n int; begin
   select version, is_draft into v, d from public.current_terms('reader_terms');
-  if v is distinct from 'reader-1.0' or d is not false then raise exception 'reader terms 1.0 not current: % %', v, d; end if;
+  if v is distinct from 'reader-1.1' or d is not false then raise exception 'reader terms 1.1 not current: % %', v, d; end if;
   select count(*) into n from public.terms_versions;
   if n < 1 then raise exception 'anon cannot read the terms register'; end if;
   begin
-    perform public.accept_terms('reader_terms', 'reader-1.0', 'signup');
+    perform public.accept_terms('reader_terms', 'reader-1.1', 'signup');
     raise exception 'anon accepted terms';
   exception when insufficient_privilege then null; end;
   begin
@@ -41,16 +41,16 @@ savepoint s1;
 select test_as('a18a18a1-0000-0000-0000-0000000000a1');
 do $$ declare r record; n int; begin
   select * into r from public.terms_status('reader_terms');
-  if r.current_version <> 'reader-1.0' or r.accepted_version is not null or r.needs_acceptance is not true then
+  if r.current_version <> 'reader-1.1' or r.accepted_version is not null or r.needs_acceptance is not true then
     raise exception 'fresh reader status wrong: %', r;
   end if;
 
-  perform public.accept_terms('reader_terms', 'reader-1.0', 'signup');
+  perform public.accept_terms('reader_terms', 'reader-1.1', 'signup');
   select * into r from public.terms_status('reader_terms');
-  if r.accepted_version <> 'reader-1.0' or r.needs_acceptance then raise exception 'acceptance not recorded: %', r; end if;
+  if r.accepted_version <> 'reader-1.1' or r.needs_acceptance then raise exception 'acceptance not recorded: %', r; end if;
 
   -- accepting at checkout adds a row, it does not replace one
-  perform public.accept_terms('reader_terms', 'reader-1.0', 'checkout', '00000000-0000-0000-0000-00000000000a');
+  perform public.accept_terms('reader_terms', 'reader-1.1', 'checkout', '00000000-0000-0000-0000-00000000000a');
   select count(*) into n from public.terms_acceptances;
   if n <> 2 then raise exception 'reader A sees % acceptance rows, expected 2', n; end if;
   select count(*) into n from public.terms_acceptances where not was_draft and context = 'checkout';
@@ -62,15 +62,15 @@ do $$ declare r record; n int; begin
     raise exception 'an unknown version was accepted';
   exception when sqlstate 'AKT02' then null; end;
   begin
-    perform public.accept_terms('reader_terms', 'reader-1.0', 'sideways');
+    perform public.accept_terms('reader_terms', 'reader-1.1', 'sideways');
     raise exception 'an unknown context was accepted';
   exception when sqlstate 'AKT03' then null; end;
   begin
-    perform public.accept_terms('reader_terms', 'reader-1.0', 'business');
+    perform public.accept_terms('reader_terms', 'reader-1.1', 'business');
     raise exception 'reader terms accepted in a business context';
   exception when sqlstate 'AKT03' then null; end;
   begin
-    perform public.accept_terms('reader_terms', 'reader-1.0', 'signup', null, 'a18a18a1-0000-0000-0000-00000000f001');
+    perform public.accept_terms('reader_terms', 'reader-1.1', 'signup', null, 'a18a18a1-0000-0000-0000-00000000f001');
     raise exception 'reader terms accepted for an organisation';
   exception when sqlstate 'AKT03' then null; end;
 
@@ -89,7 +89,7 @@ do $$ declare r record; n int; begin
   exception when insufficient_privilege then null; end;
   begin
     insert into public.terms_acceptances (user_id, doc, version, context, was_draft)
-    values ('a18a18a1-0000-0000-0000-0000000000a1', 'reader_terms', 'reader-1.0', 'signup', false);
+    values ('a18a18a1-0000-0000-0000-0000000000a1', 'reader_terms', 'reader-1.1', 'signup', false);
     raise exception 'a reader inserted an acceptance directly';
   exception when insufficient_privilege then null; end;
 end $$;
@@ -104,7 +104,7 @@ reset role;
 select test_as('a18a18a1-0000-0000-0000-0000000000a1');
 do $$ declare r record; begin
   select * into r from public.terms_status('reader_terms');
-  if r.current_version <> 'reader-2026-11' or r.accepted_version <> 'reader-1.0' or r.needs_acceptance is not true then
+  if r.current_version <> 'reader-2026-11' or r.accepted_version <> 'reader-1.1' or r.needs_acceptance is not true then
     raise exception 're-ask not triggered: %', r;
   end if;
   perform public.accept_terms('reader_terms', 'reader-2026-11', 'reask');
@@ -116,11 +116,11 @@ reset role;
 -- Versions are append only, even for the table owner path through a client role.
 do $$ begin
   begin
-    update public.terms_versions set summary = 'changed' where version = 'reader-1.0';
+    update public.terms_versions set summary = 'changed' where version = 'reader-1.1';
     raise exception 'a terms version was edited';
   exception when insufficient_privilege then null; end;
   begin
-    delete from public.terms_versions where version = 'reader-1.0';
+    delete from public.terms_versions where version = 'reader-1.1';
     raise exception 'a terms version was deleted';
   exception when insufficient_privilege then null; end;
 end $$;

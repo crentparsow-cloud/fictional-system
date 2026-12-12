@@ -562,6 +562,9 @@ do $$ begin
     execute $q$update public.retention_periods set days = null where key = 'audit_log'$q$;
   end if;
 end $$;
+-- 0088 sets the takedown period to 72 months, as the privacy notice says.
+-- This block checks the switched-off path of 0076, so it switches it off again.
+update public.retention_periods set months = null where key = 'takedown_notices';
 
 -- The defaults. The audit log and takedown notices start switched off.
 do $$ begin
@@ -664,6 +667,20 @@ end $$;
 do $$ declare v text; begin
   v := pg_get_functiondef('app.prune_retention()'::regprocedure);
   v := regexp_replace(v, 'delete from public\.terms_acceptances where erased_at is not null and erased_at < now\(\) - p;', '', 'g');
+  -- From 0091 organisation terms records go 72 months after the organisation
+  -- (or, for an order never completed, the account) was deleted, and no
+  -- others: 0091_governance_safety.sql tests that.
+  v := regexp_replace(v, 'delete from public\.org_terms_acceptances where erased_at is not null and erased_at < now\(\) - p;', '', 'g');
+  -- From 0088 purchase rows are never deleted, but 6 years after the end of
+  -- their tax year the account and Stripe references are cleared. Those
+  -- updates are allowed and nothing else: 0088_privacy_consent.sql tests them.
+  if v ~* 'delete from public\.(bundle_purchases|purchases|subscription_invoices|gift_memberships)' then raise exception 'the prune must never delete a purchase'; end if;
+  v := regexp_replace(v, 'update public\.purchases\s+set user_id = null, stripe_payment_intent_id = null, stripe_subscription_id = null,\s+stripe_checkout_session_id = ''pruned:'' \|\| id::text', '', 'g');
+  v := regexp_replace(v, 'update public\.bundle_purchases\s+set user_id = null, stripe_payment_intent_id = null,\s+stripe_checkout_session_id = ''pruned:'' \|\| id::text', '', 'g');
+  v := regexp_replace(v, 'update public\.subscription_invoices set user_id = null\s+where coalesce\(paid_at, failed_at, created_at\) < v_before and user_id is not null', '', 'g');
+  -- Review 3 (R3-02): a running membership's first purchase is left linked; the test names that one guard.
+  v := regexp_replace(v, 'where s\.stripe_subscription_id = purchases\.stripe_subscription_id', '', 'g');
+  v := regexp_replace(v, '(n_purchases|''purchases_anonymised''|''purchases''|Membership invoices keep Stripe''s invoice number)', '', 'g');
   if v ~* '(answers|purchases|entitlements|ledger|payout|invoice|terms_accept|enrolments|progress)' then
     raise exception 'the prune names a table it must never touch';
   end if;
