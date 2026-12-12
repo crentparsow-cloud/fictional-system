@@ -1,6 +1,6 @@
 # Privacy notice
 
-Version 1.0. Last updated 11 December 2026.
+Version 1.0. Last updated 12 December 2026.
 
 This notice explains what personal information Akana collects, why we use it, how long we keep it and what rights you have. It covers readers, visitors to our sites, people who join through an organisation, and people a reader or buyer tells us about, such as a reading buddy or the person receiving a gift. It follows the UK GDPR and the Data Protection Act 2018.
 
@@ -26,13 +26,13 @@ Contact for anything about your data: [support email]. You can also use our cont
 
 **Purchases, memberships, gifts and bundles.** What you bought, when, how much you paid and the tax charged. Our payment provider, Stripe, collects your card details on its own page. We never see your full card number. If you ask for the student price, we keep the ending of your academic email address (the part after the @) and a protected form of the address, not the address itself. Lawful basis: performing our contract, and our legal duty to keep tax and accounting records.
 
-**Consents and acceptances.** Which version of our terms you accepted, which checkout statements you ticked (for example, that you asked for access to start straight away), and when you gave or withdrew health or faith consent. Lawful basis: our legal duty to be able to show that consent was given, and our legitimate interest in being able to show what you agreed to.
+**Consents and acceptances.** Which version of our terms you accepted, which checkout statements you ticked (for example, that you asked for access to start straight away), the words of the box you ticked to confirm you will pay for a membership until you cancel, with the price and how often, and when you gave or withdrew health or faith consent. If you order for an organisation, or accept a new version of the organisation terms for one, which versions of the organisation terms and data processing agreement were accepted, for which organisation, by whom and when. Lawful basis: our legal duty to be able to show that consent was given, and our legitimate interest in being able to show what you agreed to.
 
 **Emails we send you.**
 
 - Service emails: sign-in links and codes, receipts, membership and renewal notices, and notices about your account. These are part of the service, so they cannot be turned off. Lawful basis: performing our contract, and our legal duties where the law requires a notice.
 - Reminders and progress emails: sent only on the days and at the time you choose for a programme on Today, and off until you choose. You can change or stop them in You at any time. Lawful basis: your consent.
-- An occasional note after you stop: if you bought a workbook from us or had a monthly membership that has ended, we may send you a short note about Akana, at most once a season. We never send it to anyone who has a wellbeing workbook, or to a yearly member. Every one has a one-click unsubscribe link. Lawful basis: our legitimate interest in telling past customers about our own service, as the law allows for existing customers who have not said no.
+- An occasional note after you stop: if you bought a workbook from us or had a monthly membership that has ended, we may send you a short note about Akana, at most once a season. We never send it to anyone who has a wellbeing workbook, or to a yearly member. You can say no when you create your account, by ticking "Do not send me offers by email", and at any time in You under "Offers by email". Every one also has a one-click unsubscribe link. Once you have said no, we do not send it. Lawful basis: our legitimate interest in telling past customers about our own service, as the law allows for existing customers who have not said no.
 - The newsletter: sent only if you sign up for it and confirm your address from the email we send. Every issue has an unsubscribe link. Lawful basis: your consent.
 
 Our emails never name the workbook you are using.
@@ -45,7 +45,9 @@ Our emails never name the workbook you are using.
 
 **Error reports.** If a page or our server fails, we may send an error report to Sentry, our error tracking provider. Before it leaves us we remove request contents, cookies, internet addresses, query strings, email addresses and anything that looks like an answer. The report keeps your account number and the page address. We do not record your screen or your session. Lawful basis: our legitimate interest in finding and fixing faults.
 
-**When you contact us.** What you send through the contact form, by email, through a "report a concern" button or with a copyright notice. Lawful basis: our legitimate interest in answering you, performing our contract where it is about your account, and our legal duties where your message is a data protection request.
+**When you contact us.** What you send through the contact form, by email, through a "report a concern" or "report it" link or with a copyright notice. Lawful basis: our legitimate interest in answering you, performing our contract where it is about your account, and our legal duties where your message is a data protection request.
+
+**Reports and safety action.** A few features let one person send words to another: a gift message, a check-in note or reply, and the name on a shared certificate. If someone reports one, or we find a problem, our team may remove it, switch off that feature for the sender, or suspend the account, and may later restore it. We keep a record of what we did, which message or link it was about (by reference, not a copy of the words), the reason we gave, a short staff note, who acted, when, and when we emailed the person. We email the sender, or the account holder, to say what we did and why. We do not tell them who reported it. Lawful basis: our legitimate interests in keeping people safe and enforcing our terms, and our legal duties under the Online Safety Act 2023.
 
 **If you are an author or publisher.** Your name, legal name, contact details, the profile you publish, the licence you signed and when, and your royalty statements. Stripe runs your payout account and checks your identity under its own terms. Lawful basis: performing our contract with you, and our legal duty to keep tax and accounting records.
 
@@ -83,12 +85,12 @@ We use these service providers. They act on our instructions, under contracts th
 These others receive information as separate organisations, under their own privacy notices:
 
 - **Stripe** takes payments, works out tax and pays authors. It is a controller for the card and payout details it collects.
-- **Google**, if sign-in with Google is offered. When it is offered, Google's sign-in script runs on our sign-in page, and on the sign-in step at the end of a free first unit, whether or not you choose Google. Google then receives your internet address and browser details, and may use its own cookies (see our [cookie statement](/legal/cookies)). If you choose Google, Google confirms your identity to us.
+- **Google**, if sign-in with Google is offered and you press "Continue with Google". Until you press it, nothing is loaded from Google. When you press it on our sign-in page, or on the sign-in step at the end of a free first unit, Google's sign-in script loads, Google receives your internet address and browser details, and Google may use its own cookies (see our [cookie statement](/legal/cookies)). If you go on to choose a Google account, Google confirms your identity to us.
 - **Your browser's push service** (run by the maker of your browser, such as Google, Mozilla or Apple), only if you turn on daily notifications. It receives a notification with no text in it.
 
 **Authors and publishers** see only totals, with small numbers held back. They never see your answers or your name.
 
-**Publishers with their own site on Akana** see totals for their site, with small numbers held back. If a publisher's site closes, we give the publisher a list of the email addresses of readers who joined that site and the date each joined, so it can stay in touch with its own readers. We never give it your answers, your progress, your consents or what you bought. Lawful basis: our legitimate interest, and the publisher's, in the publisher keeping its relationship with its readers when its site ends.
+**Publishers with their own site on Akana** see totals for their site, with small numbers held back. A publisher's site administrators can also see the list of accounts that joined their site, each as an internal account number with its role on the site and the date it joined. That list does not show your name or email address. If a publisher's site closes, we give the publisher a list of the email addresses of readers who joined that site and the date each joined, so it can stay in touch with its own readers. We never give it your answers, your progress, your consents or what you bought. Lawful basis: our legitimate interest, and the publisher's, in the publisher keeping its relationship with its readers when its site ends.
 
 We may disclose information where the law requires it, for example to a court, the police or a regulator, or where we need to protect someone from serious harm.
 
@@ -134,9 +136,12 @@ Our database is in London and our server functions run in London. Some of our pr
 - **Your account and your work:** for as long as you have an account.
 - **When you ask to delete your account:** deletion happens 7 days after you ask, so you can change your mind. When you ask, any membership is set to end and not renew. If you change your mind within the 7 days, it carries on as before. If a membership payment is taken after you ask, we refund it when the deletion is done. After 7 days your account, your work, your access and your memberships are deleted. Messages you sent us, enquiries, invitations, unclaimed gifts sent to you and sign-in codes under your email address are cleared too. Any customer record Stripe holds for you is cleared of your name and contact details. Stripe keeps its own record of each card payment, as the law requires of it.
 - **What stays after deletion, without your name or email address:** a record that the account was deleted; audit entries about money, consent, deletion and staff actions on the account, which hold an internal account number only; an organisation's record that one of its places was used, with your place released; and, if you were an author, the author record behind published workbooks, renamed "Former author".
-- **Purchase and tax records:** at least 6 years after the end of the tax year they relate to, as UK tax law requires. They do not include your work, and after you delete your account they are no longer linked to it.
-- **Consent and acceptance records:** while you have an account, and then for 6 years after it is deleted. After deletion they hold a coded reference in place of your account, not your name or email address.
-- **Messages you send us and enquiries:** 24 months from when we receive them. A record of each data protection request (a reference and the dates only) is kept so we can show we replied on time.
+- **Purchase and tax records:** 6 years after the end of the UK tax year (which ends on 5 April) in which the purchase was made, as UK tax law requires. For a membership that is still running then, the record of how it started is kept until 6 years after the end of the tax year in which it ended. They do not include your work, and after you delete your account they are no longer linked to it. When the 6 years are up, we remove the link to your account. On single purchases, bundles and gifts we also remove the payment references and any names or gift message. We keep what was bought, when, the amount and the tax, for our accounts, and the payment provider's invoice number on membership invoices.
+- **Consent and acceptance records:** while you have an account, and then for 6 years after it is deleted. This includes the box you ticked to confirm you will pay for a membership until you cancel. After deletion they hold a coded reference in place of your account, not your name or email address.
+- **Organisation terms acceptances:** while the organisation has an account with us, and then for 6 years after it is deleted. If an order was never completed, so no organisation account was made, while the account of the person who accepted exists and then for 6 years after it is deleted.
+- **Emails about your membership:** a record that each reminder, cooling-off notice and cancellation confirmation was sent (which notice, for which membership, and when, not its words) is kept for 6 years from the send, so we can show the notice was given. Records of other emails we send are deleted after 13 months.
+- **Reports and safety action:** the record of each action is deleted 6 years after the action. A feature we switched off, or a suspension, is kept while it lasts and deleted 6 years after we lifted it. The report itself is a message to us and follows the rule for messages below.
+- **Messages you send us and enquiries:** 24 months from when we receive them. A record of each data protection request (a reference, the dates and the outcome only) is kept so we can show we replied on time. It is deleted 6 years after the request is closed.
 - **Reading buddy:** the buddy's email address is deleted 6 months after they decline or the updates stop. If another reader named you as their buddy, that record is theirs and stays when you delete your own account.
 - **Gifts:** the recipient's address and the claim link are cleared when a gift membership is claimed, refunded or expires. On a workbook gift that ends unclaimed, the address is cleared 3 months later.
 - **Organisation invitations not accepted:** deleted 3 months after they expire. An organisation's list is deleted 30 days after its last licence ends. Archived list entries are deleted after 12 months.
@@ -144,7 +149,7 @@ Our database is in London and our server functions run in London. Some of our pr
 - **Daily totals and page view totals:** 13 months. The daily visitor codes are deleted the day after.
 - **Security and service logs, and ordinary staff audit entries:** 90 days.
 - **Notification records:** 60 days. A device's push address is kept until you turn notifications off or your browser ends it.
-- **Copyright notices:** kept as the record of our decision. We have not yet set an end date. When we do, we will remove the sender's personal details and keep the record.
+- **Copyright and other notices about content, and counter notices:** the sender's name, email address, postal address, phone number and signature, and the name of anyone they acted for, are removed 6 years after our decision. We keep the rest as the record of the decision. A notice we have not yet decided is kept in full until we decide.
 - **Downloads of your work:** made when you ask and sent straight to your browser. We do not keep a copy.
 
 If we must keep records for a legal claim or an investigation, we may pause these deletions until it ends. Deleted information can stay in our providers' backups until those backups expire on their normal cycle.
@@ -172,7 +177,7 @@ Akana is for adults only. You must be 18 or over to have an account. We ask you 
 
 ## 11. Cookies and storage on your device
 
-We use only a few cookies of our own, to sign you in, to keep sign-in secure and to remember if you turn counting off. None is for advertising. If sign-in with Google is offered, Google may use its own cookies on the sign-in page. Your browser also keeps some things on your device, such as unsaved drafts and display settings. Our [cookie statement](/legal/cookies) lists each cookie, who sets it, what it is for and how long it lasts.
+We use only a few cookies of our own, to sign you in, to keep sign-in secure and to remember if you turn counting off. None is for advertising. If sign-in with Google is offered and you press "Continue with Google", Google may use its own cookies. Nothing loads from Google before you press it. Your browser also keeps some things on your device, such as unsaved drafts and display settings. Our [cookie statement](/legal/cookies) lists each cookie, who sets it, what it is for and how long it lasts.
 
 ## 12. Complaints
 

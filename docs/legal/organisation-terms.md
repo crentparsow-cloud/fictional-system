@@ -13,6 +13,10 @@ The contract is made when you complete an order. An order is either:
 
 The contract is made up of your order, these terms and the Akana for organisations data processing agreement (the **DPA**). If they conflict, anything we agreed with you in writing for your licence wins, then the DPA, then these terms.
 
+**Who is buying.** A team plan, the small organisation plan and an invoiced licence are bought for the business, charity or other organisation named in the order. The person who orders does so for that organisation and confirms they may agree to these terms for it. The organisation is the customer, not that person, so these are not consumer contracts. The Group plan is different: it is bought by a person for a book club, study group or peer group they organise themselves, not for a business. That person is the customer and may be a consumer (section 7).
+
+Before you pay at checkout, you tick a box to agree to these terms and the DPA. We cannot take an order without it. We keep a record of who agreed, the name of the organisation or group, the version of each document and the time. For a licence agreed in writing, we record your agreement to these terms and the DPA in the same way, with a note of how it was agreed, before the licence starts.
+
 ## 1. Words we use
 
 - **Licence**: the access your order gives. It has a number of places, a start date, a period or end date, and either every title in the membership or a list of titles.
@@ -87,7 +91,9 @@ This section applies to the small organisation plan, and to any plan bought by a
 
 You can cancel within 14 days of your first payment, and within 14 days of each yearly renewal payment. Do it on the Billing page. Access ends straight away and we refund the days you have not used to the card you paid with.
 
-If you buy as a consumer, the law gives you this right and other rights too, including those under the Consumer Rights Act 2015. Nothing in these terms affects them. We also remind you of the price and how to cancel before renewals: before each yearly renewal, and once every six months on a monthly plan.
+If you buy as a consumer, the law gives you this right and other rights too, including those under the Consumer Rights Act 2015. Nothing in these terms affects them.
+
+**The Group plan and the subscription rules.** A Group plan taken out on or after 1 January 2027 is a subscription contract under Part 4, Chapter 2 of the Digital Markets, Competition and Consumers Act 2024. Before you pay, the order form shows the key information together: the plan, the monthly total for the number of people you chose, when the first payment is taken, that it renews every month with no minimum term, how changing places works, what happens if the price changes, how to cancel, when we send reminders and your right to cancel within 14 days. You then tick a separate box that names the total, that says you understand you will pay that total every month until you cancel. We cannot take you to payment without it, and we record the words, the amount and the time. We email you a reminder every six months, 3 to 14 days before a payment. It says that you will be charged unless you cancel, the date and the amount, how to cancel and by when. Monthly renewals do not start a new 14 days. When you cancel on the Billing page we email you to confirm within 24 hours.
 
 ## 8. Ending the contract and suspension
 

@@ -4,7 +4,7 @@ Version 1.0. Dated 11 December 2026.
 
 This agreement is between the Organisation that holds an account on Akana for organisations (the **Organisation**, the controller) and Akana Holdings, a company registered in England and Wales, registered office 128 City Road, London EC1V 2NX (**Akana**, the processor). Company number [company number].
 
-It forms part of the contract made under the Akana for organisations terms when the Organisation completes an order. No separate signature is needed. It sets out the terms Article 28 of the UK GDPR requires. Words defined in the organisation terms have the same meaning here.
+It forms part of the contract made under the Akana for organisations terms when the Organisation completes an order. No separate signature is needed: the Organisation agrees to it, with the organisation terms, by ticking a box before it pays, or when a licence is agreed in writing. Akana keeps a record of that agreement and the version agreed. It sets out the terms Article 28 of the UK GDPR requires. Words defined in the organisation terms have the same meaning here.
 
 ## 1. What is in scope
 

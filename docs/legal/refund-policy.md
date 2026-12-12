@@ -1,4 +1,4 @@
-Version 1.0, 11 December 2026.
+Version 1.1, 11 December 2026.
 
 # Refund policy
 
@@ -18,7 +18,13 @@ Before you pay for membership, you tick a box to confirm:
 
 "I want access to start right now. I understand that if I cancel within 14 days, I will get a refund minus a proportionate amount for the days I have had access."
 
-The box is never ticked for you. We record which wording you agreed to, and when, and we repeat it in the confirmation email we send when you pay.
+Then, on the last step before payment, a separate box shows the price and period of your plan. For the monthly plan at £7.99 it reads:
+
+"I understand I will pay £7.99 every month until I cancel."
+
+At the student price the box names the student price and the standard price you will pay once the student price ends.
+
+The boxes are never ticked for you, and we cannot take you to payment without them. We record which wording you agreed to, and when, and we repeat the first in the confirmation email we send when you pay.
 
 ## 2. Single workbooks and bundles
 
@@ -35,12 +41,15 @@ If you buy a bundle and one workbook in it is faulty, we may refund part of the 
 - the day your membership starts, if there is no trial
 - the day of your first payment after a trial
 - the day each yearly renewal is paid
+- the day of your first payment at the full price, if you paid a lower price for a time (such as the student price, a code or a friend's invitation)
 
 The 14 days end at midnight, London time, at the end of the 14th day after that day. For example, if your membership starts on 1 March, you can cancel until midnight at the end of 15 March.
 
 If you cancel in time, your membership ends that day and we refund the days you have not used. The refund is the amount you paid, multiplied by the unused whole days, divided by the days in the period, rounded down to the penny (or the smallest unit of your currency). This is the proportionate amount the checkout box refers to. The refund is made automatically and the cancellation email tells you how much.
 
-Monthly renewals do not start a new 14 days.
+Other monthly renewals do not start a new 14 days.
+
+**We tell you when a new 14 days starts.** Memberships taken out on or after 1 January 2027 fall under the subscription rules in the Digital Markets, Competition and Consumers Act 2024. On the day your first payment after a trial is taken, on the day each yearly renewal is paid, and on the day your first payment at the full price after a lower price is taken, we email you to say a new 14 days has started, the last day of it and how to cancel. If our daily run misses that day, the email goes on the next run.
 
 **After 14 days.** Your membership stops renewing. You keep access until the end of the period you have paid for. No refund is due for that period.
 
