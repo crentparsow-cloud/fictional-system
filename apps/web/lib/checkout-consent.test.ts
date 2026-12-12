@@ -8,6 +8,9 @@ import {
   WORKBOOK_SUBMIT_NOTICE,
   checkoutConsentDecision,
   consentMetadata,
+  PAYMENT_ACK,
+  paymentAckDecision,
+  paymentAckText,
 } from "./checkout-consent";
 
 const root = (p: string) => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
@@ -65,5 +68,33 @@ describe("checkoutConsentDecision", () => {
 
   it("puts ids and versions only in Stripe metadata", () => {
     expect(consentMetadata(42, "immediate-access-2026-10")).toEqual({ consent_id: "42", consent_version: "immediate-access-2026-10" });
+  });
+});
+
+describe("the payment acknowledgement (DMCC regime, from 1 January 2027)", () => {
+  const m0087 = readFileSync(root("supabase/migrations/0087_subscription_regime.sql"), "utf8");
+
+  it("is seeded in migration 0087 with the same version and template", () => {
+    expect(m0087).toContain(`'subscription_payment', '${PAYMENT_ACK.version}',\n   '${PAYMENT_ACK.template}'`);
+  });
+
+  it("fills the price and period in the words the brief gives", () => {
+    expect(paymentAckText("£7.99", "month")).toBe("I understand I will pay £7.99 every month until I cancel.");
+    expect(paymentAckText("£69.99", "year")).toBe("I understand I will pay £69.99 every year until I cancel.");
+  });
+
+  it("is quoted in the refund policy and the reader terms", () => {
+    const terms = readFileSync(root("docs/legal/reader-terms.md"), "utf8");
+    // The documents quote the words as they read for the monthly plan.
+    for (const doc of [policy, terms]) expect(doc).toContain(`"${paymentAckText("£7.99", "month")}"`);
+  });
+
+  it("refuses a checkout with no box ticked, an old version or other words", () => {
+    const expected = paymentAckText("£7.99", "month");
+    expect(paymentAckDecision(undefined, expected)).toMatchObject({ ok: false, code: "payment_ack_required" });
+    expect(paymentAckDecision({ version: PAYMENT_ACK.version, text: "" }, expected)).toMatchObject({ ok: false, code: "payment_ack_required" });
+    expect(paymentAckDecision({ version: "old", text: expected }, expected)).toMatchObject({ ok: false, code: "payment_ack_changed", text: expected });
+    expect(paymentAckDecision({ version: PAYMENT_ACK.version, text: paymentAckText("£6.99", "month") }, expected)).toMatchObject({ ok: false, code: "payment_ack_changed" });
+    expect(paymentAckDecision({ version: PAYMENT_ACK.version, text: expected }, expected)).toEqual({ ok: true, version: PAYMENT_ACK.version, text: expected });
   });
 });

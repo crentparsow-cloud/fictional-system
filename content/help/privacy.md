@@ -10,9 +10,11 @@ What you write in a workbook is encrypted before it is stored. Only Akana's secu
 
 Our emails never name the workbook you are using. Someone who sees your inbox cannot tell what you are working on.
 
+If you buy from us and later stop, we may send you a short note about membership, at most once a season. You can say no when you create your account by ticking "Do not send me offers by email", or at any time in You under Offers by email. Every one also has an unsubscribe link. This does not change receipts, renewal reminders or other emails about your account.
+
 ## Cookies and tracking
 
-There are no ad pixels and no advertising or analytics cookies on Akana. Our own cookies keep you signed in, keep sign-in secure and remember if you turn counting off. We count a few things, such as pages viewed, without a cookie, and you can turn that off on the What we count page, linked at the foot of every page. If Continue with Google is offered on the sign-in page, Google's sign-in script runs on that page and Google may use its own cookies. The [cookie statement](/legal/cookies) lists everything.
+There are no ad pixels and no advertising or analytics cookies on Akana. Our own cookies keep you signed in, keep sign-in secure and remember if you turn counting off. We count a few things, such as pages viewed, without a cookie, and you can turn that off on the What we count page, linked at the foot of every page. If Continue with Google is offered on the sign-in page, nothing loads from Google until you press it. Once you press it, Google's sign-in script loads and Google may use its own cookies. The [cookie statement](/legal/cookies) lists everything.
 
 ## Health information
 

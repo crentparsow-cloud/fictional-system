@@ -42,3 +42,9 @@ Owners of an organisation manage places in the organisation console. It shows, f
 From the console an owner can invite someone by email, send an invitation again, cancel an invitation to free its place, and release a place. Releasing a place frees it for someone else. The person keeps their account and everything they wrote.
 
 There are limits. One address can be invited at most three times in 30 days, one invitation can be sent at most five times, and each organisation has a daily limit. To change the number of places or end a licence, use Billing in the console. To change titles or add a licence, contact the Akana team.
+
+## If you pay for your own group
+
+The Group plan is for a book club, study group or peer group that you organise yourself and pay for monthly by card. It is not for a business. Because you buy it for yourself, the subscription rules for consumers apply. Before you pay, the order form shows the key information for the number of people you chose, and you tick a separate box that names the monthly total, that says you understand you will pay that total every month until you cancel. We email you a reminder every six months, 3 to 14 days before a payment. You can cancel within 14 days of your first payment and get back the days you have not used. Cancel at any time from Billing in the console.
+
+A team plan and the small organisation plan are bought for a business or a charity. You order them for that organisation, which is the customer. See the [organisation terms](/legal/organisation-terms).

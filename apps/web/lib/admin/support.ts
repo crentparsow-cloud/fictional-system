@@ -3,7 +3,7 @@
  * Pure.
  */
 
-export const SUPPORT_TOPICS = ["refund", "access", "deletion", "payout", "data_protection", "worried", "other"] as const;
+export const SUPPORT_TOPICS = ["refund", "access", "deletion", "payout", "data_protection", "online_safety", "worried", "other"] as const;
 export type SupportTopic = (typeof SUPPORT_TOPICS)[number];
 
 export const SUPPORT_TOPIC_LABELS: Record<SupportTopic, string> = {
@@ -12,6 +12,7 @@ export const SUPPORT_TOPIC_LABELS: Record<SupportTopic, string> = {
   deletion: "Deleting my account or my answers",
   payout: "An author payment",
   data_protection: "My personal data (a data protection request or complaint)",
+  online_safety: "Reporting a message or link someone sent",
   worried: "I am worried about someone",
   other: "Something else",
 };
@@ -81,6 +82,13 @@ export const SAVED_REPLIES: Record<SupportTopic, { title: string; body: string }
       "Thank you for your request about your personal data. We received it on [date received], reference [DP reference]. We will reply by [reply-by date], " +
       "which is one calendar month from when we received it. If we need more time because the request is complex, we will tell you before then and say why. " +
       "If you are not happy with how we handle it, you can complain to the Information Commission (the ICO) at ico.org.uk.",
+  },
+  online_safety: {
+    title: "A report about a message or link",
+    body:
+      "Thank you for telling us. We have read your report and will look at it within 2 working days, sooner if it may be illegal or someone may be at risk. " +
+      "We do not tell the sender who reported it. If we remove the message or take other action, we tell the sender why. We will email you once we have decided. " +
+      "If someone is in danger now, call 999 in the UK, or your local emergency number.",
   },
   worried: {
     title: "I am worried about someone",

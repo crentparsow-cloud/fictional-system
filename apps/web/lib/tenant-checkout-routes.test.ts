@@ -157,6 +157,6 @@ describe("the server actions", () => {
     expect(await redirectOf(joinOnTenantSite(fd({ plan: "two_yearly" })))).toBe("/join?error=failed");
     expect(flow.membership).not.toHaveBeenCalled();
     flow.membership.mockResolvedValueOnce({ ok: false, reason: "member" });
-    expect(await redirectOf(joinOnTenantSite(fd({ plan: "yearly", from: "wb-a" })))).toBe("/join?w=wb-a&error=member");
+    expect(await redirectOf(joinOnTenantSite(fd({ plan: "yearly", from: "wb-a" })))).toBe("/join?plan=yearly&w=wb-a&error=member");
   });
 });

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OrgNoticeLine } from "@/components/org/OrgShell";
 import { adminAbilities } from "@/lib/admin/permissions";
@@ -23,7 +24,9 @@ import { createUserClient } from "@/lib/supabase/server";
 import { AdminBack } from "../../_components/Bits";
 import { LicenceBillingAdmin } from "@/components/org/LicenceBillingAdmin";
 import { OrgBuyerTypeAdmin } from "@/components/org/OrgBuyerTypeAdmin";
-import { createLicence, inviteCustomerAdmin, saveCustomerProfile, setLicenceTitles, startPilot, updateLicence } from "../actions";
+import { createLicence, inviteCustomerAdmin, recordWrittenTerms, saveCustomerProfile, setLicenceTitles, startPilot, updateLicence } from "../actions";
+import { ORG_DPA_PATH, ORG_TERMS_CONTEXT_LABELS, ORG_TERMS_PATH } from "@/lib/org-terms";
+import { loadOrgTermsStatus } from "@/lib/org-terms-server";
 import { rowsOf } from "@/lib/query";
 
 export const metadata: Metadata = { title: "Customer", robots: { index: false, follow: false } };
@@ -127,6 +130,7 @@ export default async function AdminCustomerPage({ params, searchParams }: { para
   const titles = rowsOf(titlesRes, "admin_gated_business_id_titlesRes") as Title[];
   const titleName = new Map(titles.map((t) => [t.id, `${t.title} (${t.code})`]));
   const members = rowsOf(rosterRes, "admin_gated_business_id_rosterRes") as Member[];
+  const terms = await loadOrgTermsStatus(id);
 
   const dates = defaultLicenceDates();
 
@@ -201,6 +205,44 @@ export default async function AdminCustomerPage({ params, searchParams }: { para
       </section>
 
       <OrgBuyerTypeAdmin orgId={org.id} buyerType={profile?.buyer_type ?? null} write={write} />
+
+      <section className="card" aria-labelledby="terms-h">
+        <h2 id="terms-h">Organisation terms</h2>
+        {!terms ? (
+          <p className="muted">The terms record could not be read just now.</p>
+        ) : !terms.currentTerms || !terms.currentDpa ? (
+          <p className="muted">No version of the organisation terms is in force yet. Nothing can be agreed until one is.</p>
+        ) : (
+          <>
+            <p>
+              In force: <Link href={ORG_TERMS_PATH}>terms</Link> <code>{terms.currentTerms}</code> and <Link href={ORG_DPA_PATH}>data processing agreement</Link>{" "}
+              <code>{terms.currentDpa}</code>.
+            </p>
+            <p className={terms.isCurrent ? undefined : "admin-notice admin-notice-error"}>
+              {terms.termsVersion
+                ? `Last agreed: ${terms.termsVersion} and ${terms.dpaVersion ?? "no DPA"}, ${terms.context ? ORG_TERMS_CONTEXT_LABELS[terms.context] : "how is not recorded"}, ${formatOrgDate(terms.acceptedAt ?? "")}.`
+                : "Not agreed yet."}
+              {terms.isCurrent ? "" : " A licence, a pilot or billing cannot start until the versions in force are agreed. An owner of the organisation can accept them under Terms in the organisation console."}
+            </p>
+          </>
+        )}
+        {write && terms?.currentTerms && terms.currentDpa && !terms.isCurrent ? (
+          <form className="admin-form" action={recordWrittenTerms}>
+            <input type="hidden" name="org" value={org.id} />
+            <label htmlFor="terms-note">How it was agreed</label>
+            <input id="terms-note" name="note" maxLength={500} required placeholder="Signed quote, 3 January 2027" autoComplete="off" />
+            <div className="check">
+              <input id="terms-confirm" name="confirm" type="checkbox" value="yes" required />
+              <label htmlFor="terms-confirm">The organisation agreed in writing, by email or a signed quote, to the versions in force above</label>
+            </div>
+            <p className="muted small">The note, your name and the time are kept with the record and in the audit log.</p>
+            <button type="submit" className="btn secondary">
+              Record agreement
+            </button>
+          </form>
+        ) : null}
+      </section>
+
       <h2>Licences</h2>
       {licences.length === 0 ? <p className="muted">No licence yet.</p> : null}
       {licences.map((l) => {

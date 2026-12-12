@@ -289,6 +289,12 @@ export const ORG_NOTICES = {
   saved: { tone: "ok", text: "Saved." },
   licence_created: { tone: "ok", text: "Licence recorded." },
   pilot_started: { tone: "ok", text: "Pilot started." },
+  terms_recorded: { tone: "ok", text: "Agreement to the organisation terms and the data processing agreement recorded." },
+  terms_needed: {
+    tone: "error",
+    text: "Record that the organisation agreed to the organisation terms and the data processing agreement in force first. Nothing changed.",
+  },
+  terms_not_in_force: { tone: "error", text: "No version of the organisation terms is in force yet, so an agreement cannot be recorded. Nothing changed." },
   licence_saved: { tone: "ok", text: "Licence updated." },
   titles_saved: { tone: "ok", text: "Titles updated." },
   invited: { tone: "ok", text: "Invitation sent." },

@@ -207,6 +207,7 @@ export const LICENCE_STATUS_LABELS: Record<string, string> = {
   active: "Active",
   rejected: "Not accepted",
   superseded: "Replaced by a newer licence",
+  ended: "Ended. The workbook is off sale, and readers who bought it keep access",
 };
 
 /** Territories: WORLD or two-letter codes, separated by commas or spaces. */

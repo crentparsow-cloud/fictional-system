@@ -66,3 +66,45 @@ export const WORKBOOK_SUBMIT_NOTICE =
 export function consentMetadata(id: number | string, version: string): Record<string, string> {
   return { consent_id: String(id), consent_version: version };
 }
+
+/**
+ * The express acknowledgement of the duty to pay (DMCC Act 2024 Part 4 Chapter 2 and
+ * the subscription regime from 1 January 2027). A separate, unticked box at
+ * the last step before Stripe, filled with the price and period the route
+ * will charge. Without it the route refuses to open Stripe. The words go
+ * into public.subscription_payment_acks (migration 0087) exactly as shown,
+ * tied to the membership consent for the same checkout. The template must
+ * match the row in public.checkout_consent_wordings (kind
+ * subscription_payment); a unit test compares them.
+ */
+export const PAYMENT_ACK = Object.freeze({
+  kind: "subscription_payment" as const,
+  version: "pay-until-cancel-2027-01",
+  template: "I understand I will pay {price} every {period} until I cancel.",
+});
+
+/** "I understand I will pay £7.99 every month until I cancel." */
+export function paymentAckText(price: string, interval: "month" | "year"): string {
+  return PAYMENT_ACK.template.replace("{price}", price).replace("{period}", interval);
+}
+
+export const PAYMENT_ACK_REQUIRED_MESSAGE = "Please tick the box to confirm you understand you will pay until you cancel.";
+export const PAYMENT_ACK_CHANGED_MESSAGE = "The price or wording has changed. Please read it again and tick the box to confirm.";
+
+export type PaymentAckDecision =
+  | { ok: true; version: string; text: string }
+  | { ok: false; status: 409; error: string; code: "payment_ack_required" | "payment_ack_changed"; text?: string };
+
+/**
+ * May the checkout go ahead on the acknowledgement the page showed? The page
+ * sends the version and the exact words it showed. Missing means the box was
+ * not ticked; different words mean the price or wording changed, and the
+ * current words go back so the page can show them.
+ */
+export function paymentAckDecision(sent: { version?: string | null; text?: string | null } | null | undefined, expected: string): PaymentAckDecision {
+  if (!sent || !sent.version || !sent.text) return { ok: false, status: 409, error: PAYMENT_ACK_REQUIRED_MESSAGE, code: "payment_ack_required" };
+  if (sent.version !== PAYMENT_ACK.version || sent.text !== expected) {
+    return { ok: false, status: 409, error: PAYMENT_ACK_CHANGED_MESSAGE, code: "payment_ack_changed", text: expected };
+  }
+  return { ok: true, version: PAYMENT_ACK.version, text: expected };
+}

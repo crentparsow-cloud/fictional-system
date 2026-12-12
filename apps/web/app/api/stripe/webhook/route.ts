@@ -318,6 +318,11 @@ function membershipRepo(admin: Admin): MembershipRepo {
         p_at: r.at,
       });
       if (error) throw new Error(`record_subscription_invoice failed: ${error.code ?? error.message}`);
+      // 0090: what the discounts took off, so the end of a lower price is seen. Until 0090 is applied it is picked up by a later event.
+      if (data !== "unlinked" && r.status === "paid") {
+        const { error: discountError } = await admin.rpc("record_invoice_discount", { p_invoice: r.invoiceId, p_discount_minor: r.discountMinor ?? 0 });
+        if (discountError && !notInstalled(discountError)) throw new Error(`record_invoice_discount failed: ${discountError.code ?? discountError.message}`);
+      }
       return data as "recorded" | "unchanged" | "unlinked";
     },
     async retrieveSubscription(id) {
@@ -328,8 +333,14 @@ function membershipRepo(admin: Admin): MembershipRepo {
         return null;
       }
     },
-    async cancelInCoolingOff(id, requestedAt) {
-      return cancelInCoolingOff(getStripe(), id, { now: new Date(), requestedAt });
+    async cancelInCoolingOff(id, requestedAt, fullPriceFrom) {
+      return cancelInCoolingOff(getStripe(), id, { now: new Date(), requestedAt, fullPriceFrom: fullPriceFrom ?? null });
+    },
+    async fullPriceFrom(id) {
+      // 0090. Until it is applied the column is not there: no full-price window, as before.
+      const { data, error } = await admin.from("subscriptions").select("full_price_from").eq("stripe_subscription_id", id).maybeSingle();
+      const at = !error && data ? (data as { full_price_from: string | null }).full_price_from : null;
+      return at && Number.isFinite(Date.parse(at)) ? new Date(at) : null;
     },
     async customerEmail(id) {
       try {

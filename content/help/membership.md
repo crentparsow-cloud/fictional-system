@@ -10,19 +10,28 @@ Current prices are on the [pricing page](/pricing).
 
 ## The trial
 
-If you have not been a member before, a single-person membership starts with a trial. The length is shown before you start: at present 14 days on the monthly plan and 21 days on the yearly plan. A card is needed to start it. Nothing is taken today. The offer and the payment page both show the date we email you a reminder, which is three days before the trial ends, and the date of your first payment. If you cancel before that date, you are not charged. The membership for two people has no trial.
+If you have not been a member before, a single-person membership starts with a trial. The length is shown before you start: at present 14 days on the monthly plan and 21 days on the yearly plan. A card is needed to start it. Nothing is taken today. The last step before payment shows the date of your first payment, and we email you a reminder 2 to 3 days before it. If you cancel before that date, you are not charged. The membership for two people has no trial.
 
 The first unit of most workbooks can be read without a card or an account. That is separate from the trial.
 
 ## How it renews
 
-You choose monthly or yearly when you join. Membership renews automatically until you cancel, at the price you joined at. The payment page says so above the pay button. If we ever change the price, we will email you at least 30 days before the renewal it applies to, and you can cancel before then.
+You choose monthly or yearly when you join. Membership renews automatically until you cancel, at the price you joined at. There is no minimum term.
 
-We remind you by email:
+From 1 January 2027 memberships fall under the subscription rules in the Digital Markets, Competition and Consumers Act 2024. Before you pay, the last step shows the key information in one place: the price and how often you pay, the first payment, how to cancel, when we remind you and your rights to cancel within 14 days. You then tick a separate box with your plan's price and period, for example "I understand I will pay £7.99 every month until I cancel." We cannot take you to payment without it. If we ever change the price, we will email you at least 30 days before the renewal it applies to, and you can cancel before then.
 
-- when you are on a trial, three days before it ends
-- if you pay yearly, before each renewal
-- if you pay monthly, every six months, between 3 and 14 days before a payment, with the price, how often you pay, your next payment date and how to cancel
+We remind you by email, from our own daily schedule:
+
+- when you are on a trial, 2 to 3 days before it ends
+- if you pay yearly, 21 to 30 days before each renewal, and again 3 to 7 days before
+- if you pay monthly, every six months, between 3 and 14 days before a payment
+- if you pay a lower price for a time, such as the student price, a code or a friend's invitation, 1 to 7 days before your first payment at the full price
+
+Each reminder gives the date and the amount, what you pay after that, how to cancel and by when, and your right to cancel within 14 days.
+
+When a trial turns into your first payment, when a yearly plan renews, and when your first payment at the full price is taken after a lower price, we email you on that day (or the next day at the latest) to say a new 14 days to cancel has started, and when it ends.
+
+If you join on a publisher's site powered by Akana, it is the same Akana membership. You see the same key information, tick the same boxes and get the same reminders. You manage it here, under You.
 
 ## Managing your membership
 

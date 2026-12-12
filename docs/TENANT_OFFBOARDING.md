@@ -17,14 +17,16 @@ Audit entries under `tenant_offboarding.` are never pruned by the retention swee
 
 ## The procedure
 
-1. **Agree the end with the publisher in writing**, or record the breach. Note the date and the reason. Under the organisation terms the publisher is the controller for its readers on its site and Akana is its processor (`docs/legal/organisation-dpa.md`): the publisher decides what readers are told, and Akana must return or delete their data at the end.
-2. **Readers are told first.** The publisher tells its readers, with at least 30 days' notice (TO CONFIRM with the solicitor), that the site will close, and that their Akana account and their work stay: they can sign in at the Akana site and download everything they wrote there (the export on the Akana site includes work written on a publisher's site). Keep a copy of the notice.
+Akana is the controller of every reader's account and data on a branded site, as it is on the Akana site (privacy notice section 1, branded site agreement section 9, `docs/legal/white-label-agreement.md`). The publisher is not a controller of reader data while the site runs and Akana is not its processor. When the site closes, Akana shares the reader list with the publisher as a separate controller, under the agreement's Schedule 1. From the moment the publisher receives the list, it is the controller of its copy.
+
+1. **Agree the end in writing**, or record the breach. Either side gives at least 30 days' notice in writing, or ends it at once for a serious breach not put right in 30 days, or insolvency (agreement section 12). Note the date and the reason.
+2. **Readers are told first.** The publisher tells the site's readers at least 30 days before the site closes. The notice says their Akana account, what they bought and what they wrote stay with them on the Akana site, where they can sign in and download their work. The publisher shows Akana the notice before it goes out. If the agreement ended at once, Akana tells readers instead. Keep a copy of the notice.
 3. **Suspend** when the notice period ends. Check the site shows as unavailable on each of its domains.
-4. **Download the export** and send it to the publisher's named contact through a secure channel. It holds readers' email addresses: do not email it as a plain attachment to a shared inbox. Delete your local copy once sent.
-5. **Remove the domains at Vercel.** The database step deletes the domain rows; the Vercel project still has the hosts until they are removed there (`docs/TENANT_RESOLUTION.md`).
+4. **Download the export** and send it to the publisher's named contact by the secure method agreed with them. It holds readers' email addresses: never send it as a plain email attachment or to a shared inbox. Delete your local copy once sent. Remind the publisher of its duties as controller of its copy (agreement section 9): tell readers within one month, honour objections, and do not assume the soft opt-in for marketing.
+5. **Remove the domains at Vercel.** The database step deletes the domain rows; the Vercel project still has the hosts until they are removed there (`docs/TENANT_RESOLUTION.md`). Ask the publisher to remove its DNS records.
 6. **Remove** the site in admin, typing the slug. Record the counts the audit entry shows.
-7. **Stop billing.** End the organisation's licence and subscription through the organisation console or Stripe, as the organisation terms say. This runbook does not touch money.
-8. **Confirm to the publisher in writing** that the site is closed, that the reader list was returned and that Akana keeps no copy outside its backups, which expire on the backup schedule.
+7. **Stop billing.** End the site's fees as the order and the agreement say, and refund any fee paid in advance for a period after the end unless the agreement ended for the publisher's serious breach. This runbook does not touch money. Author licences for the publisher's books carry on under their own terms.
+8. **Confirm to the publisher in writing** that the site is closed, that the reader list was sent and that Akana keeps no copy of the list outside its backups, which expire on their usual cycle.
 
 ## Undo
 

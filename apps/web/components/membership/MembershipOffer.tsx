@@ -8,8 +8,10 @@ import { CHECKOUT_CONSENTS, CONSENT_REQUIRED_MESSAGE } from "@/lib/checkout-cons
 import { libraryPeek, type OfferPlan } from "@/lib/membership-offer";
 import { trialDateLines } from "@/lib/membership-trial";
 import { offerDue, updateOnboarding, type KeyValueStore } from "@/lib/onboarding";
-import { READER_TERMS_LINKS, READER_TERMS_VERSION } from "@/lib/terms";
+import { READER_TERMS_LINKS } from "@/lib/terms";
 import { PlanToggle } from "./PlanToggle";
+import { JoinLastStep } from "./JoinLastStep";
+import { coolingOffWords, reminderWords } from "@/lib/membership-schedule";
 
 function local(): KeyValueStore | null {
   try {
@@ -24,9 +26,12 @@ function local(): KeyValueStore | null {
  * after a first week of use or a second workbook sample, never on a first
  * visit, shown once. Everything a
  * reader needs to decide is on it together: the plan, the billing period,
- * the trial length, the price it renews at, the exact day the reminder email
- * arrives, the day the first payment is taken, how to cancel, and a way to
- * say no. The library it unlocks is shown beside it, starting with the titles
+ * the trial length, the price it renews at, the day the first payment is
+ * taken, how to cancel, price changes, when reminders come and the
+ * cooling-off rights (DMCC Act key information, lib/membership-schedule.ts),
+ * and a way to say no. Joining goes to the last step (JoinLastStep), which
+ * shows the key information for this reader's price and asks for the
+ * separate payment acknowledgement before Stripe. The library it unlocks is shown beside it, starting with the titles
  * the quiz suggested.
  *
  * It does not count down, does not say "free" about the trial, and shows no
@@ -38,8 +43,7 @@ export function MembershipOffer({ plans, library }: { plans: OfferPlan[]; librar
   const [plan, setPlan] = useState<OfferPlan["plan"]>(plans[0]?.plan ?? "monthly");
   const [agreed, setAgreed] = useState(false);
   const [missing, setMissing] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [step, setStep] = useState(false);
   // Dates are worked out from the moment the screen opens, in the browser, so "today" is the reader's today.
   const [now] = useState(() => new Date());
 
@@ -57,33 +61,24 @@ export function MembershipOffer({ plans, library }: { plans: OfferPlan[]; librar
     setDismissed(true);
   }
 
-  async function start() {
+  function start() {
     if (!chosen) return;
     if (!agreed) {
       setMissing(true);
       return;
     }
-    setBusy(true);
-    setMessage(null);
-    try {
-      const res = await fetch("/api/checkout/membership", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ plan: chosen.plan, terms: READER_TERMS_VERSION, consent: CHECKOUT_CONSENTS.membership.version }),
-      });
-      const body = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (res.ok && body.url) {
-        window.location.assign(body.url);
-        return;
-      }
-      setMessage(body.error ?? "Checkout could not start just now. Please try again later.");
-    } catch {
-      setMessage("Checkout could not start just now. Please try again later.");
-    }
-    setBusy(false);
+    setStep(true);
   }
 
   const every = chosen.plan === "monthly" ? "month" : "year";
+  if (step) {
+    return (
+      <section className="card membership-offer" aria-labelledby="offer-title">
+        <h2 id="offer-title">Membership: every workbook in the library</h2>
+        <JoinLastStep plan={chosen.plan} consent={CHECKOUT_CONSENTS.membership.version} onBack={() => setStep(false)} />
+      </section>
+    );
+  }
   return (
     <section className="card membership-offer" aria-labelledby="offer-title">
       <h2 id="offer-title">Membership: every workbook in the library</h2>
@@ -121,10 +116,6 @@ export function MembershipOffer({ plans, library }: { plans: OfferPlan[]; librar
               <dd>{dates.days}. Nothing is taken today. A card is needed to start.</dd>
             </div>
             <div>
-              <dt>Reminder email</dt>
-              <dd>{dates.reminder}</dd>
-            </div>
-            <div>
               <dt>First payment</dt>
               <dd>
                 {dates.firstPayment}, {chosen.renewal}
@@ -146,14 +137,26 @@ export function MembershipOffer({ plans, library }: { plans: OfferPlan[]; librar
         <div>
           <dt>To cancel</dt>
           <dd>
-            Go to You, then Cancel membership.{dates ? ` Cancel before ${dates.firstPayment} and you are not charged.` : ""}
+            Go to You, then Cancel membership, at any time. There is no minimum term.{dates ? ` Cancel before ${dates.firstPayment} and you are not charged.` : ""}
           </dd>
+        </div>
+        <div>
+          <dt>Price changes</dt>
+          <dd>If the price changes, we email you at least 30 days before it applies, so you can cancel first.</dd>
+        </div>
+        <div>
+          <dt>Reminders</dt>
+          <dd>{reminderWords(every, Boolean(dates))}</dd>
+        </div>
+        <div>
+          <dt>Cooling-off</dt>
+          <dd>{coolingOffWords(every, Boolean(dates))}</dd>
         </div>
       </dl>
       <p className="muted small">Dates assume you start today.</p>
 
       <label className="paywall-check">
-        <input type="checkbox" checked={agreed} disabled={busy} onChange={(e) => (setAgreed(e.currentTarget.checked), e.currentTarget.checked && setMissing(false))} aria-invalid={missing || undefined} />
+        <input type="checkbox" checked={agreed} onChange={(e) => (setAgreed(e.currentTarget.checked), e.currentTarget.checked && setMissing(false))} aria-invalid={missing || undefined} />
         <span>{CHECKOUT_CONSENTS.membership.text}</span>
       </label>
       {missing ? (
@@ -165,15 +168,15 @@ export function MembershipOffer({ plans, library }: { plans: OfferPlan[]; librar
       <TrustStrip kind="membership" />
 
       <div className="offer-actions">
-        <button type="button" className="btn" disabled={busy} onClick={() => void start()}>
+        <button type="button" className="btn" onClick={start}>
           {dates ? `Start the ${dates.days} trial` : "Join the membership"}
         </button>
-        <button type="button" className="btn secondary" disabled={busy} onClick={dismiss}>
+        <button type="button" className="btn secondary" onClick={dismiss}>
           No thanks
         </button>
       </div>
       <p className="small muted">
-        By continuing to payment you agree to our{" "}
+        The next step shows the price you will pay and asks you to confirm it. Our{" "}
         {READER_TERMS_LINKS.map((l, i) => (
           <span key={l.href}>
             {i === 0 ? "" : i === READER_TERMS_LINKS.length - 1 ? " and " : ", "}
@@ -181,14 +184,9 @@ export function MembershipOffer({ plans, library }: { plans: OfferPlan[]; librar
               {l.label}
             </a>
           </span>
-        ))}
-        .
+        ))}{" "}
+        apply.
       </p>
-      {message ? (
-        <p className="muted" role="status">
-          {message}
-        </p>
-      ) : null}
     </section>
   );
 }

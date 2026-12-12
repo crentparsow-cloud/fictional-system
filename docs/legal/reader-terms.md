@@ -1,4 +1,4 @@
-Version 1.0, 11 December 2026.
+Version 1.1, 11 December 2026.
 
 # Reader terms
 
@@ -59,17 +59,32 @@ Membership gives you access to every workbook in the membership library while yo
 
 **Plans.** You can pay monthly or yearly. There is also a plan for two people, paid monthly or yearly, where one person pays and invites one other person. Students may be offered a lower price (see below). Each plan is paid in advance and renews automatically until you cancel.
 
-**Before you pay.** The page you join from shows the price, how often you pay, that the membership renews automatically until you cancel, and how to cancel. Stripe's payment page repeats this above the pay button. Before you pay, you tick a box with these words:
+**The rules that apply.** Memberships taken out on or after 1 January 2027 are subscription contracts under Part 4, Chapter 2 of the Digital Markets, Competition and Consumers Act 2024 and the regulations made under it. This section and section 7 describe how we meet those rules.
+
+**Before you pay.** Before you go to payment we show you the key information together, in one place: the plan, the price and how often you pay, when the first payment is taken, that it renews automatically with no minimum term, what happens if the price changes, how to cancel, when we send reminders, and your rights to cancel within 14 days. Stripe's payment page repeats the price and the renewal above the pay button. Before you pay, you tick two separate boxes. The first has these words:
 
 "I want access to start right now. I understand that if I cancel within 14 days, I will get a refund minus a proportionate amount for the days I have had access."
 
-**Trials.** If you have not been a member before, a single-person plan may start with a trial. The page shows its length, the date of your first payment and the date of our reminder email. A card is needed to start a trial. Nothing is taken until the first payment date. If you cancel before that date, you are not charged and your access ends when the trial ends. The plan for two people has no trial.
+The second shows the price and period of the plan you chose. For the monthly plan at £7.99 it reads:
 
-**Reminders.** We email you three days before a trial ends, and before each yearly renewal, with the date, the amount and how to cancel. On a monthly plan we email you every six months, between 3 and 14 days before a payment, with the price, how often you pay, your next payment date and how to cancel.
+"I understand I will pay £7.99 every month until I cancel."
+
+At the student price the box names both prices: the student price, and the standard price you will pay once the student price ends. We cannot take you to payment unless both are ticked. We record which words you agreed to, the price and period they named, and when.
+
+**Trials.** If you have not been a member before, a single-person plan may start with a trial. The page shows its length, the date of your first payment and when we will remind you. A card is needed to start a trial. Nothing is taken until the first payment date. If you cancel before that date, you are not charged and your access ends when the trial ends. The plan for two people has no trial.
+
+**Reminders.** We send these emails from our own schedule:
+
+- before a trial ends: 2 to 3 days before your first payment
+- before each yearly renewal: one email 21 to 30 days before, and another 3 to 7 days before
+- on a monthly plan: one email every six months, 3 to 14 days before a payment
+- if you pay a lower price for a time, such as the student price, a code or a friend's invitation: one email 1 to 7 days before your first payment at the full price. We send it once our payment provider shows that the next payment is at the full price.
+
+Each one says that you will be charged unless you cancel, the date and the amount, what you will pay after that, how to cancel and by when, and your right to cancel within 14 days. We keep a record that each of these emails was sent for 6 years.
 
 **Price.** Your membership renews at the price you joined at. If we ever change it, we will email you at least 30 days before the renewal it applies to, and you can cancel before then without paying the new price.
 
-**Cancelling.** You can cancel at any time. Go to You, then Cancel membership, then press Cancel. You do not have to give a reason. You can also contact us and say you want to cancel, and we will do it. We email you to confirm as soon as you cancel. Unless the 14-day right in section 7 applies, your membership stops renewing and you keep access until the end of the period you have paid for. Nothing more is charged.
+**Cancelling.** You can cancel at any time. Go to You, then Cancel membership, then press Cancel. You do not have to give a reason. You can also contact us and say you want to cancel, and we will do it. When you cancel online we email you to confirm within 24 hours, and usually at once. If you cancel another way, we confirm within 3 working days. Unless the 14-day right in section 7 applies, your membership stops renewing and you keep access until the end of the period you have paid for. Nothing more is charged.
 
 **Pausing.** On a monthly plan you can pause for 1, 2 or 3 months instead of cancelling. The pause starts when the period you have paid for ends. While it is paused nothing is charged, the library is closed and everything you wrote stays readable. Payments start again on the date we show you. If you resume while a pause is running, a full month's payment is taken that day and a new month starts.
 
@@ -90,8 +105,11 @@ Membership gives you access to every workbook in the membership library while yo
 - the day your membership starts, if there is no trial
 - the day of your first payment after a trial
 - the day each yearly renewal is paid
+- the day of your first payment at the full price, if you paid a lower price for a time (such as the student price, a code or a friend's invitation)
 
-The 14 days end at midnight, London time, at the end of the 14th day after that day. If you cancel in time, your membership ends that day and we refund the days you have not used. The refund policy explains how we work this out. Monthly renewals do not start a new 14 days.
+The 14 days end at midnight, London time, at the end of the 14th day after that day. If you cancel in time, your membership ends that day and we refund the days you have not used. The refund policy explains how we work this out. Other monthly renewals do not start a new 14 days.
+
+On the day your first payment after a trial is taken, on the day each yearly renewal is paid, and on the day your first payment at the full price after a lower price is taken, we email you to say that a new 14 days has started, the last day of it and how to cancel. If our daily run misses that day, the email goes on the next run.
 
 **Gifts.** The person who buys a gift membership can cancel it within 14 days of buying it (section 8).
 
@@ -113,7 +131,7 @@ If you share your referral link and a friend joins and pays, you get the reward 
 
 ## 10. Publisher sites powered by Akana
 
-Some publishers have their own branded site powered by Akana. When you use one, your account is an Akana account and these terms apply. Akana Holdings is the seller and takes the payment. The publisher cannot read your answers. You manage and cancel a membership bought there on the Akana site, under You.
+Some publishers have their own branded site powered by Akana. When you use one, your account is an Akana account and these terms apply. Akana Holdings is the seller and takes the payment. The publisher cannot read your answers. Before you pay for a membership there, you see the same key information and tick the same two boxes as on the Akana site, and we send the same reminders and notices (sections 6 and 7). You manage and cancel a membership bought there on the Akana site, under You.
 
 ## 11. Demo content
 
@@ -135,7 +153,7 @@ We may suspend or close an account that breaks these rules. Where we do, we will
 
 ## 13. Messages to other people, and reporting
 
-A few features let you send words to someone else: the message with a gift, the short note and reply between you and a check-in partner, and the ready-written nudges between two readers doing a workbook together. Akana has no public posts, comments or chat. Group members cannot message each other.
+A few features let you send words to someone else: the message with a gift, the short note and reply between you and a check-in partner, the ready-written nudges between two readers doing a workbook together, and a link to a certificate you choose to share. Akana has no public posts, comments or chat. Group members cannot message each other.
 
 When you send a message you must not include anything that:
 
@@ -148,15 +166,24 @@ When you send a message you must not include anything that:
 
 **How to report.** You can report:
 
+- a gift message, with "Report it" on the page where you claim the gift
+- a shared certificate page, with "Report it" on that page
+- a reply from your check-in partner, with "Report it" beside the reply on your You page
 - an invitation you did not expect, with the report link in the email. This blocks further invitations to your address.
 - a concern about a group, with "Report a concern" on the group's page. It goes to the Akana team only.
 - anything else, through our contact page or at [support email].
 
-We read every report and reply by email.
+"Report it" opens our contact form with the subject and a reference to the message filled in. We do not tell the sender who reported it. We read every report and reply by email.
 
-**What we may do.** If something breaks these rules, we may suspend or close the account of the person who sent it (section 12). If something is unlawful, we may also pass it to the police or another authority.
+**What we may do.** If something breaks these rules, or the rules in section 12, our team may:
 
-**Complaints and appeals.** If you disagree with how we dealt with a report, or with action we took against your account, contact us and say why. We will look at it again and tell you the outcome.
+- remove a message: a gift message, a check-in note, a reply from a check-in partner, or the link to a shared certificate. A removed message is deleted and cannot be put back.
+- stop one feature for the person who sent it: sending gift messages, sending check-in notes, or replies from one check-in partner. The rest of the account carries on as normal.
+- suspend an account. A suspended account cannot sign in and any signed-in session is ended. We may later restore it.
+
+We tell the person affected by email each time, with the reason in general terms and how to ask us to look again. We do not send them the words that were removed or say who reported them. If something is unlawful, we may also pass it to the police or another authority. A suspension does not cancel a membership by itself. If you ask, we cancel it and refund the time you could not use. If we close an account, section 12 applies.
+
+**Complaints and appeals.** If you disagree with how we dealt with a report, or with action we took about your message or your account, reply to our email or contact us and say why. Where we can, someone who did not make the first decision looks at it again. We tell you the outcome within 14 days.
 
 ## 14. Your own work
 

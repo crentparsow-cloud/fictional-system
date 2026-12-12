@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import { trialDateLines } from "@/lib/membership-trial";
 import { TrustStrip } from "@/components/TrustStrip";
+import { JoinLastStep } from "@/components/membership/JoinLastStep";
+import type { MembershipPlan } from "@/lib/membership";
 import { CHECKOUT_CONSENTS, CONSENT_REQUIRED_MESSAGE, type CheckoutConsentKind } from "@/lib/checkout-consent";
 import { READER_TERMS_LINKS, READER_TERMS_VERSION } from "@/lib/terms";
 import type { PaywallState } from "./paywall";
@@ -32,6 +34,8 @@ export function PaywallCard({ state, slug, fullLength, unitWord }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [agreed, setAgreed] = useState<Record<CheckoutConsentKind, boolean>>({ workbook: false, membership: false });
   const [missing, setMissing] = useState<CheckoutConsentKind | null>(null);
+  // The membership plan whose last step (key information and payment box) is open.
+  const [lastStep, setLastStep] = useState<MembershipPlan | null>(null);
   const boxes = { workbook: useRef<HTMLInputElement>(null), membership: useRef<HTMLInputElement>(null) };
 
   function tick(kind: CheckoutConsentKind, on: boolean) {
@@ -75,7 +79,7 @@ export function PaywallCard({ state, slug, fullLength, unitWord }: Props) {
     if (consented("workbook")) void start("/api/checkout", { workbook: slug, consent: CHECKOUT_CONSENTS.workbook.version });
   };
   const join = (plan: "monthly" | "yearly" | "two_monthly" | "two_yearly") => {
-    if (consented("membership")) void start("/api/checkout/membership", { plan, workbook: slug, consent: CHECKOUT_CONSENTS.membership.version });
+    if (consented("membership")) setLastStep(plan);
   };
 
   const offer = state.kind === "offer" ? state : null;
@@ -143,7 +147,7 @@ export function PaywallCard({ state, slug, fullLength, unitWord }: Props) {
           </div>
           {trialLines ? (
             <p className="small muted paywall-trial">
-              If you join the membership today: the trial lasts {trialLines.days}, nothing is taken today, we email you a reminder on {trialLines.reminder}, and the first payment is on {trialLines.firstPayment}. To cancel, go to You, then Cancel membership.
+              If you join the membership today: the trial lasts {trialLines.days}, nothing is taken today, we email you a reminder 2 to 3 days before it ends, and the first payment is on {trialLines.firstPayment}. To cancel, go to You, then Cancel membership.
             </p>
           ) : null}
           {state.yearly ? (
@@ -169,6 +173,7 @@ export function PaywallCard({ state, slug, fullLength, unitWord }: Props) {
               ) : null}
             </p>
           ) : null}
+          {lastStep ? <JoinLastStep plan={lastStep} consent={CHECKOUT_CONSENTS.membership.version} workbook={slug} onBack={() => setLastStep(null)} /> : null}
           {state.currencyNote ? <p className="small muted paywall-currency">{state.currencyNote}</p> : null}
           <p className="small muted paywall-terms">
             By continuing to payment you agree to our{" "}

@@ -262,25 +262,27 @@ export const ORGANISATION_TEMPLATES: { [K in OrganisationTemplateName]: (props: 
     const often = x.yearly ? "a year" : "a month";
     const nextDate = clean(x.nextDate, "");
     return {
-      subject: `A reminder of your ${BRAND} plan terms`,
-      preheader: "What you pay, how often, and how to cancel.",
+      // DMCC Act 2024 subscription regime (from 1 January 2027): a reminder,
+      // the payment owed unless the plan is ended, its date and amount, the
+      // later payments and how and by when to cancel, ahead of anything else.
+      subject: `Reminder: your ${BRAND} plan renews on ${nextDate}`,
+      preheader: `Unless you cancel, ${price} is taken on ${nextDate}.`,
       hero: "service",
-      eyebrow: "Your plan",
-      headline: "Your plan terms, in one place",
+      eyebrow: "Renewal reminder",
+      headline: "Your plan renews soon",
       greeting: "Hello,",
       paragraphs: [
-        `${org}'s ${BRAND} plan renews automatically until you cancel. You last paid ${price}, and you pay ${often}. Your next payment is on ${nextDate}.`,
+        `This is a reminder. ${org}'s ${BRAND} plan renews automatically. Unless you cancel before ${nextDate}, we take ${price} on that date, then ${price} ${often} until you cancel. If you change the number of places, the amount changes with it.`,
         x.yearly
           ? "We send this reminder before every yearly renewal. After it renews, you have 14 days to cancel and get back the days you have not used."
-          : "We send this reminder every six months, so you always know what you pay and how to stop.",
+          : "We send this reminder every six months, so you always know what you pay and how to stop. Monthly payments do not start a new 14 days to cancel.",
       ],
       panels: [
         {
           rows: [
-            ["Last payment", price],
+            ["Next payment", `${price} on ${nextDate}`],
             ["How often", `${x.yearly ? "Every year" : "Every month"}, automatically, until you cancel`],
             ["Places", String(Math.max(1, Math.trunc(x.seats || 1)))],
-            ["Next payment", nextDate],
           ],
           tone: "tint",
         },

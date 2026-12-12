@@ -123,7 +123,7 @@ export function trialCheckoutNotice(plan: TrialPlan, days: number, formattedPric
     : `On ${lines.firstPayment} we take your first payment, and then the same amount each ${every} until you cancel. The amount is shown on this page. `;
   return (
     `Your trial lasts ${lines.days}. Nothing is taken today. ${charge}` +
-    `We email you a reminder on ${lines.reminder}. To cancel, go to the You page, then Cancel membership. If you cancel before ${lines.firstPayment}, you are not charged.`
+    `We email you a reminder 2 to 3 days before ${lines.firstPayment}. To cancel, go to the You page, then Cancel membership. If you cancel before ${lines.firstPayment}, you are not charged.`
   );
 }
 

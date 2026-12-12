@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { longDate } from "@/lib/account";
+import { reportHref } from "@/lib/report-link";
 import { FEATURE_NAME, NEVER_SHARED, parseShareLevel, partnerView, SHARE_LEVELS, type PartnerRow, type ShareLevel } from "@/lib/partner";
 
 /**
@@ -11,6 +13,8 @@ import { FEATURE_NAME, NEVER_SHARED, parseShareLevel, partnerView, SHARE_LEVELS,
  */
 
 export interface PartnerReply {
+  /** The row id, for the report link (0091). Older callers may not pass it. */
+  id?: string;
   body: string;
   created_at: string;
 }
@@ -79,9 +83,12 @@ export function CheckInPartner({ row, replies, notice, now }: Props) {
           <h3>Kind words from {row?.partner_name}</h3>
           <ul>
             {replies.map((r) => (
-              <li key={r.created_at}>
+              <li key={r.id ?? r.created_at}>
                 <p>{r.body}</p>
                 <p className="small muted">{longDate(r.created_at)}</p>
+                <p className="small">
+                  <Link href={r.id ? reportHref(`reply:${r.id}`) : "/report"}>Report this reply</Link>
+                </p>
               </li>
             ))}
           </ul>

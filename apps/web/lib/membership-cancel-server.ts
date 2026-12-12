@@ -25,9 +25,11 @@ export interface SubjectRow {
   /** 0075: the cooling-off window's dates, from Stripe. Null on a row not seen since. */
   started_at?: string | null;
   trial_end?: string | null;
+  /** 0090: the first full-price payment after a lower price. */
+  full_price_from?: string | null;
 }
 
-export type FlowSubject = CancelSubject & { createdAt: string; updatedAt: string | null; startedAt: string | null; trialEnd: string | null };
+export type FlowSubject = CancelSubject & { createdAt: string; updatedAt: string | null; startedAt: string | null; trialEnd: string | null; fullPriceFrom: string | null };
 
 export function subjectFromRow(r: SubjectRow): FlowSubject {
   return {
@@ -43,6 +45,7 @@ export function subjectFromRow(r: SubjectRow): FlowSubject {
     updatedAt: r.updated_at,
     startedAt: r.started_at ?? null,
     trialEnd: r.trial_end ?? null,
+    fullPriceFrom: r.full_price_from ?? null,
   };
 }
 
@@ -51,9 +54,11 @@ export async function loadSubjects(supabase: SupabaseClient, userId: string, ten
   const base = "stripe_subscription_id, status, plan, current_period_end, cancel_at_period_end, cancel_at, paused_from, paused_until, created_at, updated_at";
   const read = (columns: string) =>
     supabase.from("subscriptions").select(columns).eq("user_id", userId).eq("tenant_id", tenantId).order("updated_at", { ascending: false });
-  let { data, error } = await read(`${base}, started_at, trial_end`);
-  // Before migration 0075 is applied the two new columns do not exist: read without them, so cancelling never depends on it.
-  if (error && (error.code === "42703" || error.code === "PGRST204")) ({ data, error } = await read(base));
+  const missing = (e: { code?: string } | null) => !!e && (e.code === "42703" || e.code === "PGRST204");
+  let { data, error } = await read(`${base}, started_at, trial_end, full_price_from`);
+  // Before migration 0090 is applied full_price_from does not exist, and before 0075 neither do the other two: read without them, so cancelling never depends on it.
+  if (missing(error)) ({ data, error } = await read(`${base}, started_at, trial_end`));
+  if (missing(error)) ({ data, error } = await read(base));
   if (error) throw new Error(`subscriptions read failed: ${error.code ?? "unknown"}`);
   return ((data ?? []) as unknown as SubjectRow[]).map(subjectFromRow);
 }

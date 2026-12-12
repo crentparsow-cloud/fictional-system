@@ -178,7 +178,7 @@ export async function saveSettings(
     p_include_wellbeing: input.includeWellbeing === "yes",
     p_note: note || null,
   });
-  if (error) return error.code === "AKP02" ? "note-invalid" : "failed";
+  if (error) return error.code === "AKP02" ? "note-invalid" : error.code === "AKP03" ? "note-stopped" : "failed";
   return "saved";
 }
 

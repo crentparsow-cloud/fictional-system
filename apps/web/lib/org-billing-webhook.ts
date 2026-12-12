@@ -168,6 +168,19 @@ export function orgBillingRepo(admin: Admin, stripe: Stripe): OrgBillingRepo {
     async refusePack(paymentIntent, sessionId) {
       return refundRefusedPack(stripe, paymentIntent, sessionId);
     },
+    async attachTerms(a) {
+      try {
+        const { data, error } = await admin.rpc("org_terms_attach", { p_id: a.acceptanceId, p_user: a.userId, p_session: a.sessionId, p_licence: a.licenceId });
+        if (error || data !== true) {
+          console.error("org_terms_attach_failed", { code: error?.code ?? "not_attached", licence: a.licenceId });
+          return false;
+        }
+        return true;
+      } catch {
+        console.error("org_terms_attach_failed", { code: "threw", licence: a.licenceId });
+        return false;
+      }
+    },
     async seatOrganiser(licenceId, userId) {
       const { data, error } = await admin.rpc("org_self_serve_seat_organiser", { p_licence: licenceId, p_user: userId });
       if (error) throw new Error(`org_self_serve_seat_organiser failed: ${error.code ?? "unknown"}`);

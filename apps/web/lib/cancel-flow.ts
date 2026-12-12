@@ -178,9 +178,14 @@ export function cancelConsequence(
   afterTrial = false,
   /** True when the 14 days run from a yearly renewal (MO-06). */
   renewal = false,
+  /** True when the 14 days run from the first full-price payment after a lower price (0090). */
+  fullPrice = false,
 ): string {
   if (view.pauseRunning) return "Your membership is paused, so it ends today. Nothing more is charged.";
   if (view.trialing) return "You are in your trial, so you will not be charged. Your access ends when the trial ends.";
+  if (inCoolingOff && fullPrice) {
+    return "Your first payment at the full price was less than 14 days ago, so your membership ends today and you are refunded for the days you have not used. The email we send says how much.";
+  }
   if (inCoolingOff && renewal) {
     return "Your membership renewed less than 14 days ago, so it ends today and you are refunded for the days you have not used. The email we send says how much.";
   }

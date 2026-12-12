@@ -14,8 +14,10 @@ export const READER_TEMPLATE_CATALOGUE: { [K in ReaderTemplateName]: string } = 
   purchase_lifetime: "Receipt for a one-off purchase, with the terms agreed at checkout.",
   purchase_membership: "Receipt for a new membership: price, how often, next payment and how to cancel.",
   trial_started: "Day zero of a membership trial: the first week's plan as unit names, the trial dates and how to cancel. Not a receipt.",
-  trial_ending: "Three days before a trial converts: the first payment date, the amount and how to cancel.",
-  renewal_notice: "Annual members, before each renewal: the date, the amount and how to cancel.",
+  trial_ending: "2 to 3 days before a trial converts: first payment date and amount, how to cancel, the 14 days after.",
+  renewal_notice: "Annual members, 21 to 30 and 3 to 7 days before each renewal: date, amount, how to cancel.",
+  cooling_off_notice: "When a trial converts, a yearly plan renews or a lower price ends: the new 14 days to cancel, the last day and how.",
+  discount_ending: "1 to 7 days before a lower price ends: the date, the full amount, how to cancel and the 14 days after.",
   membership_terms_reminder: "Monthly members, every six months before a payment: price, how often, next payment and how to cancel.",
   membership_away: "A member who has been away: the membership is still active, and how to cancel.",
   payment_failed: "A renewal payment failed. Asks the member to check their payment details.",
@@ -71,6 +73,7 @@ export const AUTHOR_TEMPLATE_CATALOGUE: { [K in AuthorTemplateName]: string } = 
   submission_declined: "Staff declined a submission, with the reason. Nothing goes live.",
   workbook_comment: "To the author organisation: Akana posted on the workbook's comment thread. No comment text.",
   review_comment: "To Akana reviewers: the author posted on a workbook's thread, by AK code only. No comment text.",
+  licence_ended: "Owners of the licensee organisation: an author licence ended, the book, the reference and what came off sale.",
 };
 
 // Akana for organisations (0024, 0030, 0031). Billing emails go to the owner

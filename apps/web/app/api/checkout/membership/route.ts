@@ -8,6 +8,9 @@ import {
   MEMBERSHIP_NOT_OPEN_MESSAGE,
   MEMBERSHIP_PLAN_POINT,
   hasLiveMembership,
+  isMembershipPlan,
+  isSharedPlan,
+  isYearlyPlan,
   type MembershipPlan,
   membershipCheckoutParams,
   membershipPriceId,
@@ -26,7 +29,9 @@ import { tenantIdForRequest } from "@/lib/tenant-id";
 import { checkoutTermsDecision } from "@/lib/terms";
 import { acceptReaderTerms } from "@/lib/terms-server";
 import { CHECKOUT_BUSY_MESSAGE, hitSelf } from "@/lib/limits";
-import { checkoutConsentDecision, consentMetadata } from "@/lib/checkout-consent";
+import { checkoutConsentDecision, consentMetadata, PAYMENT_ACK, paymentAckDecision, paymentAckText } from "@/lib/checkout-consent";
+import { keyInformationRows, studentPriceWords, type BillingInterval } from "@/lib/membership-schedule";
+import { addDaysUtc, ukDateWords } from "@/lib/membership-trial";
 import { linkCheckoutConsent, recordCheckoutConsent } from "@/lib/checkout-consent-server";
 import { PROMO_MESSAGES } from "@/lib/promo-code";
 import { lookupPromoCode } from "@/lib/promo-code-server";
@@ -75,6 +80,20 @@ import { checkoutIdempotencyKey } from "@/lib/checkout-idempotency";
  * person plans only, and not together with a promotion code. While the
  * coupon id is blank the route refuses a student request.
  *
+ * Payment acknowledgement (DMCC Act 2024, subscription regime from 1
+ * January 2027): the body carries payment { version, text }, the words of
+ * the separate unticked box "I understand I will pay [price] every [period]
+ * until I cancel." The route works out the price it will charge (market,
+ * student price) and refuses (409 payment_ack_required, or
+ * payment_ack_changed with the current words) unless the words match. The
+ * acknowledgement is recorded in public.subscription_payment_acks (0087)
+ * against the membership consent before Stripe is called.
+ *
+ * GET /api/checkout/membership?plan=monthly[&student=1] gives the last step
+ * its content for the signed-in reader: the price, the trial they would get,
+ * the key information (lib/membership-schedule.ts) and the exact words of the
+ * box. The page shows these together, then posts back the words it showed.
+ *
  * Trial (13.5): a reader with no earlier subscription gets the trial for the
  * plan they chose (app_config, 14 days monthly and 21 annual by default),
  * card required. Stripe's pay button states the first payment date and the
@@ -100,6 +119,8 @@ const Body = z
     code: z.string().max(40).optional(),
     // The student price (14.22): the coupon from STRIPE_COUPON_STUDENT, for a reader whose academic email is confirmed.
     student: z.boolean().optional(),
+    // The payment acknowledgement the reader ticked, word for word (0087).
+    payment: z.object({ version: z.string().max(60), text: z.string().max(300) }).strict().optional(),
   })
   .strict();
 
@@ -167,6 +188,21 @@ export async function POST(request: NextRequest) {
   const { data: profile } = await supabase.from("profiles").select("country").eq("user_id", session.userId).maybeSingle();
   const market = marketFor((profile?.country as string | null | undefined) ?? null);
 
+  // The price the member pays each period, and their acknowledgement of it (0087).
+  const point = await loadPricePoint(supabase, plan);
+  const currency = checkoutCurrencyFor(point, market);
+  const renewalMinor = renewalMinorFor(point, currency, studentCoupon ? studentPercent : 0);
+  const renewalPrice = renewalMinor === null ? null : (formatMinor(renewalMinor, currency) ?? null);
+  if (renewalMinor === null || renewalPrice === null) {
+    console.warn("membership_renewal_price_unformatted", { code: "no_renewal_price", plan });
+    return refuse("Could not start checkout.", 500);
+  }
+  const interval: BillingInterval = isYearlyPlan(plan) ? "year" : "month";
+  // R3-05: at the student price the box also names the standard price that follows it.
+  const ackPrice = studentCoupon ? priceWithStudent(point, currency, renewalMinor, renewalPrice) : renewalPrice;
+  const ack = paymentAckDecision(parsed.data.payment, paymentAckText(ackPrice, interval));
+  if (!ack.ok) return NextResponse.json({ error: ack.error, code: ack.code, ...(ack.text ? { text: ack.text } : {}) }, { status: ack.status, headers: NO_STORE });
+
   // Item 5.9: the code the page showed, looked up again and pinned to the session as its discount.
   let promotionCodeId: string | null = null;
   if (parsed.data.code) {
@@ -193,6 +229,10 @@ export async function POST(request: NextRequest) {
   // The membership consent, recorded the same way before payment starts.
   const consentId = await recordCheckoutConsent({ kind: "membership", version: consent.version, tenantId, plan: MEMBERSHIP_PLAN_POINT[plan] });
   if (consentId === null) return refuse("Could not start checkout.", 500);
+  // The acknowledgement of the duty to pay, tied to that consent. No record, no checkout.
+  if (!(await recordPaymentAck(session.userId, consentId, MEMBERSHIP_PLAN_POINT[plan], renewalMinor, currency, interval, ack.text))) {
+    return refuse("Could not start checkout.", 500);
+  }
 
   // 13.5: a first-time member gets the trial for the plan, card required. The
   // pay button states the first payment date and the reminder date. The trial
@@ -203,9 +243,7 @@ export async function POST(request: NextRequest) {
   const baseTrialDays = trialPlan && trialEligible(rows.length) ? (await loadTrialConfig())[trialPlan] : 0;
   // 6.3: a friend who used a reader's invitation gets extra trial days, or an amount off the first payment of a plan with no trial.
   const pendingReferral = rows.length === 0 ? await loadPendingReferral(session.userId) : null;
-  // One currency rule for the amounts, the notice and the pending row: the market's currency where the point has a figure, else GBP.
-  const point = await loadPricePoint(supabase, plan);
-  const currency = checkoutCurrencyFor(point, market);
+  // One currency rule for the amounts, the notice and the pending row: the market's currency where the point has a figure, else GBP (worked out above).
   const couponId = referralCouponId();
   const benefit = pendingReferral
     ? friendBenefit({
@@ -226,8 +264,6 @@ export async function POST(request: NextRequest) {
         ? `Your first payment is ${formatMinor(benefit.minor, benefit.currency) ?? "an amount"} lower, from a friend's invitation.`
         : null;
   
-  const renewalPrice = formatRenewalPrice(point, currency, studentCoupon ? studentPercent : 0);
-  if (renewalPrice === null) console.warn("membership_renewal_price_unformatted", { code: "no_renewal_price", plan });
   const yearlyTotal = plan === "yearly" || plan === "two_yearly" ? renewalPrice : null;
   const trialNotice = trialPlan && trialDays > 0 ? trialCheckoutNotice(trialPlan, trialDays, renewalPrice, new Date()) : null;
   const trial = trialNotice ? { days: trialDays, notice: trialNotice } : null;
@@ -322,10 +358,133 @@ async function loadPricePoint(supabase: Awaited<ReturnType<typeof createUserClie
   return fromRow && !isPlaceholder(fromRow) ? fromRow : PRICE_LADDER[id];
 }
 
-/** The renewal price for the notice, "£7.99", in the checkout currency. Null when it cannot be formatted. */
-function formatRenewalPrice(point: PricePoint, currency: string, discountPercent = 0): string | null {
+/** The renewal amount in minor units in the checkout currency, after the student price. Null when the point has no figure. */
+function renewalMinorFor(point: PricePoint, currency: string, discountPercent = 0): number | null {
   const minor = (point.amounts as Record<string, number | undefined>)[currency];
-  return typeof minor === "number" && minor > 0 ? (formatMinor(discountPercent > 0 ? discountedMinor(minor, discountPercent) : minor, currency) ?? null) : null;
+  if (typeof minor !== "number" || minor <= 0) return null;
+  return discountPercent > 0 ? discountedMinor(minor, discountPercent) : minor;
+}
+
+/**
+ * R3-05: the price words for the key information and the payment box at the
+ * student price: the student price, then the standard price once it ends.
+ * The plain price when the discount takes nothing off.
+ */
+function priceWithStudent(point: PricePoint, currency: string, studentMinor: number, studentPrice: string): string {
+  const fullMinor = renewalMinorFor(point, currency, 0);
+  const full = fullMinor === null ? null : (formatMinor(fullMinor, currency) ?? null);
+  return full && fullMinor !== studentMinor ? studentPriceWords(studentPrice, full) : studentPrice;
+}
+
+/** Records the payment acknowledgement with the service role, for the signed-in reader's consent. False when it did not save. */
+async function recordPaymentAck(
+  userId: string,
+  consentId: number,
+  plan: string,
+  amountMinor: number,
+  currency: string,
+  interval: BillingInterval,
+  text: string,
+): Promise<boolean> {
+  try {
+    const { data, error } = await createAdminClient().rpc("record_subscription_payment_ack", {
+      p_user: userId,
+      p_consent: consentId,
+      p_version: PAYMENT_ACK.version,
+      p_plan: plan,
+      p_amount_minor: amountMinor,
+      p_currency: currency.toUpperCase(),
+      p_interval: interval,
+      p_wording: text,
+    });
+    if (error || data === null || data === undefined) {
+      console.error("record_payment_ack_failed", error?.code ?? "no_id");
+      return false;
+    }
+    return true;
+  } catch {
+    console.error("record_payment_ack_failed", "unavailable");
+    return false;
+  }
+}
+
+const PLAN_NAMES: Readonly<Record<MembershipPlan, string>> = { monthly: "Monthly", yearly: "Annual", two_monthly: "Monthly for two", two_yearly: "Annual for two" };
+
+/**
+ * The last step's content (GET ?plan=monthly[&student=1]): the price this
+ * reader would pay, the trial they would get, the key information and the
+ * exact words of the payment box. Reads only; records nothing.
+ */
+export async function GET(request: NextRequest) {
+  const session = await getReaderSession();
+  if (!session) return refuse("Sign in to join the membership.", 401);
+  const tenantId = await tenantIdForRequest();
+  if (!tenantId) return refuse("Unknown storefront.", 404);
+  const planParam = request.nextUrl.searchParams.get("plan");
+  if (!isMembershipPlan(planParam)) return refuse("Invalid request.", 400);
+  const plan: MembershipPlan = planParam;
+  if (!membershipPriceId(plan)) return refuse(MEMBERSHIP_NOT_OPEN_MESSAGE);
+
+  const supabase = await createUserClient();
+  let studentPercent = 0;
+  if (request.nextUrl.searchParams.get("student") === "1") {
+    if (!studentCouponId() || !studentPlanAllowed(plan)) return refuse("The student price is not open for this plan.");
+    const [{ data: sv }, { data: cfg }] = await Promise.all([
+      supabase.from("student_verifications").select("verified_at, expires_at").eq("user_id", session.userId).maybeSingle(),
+      supabase.from("app_config").select("key, value").eq("key", "student_discount_percent"),
+    ]);
+    if (!studentDiscountApplies(studentStatus(sv as { verified_at: string | null; expires_at: string | null } | null, new Date()))) {
+      return NextResponse.json({ error: "Confirm your student email first.", code: "student_required" }, { status: 409, headers: NO_STORE });
+    }
+    studentPercent = studentPercentFrom((cfg ?? []) as { key: string; value: unknown }[]);
+  }
+  const { data: subs, error: subErr } = await supabase
+    .from("subscriptions")
+    .select("status, plan, current_period_end, cancel_at_period_end, ended_at, stripe_customer_id, updated_at")
+    .eq("user_id", session.userId)
+    .eq("tenant_id", tenantId);
+  if (subErr) return refuse("Could not load the membership.", 500);
+  const rows = (subs ?? []) as SubscriptionRow[];
+  if (hasLiveMembership(rows)) return refuse("You are already a member. You can manage your membership in your account.");
+
+  const { data: profile } = await supabase.from("profiles").select("country").eq("user_id", session.userId).maybeSingle();
+  const market = marketFor((profile?.country as string | null | undefined) ?? null);
+  const point = await loadPricePoint(supabase, plan);
+  const currency = checkoutCurrencyFor(point, market);
+  const minor = renewalMinorFor(point, currency, studentPercent);
+  const basePrice = minor === null ? null : (formatMinor(minor, currency) ?? null);
+  if (minor === null || basePrice === null) return refuse("Could not load the membership.", 500);
+  // R3-05: at the student price, name the standard price that follows it.
+  const price = studentPercent > 0 ? priceWithStudent(point, currency, minor, basePrice) : basePrice;
+
+  const trialPlan = plan === "two_monthly" || plan === "two_yearly" ? null : plan;
+  const baseTrialDays = trialPlan && trialEligible(rows.length) ? (await loadTrialConfig())[trialPlan] : 0;
+  const pendingReferral = rows.length === 0 ? await loadPendingReferral(session.userId) : null;
+  const benefit = pendingReferral
+    ? friendBenefit({ plan, baseTrialDays, trialEligible: trialEligible(rows.length), currency, config: pendingReferral.config, couponId: referralCouponId(), promoCodeUsed: false })
+    : null;
+  const trialDays = benefit?.kind === "trial_days" ? benefit.totalDays : baseTrialDays;
+  const interval: BillingInterval = isYearlyPlan(plan) ? "year" : "month";
+  const firstPaymentDate = trialDays > 0 ? ukDateWords(addDaysUtc(new Date(), trialDays)) : null;
+  return NextResponse.json(
+    {
+      plan,
+      price,
+      interval,
+      trialDays,
+      firstPaymentDate,
+      keyInformation: keyInformationRows({
+        planName: PLAN_NAMES[plan],
+        price,
+        interval,
+        trialDays,
+        firstPaymentDate,
+        covers: isSharedPlan(plan) ? "It covers you and one person you invite." : null,
+      }),
+      payment: { version: PAYMENT_ACK.version, text: paymentAckText(price, interval) },
+    },
+    { headers: NO_STORE },
+  );
 }
 
 async function expireQuietly(stripe: ReturnType<typeof getStripe>, id: string): Promise<void> {

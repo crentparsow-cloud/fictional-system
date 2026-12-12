@@ -16,11 +16,14 @@ insert into public.workbooks (id, code, book_id, org_id, slug, title, card_line,
   ('a19a19a1-0000-0000-0000-00000000c001', 'AK-C0NS1', 'a19a19a1-0000-0000-0000-00000000b001', 'a19a19a1-0000-0000-0000-00000000f001',
    'consent-workbook', 'Consent Workbook', 'Card', 'productivity', 'full', 'live', 'official', false, 'p2');
 
--- The register is public and holds the two wordings word for word.
+-- The register is public and holds the two consent wordings word for word,
+-- plus the payment acknowledgement template added in 0087.
 set local role anon;
 do $$ declare n int; w text; begin
-  select count(*) into n from public.checkout_consent_wordings;
+  select count(*) into n from public.checkout_consent_wordings where kind in ('workbook','membership');
   if n <> 2 then raise exception 'expected 2 wordings, saw %', n; end if;
+  select count(*) into n from public.checkout_consent_wordings where kind = 'subscription_payment';
+  if n <> 1 then raise exception 'expected 1 payment acknowledgement wording, saw %', n; end if;
   select wording into w from public.checkout_consent_wordings where kind = 'workbook' and version = 'immediate-access-2026-10';
   if w <> 'I want access to start right now. I understand that once access starts, I lose my 14-day right to cancel and get a refund.' then
     raise exception 'workbook wording differs: %', w;

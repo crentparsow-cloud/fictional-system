@@ -80,6 +80,18 @@ export type AuthorProps = {
    * the review page.
    */
   review_comment: Omit<AuthorBase, "workbookTitle"> & { code: string };
+  /**
+   * To the owners of the licensee organisation when an author licence ends
+   * (0089 sweep, 0091 notice). Names the book, which the recipient licensed,
+   * and the licence reference. endedBy is who ended it.
+   */
+  licence_ended: Omit<AuthorBase, "workbookTitle"> & {
+    bookTitle: string;
+    licenceRef: string;
+    endedOn: string;
+    endedBy: "term" | "author" | "akana";
+    workbooksOff: number;
+  };
 };
 export type AuthorTemplateName = keyof AuthorProps;
 
@@ -360,6 +372,28 @@ export const AUTHOR_TEMPLATES: { [K in AuthorTemplateName]: (props: AuthorProps[
     greeting: hi(x.name),
     paragraphs: [`The author organisation posted on the comment thread for ${x.code}.`, "Comments are only shown in admin. Sign in to read it and reply."],
     buttons: [{ label: "Open the review", url: x.studioUrl }],
+    footer: "author",
+  }),
+  licence_ended: (x) => ({
+    subject: "Your licence for a book has ended",
+    preheader: `Licence ${x.licenceRef} ended on ${x.endedOn}.`,
+    hero: "author",
+    eyebrow: "Licence ended",
+    headline: `Your licence for ${x.bookTitle} has ended`,
+    greeting: hi(x.name),
+    paragraphs: [
+      x.endedBy === "term"
+        ? `Your licence ${x.licenceRef} for ${x.bookTitle} reached the end of its term on ${x.endedOn}.`
+        : x.endedBy === "akana"
+          ? `Akana ended your licence ${x.licenceRef} for ${x.bookTitle} on ${x.endedOn}, as we told you.`
+          : `Your licence ${x.licenceRef} for ${x.bookTitle} ended on ${x.endedOn}, as you asked.`,
+      x.workbooksOff > 0
+        ? `We have taken ${x.workbooksOff === 1 ? "its workbook" : `its ${x.workbooksOff} workbooks`} off sale to new readers and out of the membership, as section 10 of the licence says.`
+        : "None of its workbooks was on sale, so nothing else changed.",
+      "Readers who bought a workbook keep it, as section 5 of the licence says. We pay what you earned up to the end date on the usual timetable, after the refund window for the last sales.",
+    ],
+    after: [`To carry on, sign the licence again in the Studio. If you have questions, contact ${x.supportEmail || "Akana support"}.`],
+    buttons: [{ label: "Open the Studio", url: x.studioUrl }],
     footer: "author",
   }),
 };

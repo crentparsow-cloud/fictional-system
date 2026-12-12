@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { NeedSupportFooter } from "@/components/NeedSupportFooter";
+import { FaithConsentText, faithConsentCheckboxLabel } from "@/components/consent/FaithConsentText";
 import { brand } from "@/lib/brand";
 import { getReaderSession, safeNextPath } from "@/lib/auth";
 import { hasCurrentFaithConsent } from "@/lib/consent";
@@ -18,8 +19,9 @@ type Search = { error?: string; next?: string };
  * and Spirituality shelf, built like the health data consent (F-026). Using a
  * faith title can reveal religious belief, which is special category data,
  * so the screen says plainly what is stored and why, and asks for explicit
- * consent under Article 9(2)(a). Change FAITH_CONSENT_VERSION whenever the
- * wording changes in a way that matters, so readers are asked again.
+ * consent under Article 9(2)(a). The words live in lib/consent-text.ts,
+ * pinned by hash per FAITH_CONSENT_VERSION: new words need a new version, and
+ * readers are asked again.
  * The workbook is not named here.
  */
 export default async function FaithConsentPage({ searchParams }: { searchParams: Promise<Search> }) {
@@ -56,26 +58,12 @@ export default async function FaithConsentPage({ searchParams }: { searchParams:
     <section className="consent-page">
       <div className="card consent-card">
         <h1>Before you begin</h1>
-        <p>
-          This is a faith workbook. What you write in it, and the fact that you use it, may show your religious beliefs. The law
-          treats religious belief as special category data, so we ask for your explicit consent before we store anything.
-        </p>
-        <p>
-          What we store: your answers, and a record of which faith workbooks you have started and how far you have got. We keep them
-          so you can pick up where you left off. We do not use them for advertising and we do not sell them. If you buy a faith workbook, the purchase record is kept as tax
-          law requires, like any other purchase.
-        </p>
-        <p>Your answers are encrypted when stored. Only {brand.name}&apos;s secure server can open them, and only to show them to you.</p>
-        <p>No author, publisher, church, white-label partner or member of {brand.name} staff can read what you write.</p>
-        <p>
-          You can withdraw your consent at any time in You. If you do, you can no longer add to faith workbooks, and you can choose to
-          delete what you have written.
-        </p>
+        <FaithConsentText brandName={brand.name} />
         <form action={giveFaithConsent}>
           <input type="hidden" name="next" value={next} />
           <div className="check">
             <input id="faith-consent" name="consent" type="checkbox" value="yes" aria-describedby={error ? "faith-consent-error" : undefined} />
-            <label htmlFor="faith-consent">Yes, store what I write in faith workbooks.</label>
+            <label htmlFor="faith-consent">{faithConsentCheckboxLabel()}</label>
           </div>
           {error ? (
             <p id="faith-consent-error" className="form-error" role="alert">

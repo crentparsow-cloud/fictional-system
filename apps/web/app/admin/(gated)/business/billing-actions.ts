@@ -6,6 +6,7 @@ import { adminAbilities } from "@/lib/admin/permissions";
 import { billingErrorNotice, isBandPlan, isOrgPlanId } from "@/lib/org-billing";
 import { changeLicenceBand, startLicenceBilling } from "@/lib/org-billing-server";
 import { getStaffSession } from "@/lib/staff";
+import { orgTermsAgreed } from "@/lib/org-terms-server";
 import { createUserClient } from "@/lib/supabase/server";
 
 /**
@@ -26,6 +27,8 @@ export async function startBilling(formData: FormData): Promise<void> {
   const plan = String(formData.get("plan") ?? "");
   const po = String(formData.get("po_number") ?? "").replace(/[\u0000-\u001f\u007f<>]/g, " ").trim().slice(0, 60);
   if (!UUID.test(licence) || !isOrgPlanId(plan) || formData.get("confirm") !== "yes") redirect(`${path}?billing=invalid`);
+  // 0089: an invoiced licence is billed on the organisation terms and the DPA; staff record the agreement first.
+  if (!(await orgTermsAgreed(org))) redirect(`${path}?billing=terms_needed`);
   const notice = await startLicenceBilling({ licenceId: licence, plan, poNumber: po || null });
   revalidatePath(path);
   redirect(`${path}?billing=${notice}`);

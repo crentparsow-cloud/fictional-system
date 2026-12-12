@@ -28,6 +28,8 @@ export type FakeInvoice = {
   paid_at: number | null;
   period: { start: number; end: number };
   payment: { payment_intent?: string; charge?: string } | null;
+  /** What the discounts took off, in minor units (0090). */
+  discount?: number;
 };
 
 export type FakeRefund = { id: string; payment_intent?: string; charge?: string; amount: number; status: string; metadata: Record<string, string>; idempotencyKey?: string };
@@ -76,22 +78,21 @@ export class FakeStripeBilling {
         }) as unknown as StripeCoolingOffApi["subscriptions"]["cancel"],
       },
       invoices: {
-        list: (async (p: { subscription: string; status: string }) => {
-          const inv = this.invoices.filter((i) => i.subscription === p.subscription && p.status === "paid").at(-1);
-          if (!inv) return { data: [] };
+        list: (async (p: { subscription: string; status: string; limit?: number }) => {
+          // Newest first, as Stripe lists them.
+          const found = this.invoices.filter((i) => i.subscription === p.subscription && p.status === "paid").reverse().slice(0, p.limit ?? 10);
           return {
-            data: [
-              {
-                id: inv.id,
-                amount_paid: inv.amount_paid,
-                currency: inv.currency,
-                billing_reason: inv.billing_reason,
-                status_transitions: { paid_at: inv.paid_at },
-                period_start: inv.period.start - 1,
-                period_end: inv.period.start,
-                lines: { data: [{ period: inv.period }] },
-              },
-            ],
+            data: found.map((inv) => ({
+              id: inv.id,
+              amount_paid: inv.amount_paid,
+              currency: inv.currency,
+              billing_reason: inv.billing_reason,
+              status_transitions: { paid_at: inv.paid_at },
+              period_start: inv.period.start - 1,
+              period_end: inv.period.start,
+              lines: { data: [{ period: inv.period }] },
+              total_discount_amounts: inv.discount ? [{ amount: inv.discount, discount: "di_fake" }] : [],
+            })),
           };
         }) as unknown as StripeSettlementApi["invoices"]["list"],
       },

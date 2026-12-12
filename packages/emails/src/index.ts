@@ -8,3 +8,4 @@ export * from "./gift";
 export * from "./tenant-code";
 export * from "./data-protection-ack";
 export * from "./newsletter";
+export * from "./moderation";

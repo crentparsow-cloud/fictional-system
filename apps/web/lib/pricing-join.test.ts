@@ -51,7 +51,11 @@ describe("pricing page Join buttons (PR-03)", () => {
     expect(page).toContain("<PricingJoin");
     expect(page).not.toContain("Start from the library");
     const btn = readFileSync(join(__dirname, "..", "components", "pricing", "PricingJoin.tsx"), "utf8");
-    expect(btn).toContain('"/api/checkout/membership"');
+    expect(btn).toContain("<JoinLastStep");
     expect(btn).toContain("CHECKOUT_CONSENTS.membership.version");
+    // The last step (DMCC regime) posts to the membership checkout with the payment box's words.
+    const last = readFileSync(join(__dirname, "..", "components", "membership", "JoinLastStep.tsx"), "utf8");
+    expect(last).toContain('"/api/checkout/membership"');
+    expect(last).toContain("payment: quote.payment");
   });
 });

@@ -22,7 +22,7 @@ The `__Host-` prefix means the cookie is sent only over a secure connection, onl
 
 ## Cookies set by others
 
-**Google, if sign-in with Google is offered.** When it is offered, Google's sign-in script loads from accounts.google.com on our sign-in page, and on the sign-in step at the end of a free first unit. It loads when the page opens, before you choose whether to use Google, and on no other page. Google may read or set its own cookies when it loads, under Google's own privacy policy. We do not control those cookies and cannot read them. While sign-in with Google is not offered, no Google script loads anywhere on our sites.
+**Google, only if you press "Continue with Google".** Our sign-in page, and the sign-in step at the end of a free first unit, show a "Continue with Google" button when sign-in with Google is offered. The button is ours. Nothing is loaded from Google when the page opens. Only when you press the button does Google's sign-in script load from accounts.google.com, so that you can choose a Google account. From then on Google may read or set its own cookies, under Google's own privacy policy. We do not control those cookies and cannot read them. Google's script never loads on any other page, and while sign-in with Google is not offered it loads nowhere. Because it loads only when you ask to sign in with Google, we do not ask for separate consent for it.
 
 **Stripe, when you pay.** You pay on Stripe's own page, not on ours. Stripe sets its own cookies on its page, under Stripe's privacy policy. No page on our sites loads a Stripe script.
 

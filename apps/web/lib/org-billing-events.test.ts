@@ -22,7 +22,7 @@ function sub(over: Record<string, unknown> = {}): Stripe.Subscription {
 }
 
 function fakeRepo(opts: { fresh?: Stripe.Subscription | null; provision?: "closed"; pack?: "closed" } = {}) {
-  const calls = { apply: [] as OrgSubscriptionArgs[], invoices: [] as OrgInvoiceArgs[], receipts: [] as string[], provisions: [] as OrgSignup[], seats: [] as string[], packs: [] as OrgPackSale[], refused: [] as string[] };
+  const calls = { apply: [] as OrgSubscriptionArgs[], invoices: [] as OrgInvoiceArgs[], receipts: [] as string[], provisions: [] as OrgSignup[], seats: [] as string[], packs: [] as OrgPackSale[], refused: [] as string[], terms: [] as string[] };
   const repo: OrgBillingRepo = {
     retrieveSubscription: async () => (opts.fresh === undefined ? sub() : opts.fresh),
     apply: async (a) => {
@@ -56,6 +56,10 @@ function fakeRepo(opts: { fresh?: Stripe.Subscription | null; provision?: "close
     refusePack: async (pi, session) => {
       calls.refused.push(`pack:${pi}:${session}`);
       return "refunded";
+    },
+    attachTerms: async (a) => {
+      calls.terms.push(`${a.acceptanceId}:${a.userId}:${a.sessionId}:${a.licenceId}`);
+      return true;
     },
   };
   return { repo, calls };
@@ -223,5 +227,30 @@ describe("handleOrgBillingEvent", () => {
     expect(bad.calls.packs).toHaveLength(0);
     const closed = fakeRepo({ pack: "closed" });
     expect((await handleOrgBillingEvent(event("checkout.session.completed", { id: "cs_w", mode: "payment", payment_status: "paid", payment_intent: "pi_w", amount_total: 3900, metadata: meta }), closed.repo)).action).toBe("self_serve_closed");
+  });
+
+  it("0089: attaches the organisation terms acceptance once the organisation exists", async () => {
+    const { repo, calls } = fakeRepo();
+    const meta = { akana_kind: "org_signup", user_id: USER, plan: "small_org_year", org_kind: "business", org_name: "Co", quantity: "6", org_terms_id: "42" };
+    const out = await handleOrgBillingEvent(event("checkout.session.completed", { id: "cs_t1", mode: "subscription", payment_status: "paid", subscription: "sub_T", metadata: meta }), repo);
+    expect(out).toMatchObject({ action: "signup_provisioned", termsAttached: true });
+    expect(calls.terms).toEqual([`42:${USER}:cs_t1:${LICENCE}`]);
+
+    const pack = fakeRepo();
+    const packMeta = { akana_kind: "org_pack", user_id: USER, workbook_id: "a0300000-0000-0000-0000-0000000000d1", org_name: "", org_terms_id: "43" };
+    const p = await handleOrgBillingEvent(event("checkout.session.completed", { id: "cs_t2", mode: "payment", payment_status: "paid", payment_intent: "pi_1", metadata: packMeta }), pack.repo);
+    expect(p).toMatchObject({ action: "pack_provisioned", termsAttached: true });
+    expect(pack.calls.terms).toEqual([`43:${USER}:cs_t2:${LICENCE}`]);
+  });
+
+  it("0089: attaches nothing when the metadata has no acceptance or a bad id, and a refused sale attaches nothing", async () => {
+    const { repo, calls } = fakeRepo();
+    const meta = { akana_kind: "org_signup", user_id: USER, plan: "small_org_year", org_kind: "business", org_name: "Co", quantity: "6", org_terms_id: "1; drop" };
+    const out = await handleOrgBillingEvent(event("checkout.session.completed", { id: "cs_t3", mode: "subscription", payment_status: "paid", subscription: "sub_T", metadata: meta }), repo);
+    expect(out.termsAttached).toBeUndefined();
+    expect(calls.terms).toEqual([]);
+    const closed = fakeRepo({ provision: "closed" });
+    await handleOrgBillingEvent(event("checkout.session.completed", { id: "cs_t4", mode: "subscription", payment_status: "paid", subscription: "sub_T", metadata: { ...meta, org_terms_id: "5" } }), closed.repo);
+    expect(closed.calls.terms).toEqual([]);
   });
 });

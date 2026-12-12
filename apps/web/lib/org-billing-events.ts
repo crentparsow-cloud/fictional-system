@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { invoiceSubscriptionIdOf, orgInvoiceArgs, orgSubscriptionArgs, type OrgInvoiceArgs, type OrgSubscriptionArgs } from "@/lib/org-billing";
+import { orgTermsIdFrom } from "@/lib/org-terms";
 
 /**
  * What the Stripe webhook does with an organisation billing event (F-220,
@@ -78,6 +79,13 @@ export interface OrgBillingRepo {
   refuseSignup(subscriptionId: string): Promise<"refunded" | "already_refunded" | "nothing_paid">;
   /** MO-07: refund a refused group licence payment in full. Safe to repeat. */
   refusePack(paymentIntent: string, sessionId: string): Promise<"refunded" | "already_refunded">;
+  /**
+   * 0089: attach the organisation terms acceptance recorded before Checkout
+   * to the organisation the licence belongs to. True when attached. Never
+   * throws: a failure is logged, and the acceptance row stays with the buyer
+   * and the session.
+   */
+  attachTerms(a: { acceptanceId: number; userId: string; sessionId: string; licenceId: string }): Promise<boolean>;
 }
 
 export type OrgBillingAction =
@@ -104,6 +112,8 @@ export interface OrgBillingOutcome {
   organiserSeated?: boolean;
   /** MO-07: what happened to a refused payment, for the staff alert. */
   refused?: "refunded" | "already_refunded" | "nothing_paid" | "no_payment";
+  /** 0089: whether the organisation terms acceptance was attached to the new organisation. */
+  termsAttached?: boolean;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -176,7 +186,9 @@ export async function handleOrgBillingEvent(event: Stripe.Event, repo: OrgBillin
         const refused = pi ? await repo.refusePack(pi, session.id) : "no_payment";
         return { ...base, action: "self_serve_closed", subscriptionId: null, refused };
       }
-      return { ...base, action: "pack_provisioned", subscriptionId: null };
+      const termsId = orgTermsIdFrom(packMeta);
+      const terms = termsId ? { termsAttached: await repo.attachTerms({ acceptanceId: termsId, userId: packMeta.user_id, sessionId: session.id, licenceId: sold.licenceId }) } : {};
+      return { ...base, action: "pack_provisioned", subscriptionId: null, ...terms };
     }
     const subscriptionId = idOf(session.subscription as string | { id: string } | null);
     if (session.mode !== "subscription" || !subscriptionId) return { ...base, action: "ignored", subscriptionId: null };
@@ -208,12 +220,14 @@ export async function handleOrgBillingEvent(event: Stripe.Event, repo: OrgBillin
       return { ...base, action: "self_serve_closed", subscriptionId, refused };
     }
     await applyFresh(subscriptionId, null, event, repo, done.licenceId);
+    const termsId = orgTermsIdFrom(meta);
+    const terms = termsId ? { termsAttached: await repo.attachTerms({ acceptanceId: termsId, userId: meta.user_id, sessionId: session.id, licenceId: done.licenceId }) } : {};
     // 0031: the tick box at sign-up, off unless ticked. After the mirror, so the seat takes the licence's real dates.
     if (meta.auto_seat === "yes") {
       const seat = await repo.seatOrganiser(done.licenceId, meta.user_id);
-      return { ...base, action: "signup_provisioned", subscriptionId, organiserSeated: seat !== null };
+      return { ...base, action: "signup_provisioned", subscriptionId, organiserSeated: seat !== null, ...terms };
     }
-    return { ...base, action: "signup_provisioned", subscriptionId };
+    return { ...base, action: "signup_provisioned", subscriptionId, ...terms };
   }
 
   if (event.type === "customer.subscription.created" || event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted"

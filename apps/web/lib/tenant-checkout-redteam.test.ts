@@ -69,6 +69,7 @@ function world(hostTenant: string, host: string, claims: JwtClaims) {
     holdsSharedSeat: async () => false,
     trialConfig: async () => ({ monthly: 0, yearly: 0 }),
     membershipPrice: async () => null,
+    recordPaymentAck: async () => false,
     now: () => new Date(),
     marketplaceTenantId: MARKET,
   };

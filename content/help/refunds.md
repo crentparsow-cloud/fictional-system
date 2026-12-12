@@ -4,7 +4,7 @@ The full rules are in the [refund policy](/legal/refunds). This page is a short 
 
 ## Membership
 
-If you cancel within 14 days of your membership starting, of your first payment after a trial, or of a yearly renewal, it ends that day and the unused days are refunded automatically. The 14 days end at midnight, London time, at the end of the 14th day. See [cancelling](/help/cancelling).
+If you cancel within 14 days of your membership starting, of your first payment after a trial, of a yearly renewal, or of your first payment at the full price after a lower price, it ends that day and the unused days are refunded automatically. The 14 days end at midnight, London time, at the end of the 14th day. We email you when each new 14 days starts. See [cancelling](/help/cancelling).
 
 If you cancel during a trial, you are not charged.
 

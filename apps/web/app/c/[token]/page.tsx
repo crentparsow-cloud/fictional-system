@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { InfoFooter } from "@/components/InfoFooter";
 import { brand } from "@/lib/brand";
 import { certificateWords } from "@/lib/certificate/certificate";
+import { reportHref } from "@/lib/report-link";
 import { hashInviteToken, isInviteToken } from "@/lib/shared-membership-token";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -20,9 +21,15 @@ export default async function SharedCertificatePage({ params }: { params: Promis
   const { token } = await params;
   if (!isInviteToken(token)) notFound();
   let row = null as { title: string; holder_name: string | null; slug: string } | null;
+  let reportRef: string | null = null;
   try {
-    const { data } = await createAdminClient().rpc("certificate_by_hash", { p_hash: hashInviteToken(token) });
+    const admin = createAdminClient();
+    const hash = hashInviteToken(token);
+    const { data } = await admin.rpc("certificate_by_hash", { p_hash: hash });
     row = ((Array.isArray(data) ? data[0] : data) as typeof row) ?? null;
+    // 0091: a reference for a report about the name on it.
+    const ref = row ? await admin.rpc("certificate_report_ref", { p_hash: hash }) : null;
+    reportRef = typeof ref?.data === "string" ? ref.data : null;
   } catch {
     row = null;
   }
@@ -40,6 +47,9 @@ export default async function SharedCertificatePage({ params }: { params: Promis
         <Link className="btn" href={`/w/${row.slug}`}>
           Look at this workbook on {brand.name}
         </Link>
+      </p>
+      <p className="small muted">
+        Something wrong with this page? <Link href={reportRef ? reportHref(reportRef) : "/report"}>Report it</Link>.
       </p>
       <InfoFooter />
     </main>

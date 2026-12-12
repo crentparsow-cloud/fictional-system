@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { dashAbilities } from "@/lib/account-lookup";
+import { moderationAbilities } from "@/lib/admin/moderation";
 import { adminAbilities } from "@/lib/admin/permissions";
 import { moneyAbilities } from "@/lib/money/permissions";
 import { ROLE_LABELS } from "@/lib/staff-access";
@@ -217,6 +218,15 @@ export default async function AdminHomePage() {
       noCount: true,
     },
     {
+      href: "/admin/moderation",
+      title: "Moderation",
+      line: "Reports about a gift message, check-in note, reply or certificate link. Remove it, stop a feature, suspend or restore an account.",
+      count: null,
+      unit: "",
+      closed: !moderationAbilities(staff.roles).moderate,
+      noCount: true,
+    },
+    {
       href: "/admin/takedowns",
       title: "Notices and takedowns",
       line: "Copyright and other notices, counter-notices and takedowns.",
@@ -274,7 +284,7 @@ export default async function AdminHomePage() {
                 <p className="muted">{c.line}</p>
                 <p className="admin-card-count">
                   {"noCount" in c && c.noCount ? (
-                    <span className="muted">{c.href === "/admin/lookup" ? "Open the lookup" : c.href === "/admin/money" ? "Open the ledger" : c.href === "/admin/guides" ? "Open the guides" : c.href === "/admin/newsletter" || c.href === "/admin/editorial" ? "Open the editor" : "Open the counts"}</span>
+                    <span className="muted">{c.href === "/admin/lookup" ? "Open the lookup" : c.href === "/admin/moderation" ? "Open moderation" : c.href === "/admin/money" ? "Open the ledger" : c.href === "/admin/guides" ? "Open the guides" : c.href === "/admin/newsletter" || c.href === "/admin/editorial" ? "Open the editor" : "Open the counts"}</span>
                   ) : c.count === null ? (
                     <span className="muted">Count unavailable</span>
                   ) : (

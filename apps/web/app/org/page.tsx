@@ -17,6 +17,8 @@ import { requireOrgConsole, withOrgParam } from "@/lib/org-pilot-server";
 import { createUserClient } from "@/lib/supabase/server";
 import { inviteToSeat, releaseSeat, resendSeatInvite, revokeSeatInvite } from "./actions";
 import { rowsOf } from "@/lib/query";
+import { orgTermsUpdateView } from "@/lib/org-terms";
+import { loadOrgTermsStatus } from "@/lib/org-terms-server";
 
 export const metadata: Metadata = { title: "Seats", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -69,6 +71,8 @@ export default async function OrgConsolePage({ searchParams }: { searchParams: S
   const canManage = ctx.org.role === "owner";
   const canRead = ["owner", "finance", "viewer"].includes(ctx.org.role);
   const supabase = await createUserClient();
+  // 0091: an owner is asked to accept a new version of the organisation terms.
+  const termsView = canManage ? orgTermsUpdateView(ctx.org.role, await loadOrgTermsStatus(ctx.org.id)) : "none";
 
   const summary = canRead ? await supabase.rpc("org_seat_summary", { p_org: ctx.org.id }) : { data: [], error: null };
   const licences = rowsOf(summary, "org_summary") as Summary[];
@@ -122,6 +126,11 @@ export default async function OrgConsolePage({ searchParams }: { searchParams: S
       )}
       <h1>Seats</h1>
       <OrgNoticeLine code={sp.notice} />
+      {termsView === "accept" ? (
+        <p className="admin-notice admin-notice-error" role="status">
+          A new version of the organisation terms is in force. <Link href={withOrgParam("/org/terms", ctx.org.id, ctx.multi)}>Read and accept it</Link>.
+        </p>
+      ) : null}
 
       <section className="card info-privacy" aria-labelledby="org-privacy-h">
         <h2 id="org-privacy-h">What you can and cannot see</h2>

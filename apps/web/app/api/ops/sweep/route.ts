@@ -2,6 +2,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { cronAuthorised } from "@/lib/cron-auth";
 import { reportOps } from "@/lib/ops-alerts";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { endedLicences } from "@/lib/licence-end";
+import { sendLicenceEndNotices, type LicenceEndNotice } from "@/lib/licence-end-mail";
+import { mailLog } from "@/lib/mail-ops";
+import { mailerEnvFromProcess } from "@/lib/partner-mail";
+import { siteOrigin } from "@/lib/site-url";
 
 /**
  * Daily retention sweep (F-141, F-142).
@@ -25,9 +30,19 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * staff-privilege entries are never pruned. While a legal hold is in place
  * (public.legal_hold_set, platform owner only) the retention prune removes
  * nothing and every count is nought.
- * Last, it rebuilds the publisher roll-up's closed months
+ * Then it rebuilds the publisher roll-up's closed months
  * (public.refresh_publisher_rollup, 0081, ST-08), so the console reads them
  * from a small table instead of every progress event.
+ * Last, the licence end sweep (public.licence_end_sweep, 0089): every author
+ * licence whose end date has passed, by its term or because either side
+ * ended it, is marked ended, and the book's live and paused workbooks come
+ * off sale and out of the membership, with an audit row. Buyers keep what
+ * they bought. Each licence ended opens a staff alert (kind licence_ended,
+ * source licence/<ref>), so staff can check payouts. Then (0091) the
+ * owners of the licensee organisation are emailed, once each, for every
+ * licence ended in the last 14 days (public.licence_end_notices), each send
+ * claimed in public.email_claims; a failed send goes again the next night.
+ * "licences_ended" and "licence_emails" in the answer are counts.
  * It never touches answers, purchases or any ledger. "retention" in the
  * answer holds counts only. A failure is
  * itself reported as a cron failure, which opens an alert and sends one
@@ -60,14 +75,38 @@ async function run(request: NextRequest) {
   const retention = await admin.rpc("prune_retention");
   // ST-08 (0081): closed months of the publisher roll-up.
   const rollup = await admin.rpc("refresh_publisher_rollup");
-  const failed = funnel.error ?? visitors.error ?? ops.error ?? rate.error ?? offboard.error ?? retention.error ?? rollup.error;
+  // 0089: author licences past their end date; their workbooks come off sale.
+  const licences = await admin.rpc("licence_end_sweep");
+  const failed = funnel.error ?? visitors.error ?? ops.error ?? rate.error ?? offboard.error ?? retention.error ?? rollup.error ?? licences.error;
   if (failed) {
     console.error("ops_sweep_failed", failed.code ?? "unknown");
     await reportOps(admin, "cron_failure", "api/ops/sweep", failed.code ?? "unknown");
     return NextResponse.json({ error: "sql_failed" }, { status: 500, headers: NO_STORE });
   }
-  return NextResponse.json({ funnel_pruned: Number(funnel.data ?? 0), visitors_pruned: Number(visitors.data ?? 0), ops_pruned: Number(ops.data ?? 0), rate_pruned: Number(rate.data ?? 0), orgs_offboarded: Number(offboard.data ?? 0), retention: retentionCounts(retention.data), rollup_rows: Number(rollup.data ?? 0) }, { headers: NO_STORE });
+  const ended = endedLicences(licences.data);
+  for (const l of ended) await reportOps(admin, "licence_ended", `licence/${l.ref.toLowerCase()}`, l.ref);
+  const mail = await sendLicenceEndNotices(
+    {
+      async notices() {
+        const { data, error } = await admin.rpc("licence_end_notices");
+        if (error) throw new Error(error.code ?? "rpc");
+        return (Array.isArray(data) ? data : []) as LicenceEndNotice[];
+      },
+      async claim(key: string) {
+        const { data, error } = await admin.rpc("claim_email", { p_key: key });
+        if (error) throw new Error(`claim_email failed: ${error.code ?? "unknown"}`);
+        return data === true;
+      },
+      async release(key: string) {
+        const { error } = await admin.rpc("release_email", { p_key: key });
+        if (error) console.error("licence_end_mail_release_failed", error.code ?? "");
+      },
+    },
+    { env: mailerEnvFromProcess(), log: mailLog("api/ops/sweep", "licence_end_mail"), origin: siteOrigin() },
+  );
+  return NextResponse.json({ funnel_pruned: Number(funnel.data ?? 0), visitors_pruned: Number(visitors.data ?? 0), ops_pruned: Number(ops.data ?? 0), rate_pruned: Number(rate.data ?? 0), orgs_offboarded: Number(offboard.data ?? 0), retention: retentionCounts(retention.data), rollup_rows: Number(rollup.data ?? 0), licences_ended: ended.length, licence_emails: mail.sent }, { headers: NO_STORE });
 }
+
 
 /** Counts only: anything that is not a whole number is dropped. */
 function retentionCounts(data: unknown): Record<string, number> {

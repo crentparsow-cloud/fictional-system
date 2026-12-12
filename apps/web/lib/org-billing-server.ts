@@ -6,6 +6,7 @@ import { loadPlanPrices, resolveStripePrice } from "@/lib/org-plans-server";
 import { testStripe } from "@/lib/org-stripe";
 import { createUserClient } from "@/lib/supabase/server";
 import { checkoutIdempotencyKey } from "@/lib/checkout-idempotency";
+import { orgTermsMetadata, type OrgTermsPair } from "@/lib/org-terms";
 
 /**
  * Server side of organisation billing (F-220, F-226, F-228). STRIPE TEST
@@ -183,9 +184,17 @@ export async function endLicence(a: { licenceId: string; subscriptionId: string 
  * Self-serve Checkout (F-226), behind the org_self_serve flag. Card, Stripe
  * Tax, the tax id field, the organiser's own email. The webhook makes the
  * organisation and its licence when the payment goes through; the organiser
- * becomes the owner. Returns the Checkout URL, or a notice.
+ * becomes the owner. Returns the Checkout URL and session id, or a notice.
+ * 0089: the organisation terms acceptance is recorded first and is required
+ * here; its id rides in the metadata for the webhook.
  */
-export async function startSelfServeCheckout(a: { userId: string; email: string | null; origin: string; input: SignupInput }): Promise<{ url: string } | BillingNotice> {
+export async function startSelfServeCheckout(a: {
+  userId: string;
+  email: string | null;
+  origin: string;
+  input: SignupInput;
+  terms: { id: number; pair: OrgTermsPair };
+}): Promise<{ url: string; id?: string } | BillingNotice> {
   const supabase = await createUserClient();
   const { data: open } = await supabase.rpc("org_self_serve_open");
   if (open !== true) return "state";
@@ -201,6 +210,7 @@ export async function startSelfServeCheckout(a: { userId: string; email: string 
     org_name: a.input.name,
     quantity: String(a.input.quantity),
     auto_seat: a.input.autoSeat ? "yes" : "no",
+    ...orgTermsMetadata(a.terms),
   };
   try {
     const params: Stripe.Checkout.SessionCreateParams = {
@@ -217,7 +227,7 @@ export async function startSelfServeCheckout(a: { userId: string; email: string 
     };
     // L6: the same request inside a minute is one session.
     const session = await stripe.checkout.sessions.create(params, { idempotencyKey: checkoutIdempotencyKey("org_signup", a.userId, params) });
-    return session.url ? { url: session.url } : "stripe_failed";
+    return session.url ? { url: session.url, id: session.id } : "stripe_failed";
   } catch (e) {
     console.error("org_self_serve_checkout_failed", { reason: e instanceof Error ? e.name : "unknown" });
     return "stripe_failed";

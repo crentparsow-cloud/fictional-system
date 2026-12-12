@@ -150,6 +150,11 @@ describe("reader changes", () => {
     expect(await saveSettings({ shareLevel: "3", includeWellbeing: "yes", note: "Thank you for asking." }, { rpc: t.rpc })).toBe("saved");
     expect(t.calls[0]!.args).toEqual({ p_share_level: 3, p_include_wellbeing: true, p_note: "Thank you for asking." });
   });
+
+  it("0091: says so when staff have switched notes off for the account", async () => {
+    const t = setup({ partner_settings: { data: null, error: { code: "AKP03" } } });
+    expect(await saveSettings({ shareLevel: "3", includeWellbeing: null, note: "Hello" }, { rpc: t.rpc })).toBe("note-stopped");
+  });
 });
 
 describe("stage update", () => {

@@ -26,9 +26,9 @@ describe("legal pages never show a placeholder (M12)", () => {
       expect(html).not.toMatch(PLACEHOLDER);
     });
 
-    it(`${slug}: is published as version 1.0, with no draft banner`, () => {
+    it(`${slug}: is published as version 1.x, with no draft banner`, () => {
       expect(renderLegalDoc(slug, BLANK, DIR).banner).toBeNull();
-      expect(readLegalDoc(slug, DIR).body).toMatch(/^Version 1\.0/m);
+      expect(readLegalDoc(slug, DIR).body).toMatch(/^Version 1\.\d+\b/m);
     });
   }
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { SUPPORT_REPLY_TIME, SUPPORT_TOPICS, SUPPORT_TOPIC_LABELS } from "@/lib/admin/support";
+import { SUPPORT_REPLY_TIME, SUPPORT_TOPICS, SUPPORT_TOPIC_LABELS, type SupportTopic } from "@/lib/admin/support";
 import { INITIAL_SUPPORT_STATE, type SupportField } from "@/lib/support-form";
 import { sendSupportMessage } from "./action";
 
@@ -23,7 +23,8 @@ function ErrorLine({ id, error }: { id: SupportField; error?: string }) {
   ) : null;
 }
 
-export function ContactForm() {
+/** initial: a topic and message to start with, for the report page (0091). Fixed text from the server, never from the URL as typed. */
+export function ContactForm({ initial }: { initial?: { topic?: SupportTopic; message?: string } } = {}) {
   const [state, action, pending] = useActionState(sendSupportMessage, INITIAL_SUPPORT_STATE);
 
   if (state.status === "success") {
@@ -61,7 +62,7 @@ export function ContactForm() {
 
       <div className="contact-field">
         <label htmlFor="c-topic">What is it about?</label>
-        <select {...a11y("topic", err.topic)} defaultValue={v.topic ?? ""} required>
+        <select {...a11y("topic", err.topic)} defaultValue={v.topic ?? initial?.topic ?? ""} required>
           <option value="" disabled>
             Choose one
           </option>
@@ -96,7 +97,7 @@ export function ContactForm() {
           aria-describedby={err.message ? "c-message-hint c-message-error" : "c-message-hint"}
           rows={6}
           maxLength={4000}
-          defaultValue={v.message ?? ""}
+          defaultValue={v.message ?? initial?.message ?? ""}
           required
         />
         <ErrorLine id="message" error={err.message} />

@@ -18,6 +18,8 @@ import {
   type OrgNotice,
 } from "@/lib/org-pilot";
 import { sendAdminInvite } from "@/lib/org-pilot-server";
+import { orgTermsErrorReason, parseWrittenNote } from "@/lib/org-terms";
+import { orgTermsAgreed } from "@/lib/org-terms-server";
 import { getStaffSession } from "@/lib/staff";
 import { createUserClient } from "@/lib/supabase/server";
 
@@ -26,6 +28,11 @@ import { createUserClient } from "@/lib/supabase/server";
  * recorded by hand once the organisation has agreed terms; the invoice is
  * raised outside the app and only its reference is kept. Every call goes
  * through a 0024 function that checks the staff role again and audits.
+ *
+ * 0089: a licence agreed in writing is made on the organisation terms and
+ * the DPA. Staff record that agreement first (recordWrittenTerms, audited
+ * in the database); recording a licence or starting a pilot is refused
+ * until the organisation has accepted the versions in force.
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -120,6 +127,7 @@ export async function createLicence(formData: FormData): Promise<void> {
   );
   if (!parsed.ok) to(path, "invalid");
   const v = parsed.value;
+  if (!(await orgTermsAgreed(org))) to(path, "terms_needed");
   const supabase = await createUserClient();
   const { error } = await supabase.rpc("org_licence_create", {
     p_org: org,
@@ -151,6 +159,7 @@ export async function startPilot(formData: FormData): Promise<void> {
   await staffWriter(path);
   const seats = Number(String(formData.get("seats") ?? "").trim());
   if (!Number.isInteger(seats) || seats < 1 || seats > 10000) to(path, "invalid");
+  if (!(await orgTermsAgreed(org))) to(path, "terms_needed");
   const supabase = await createUserClient();
   const { error } = await supabase.rpc("org_pilot_start", { p_org: org, p_seats: seats });
   if (error) {
@@ -159,6 +168,30 @@ export async function startPilot(formData: FormData): Promise<void> {
   }
   revalidatePath(path);
   to(path, "pilot_started");
+}
+
+/**
+ * 0089: staff record that the organisation agreed, in writing, to the
+ * organisation terms and the DPA in force, with a note of how (for example
+ * "signed quote, 3 January 2027"). The database checks the staff role,
+ * takes the versions in force and audits.
+ */
+export async function recordWrittenTerms(formData: FormData): Promise<void> {
+  const org = String(formData.get("org") ?? "");
+  if (!UUID.test(org)) to("/admin/business", "invalid");
+  const path = `/admin/business/${org}`;
+  await staffWriter(path);
+  const note = parseWrittenNote(formData.get("note"));
+  if (!note || formData.get("confirm") !== "yes") to(path, "invalid");
+  const supabase = await createUserClient();
+  const { error } = await supabase.rpc("record_org_terms_written", { p_org: org, p_note: note });
+  if (error) {
+    console.error("admin_org_terms_written_failed", error.code ?? "");
+    const reason = orgTermsErrorReason(error.code);
+    to(path, reason === "not_in_force" ? "terms_not_in_force" : reason === "denied" ? "denied" : reason === "invalid" ? "invalid" : "failed");
+  }
+  revalidatePath(path);
+  to(path, "terms_recorded");
 }
 
 export async function updateLicence(formData: FormData): Promise<void> {
