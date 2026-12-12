@@ -136,6 +136,11 @@ export async function POST(request: NextRequest) {
     if (!checkout.url) return refuse("Could not start checkout.", 500);
     return NextResponse.json({ url: checkout.url }, { headers: NO_STORE });
   }
+  // 0091: staff have switched off gift messages for this account.
+  if (error && error.code === "AKX24") {
+    await expireQuietly(stripe, checkout.id);
+    return refuse("Messages with gifts are switched off for your account. Remove the message to send the gift, or contact us.", 409);
+  }
   if (error) {
     await expireQuietly(stripe, checkout.id);
     console.error("gift_checkout_row_failed", { session: checkout.id, code: error.code });
