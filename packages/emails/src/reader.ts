@@ -45,7 +45,16 @@ export type ReaderProps = {
   first_unit_finished: ReaderBase & { firstUnitLabel?: string };
   purchase_lifetime: ReaderBase & { offerName: string; price: string; paidOn?: string };
   purchase_membership: ReaderBase & MembershipTerms & { paidOn?: string };
-  renewal_notice: ReaderBase & { renewDate: string; price: string };
+  /** Before each yearly renewal: early is 21 to 30 days before, final is 3 to 7 days before (DMCC regime). */
+  renewal_notice: ReaderBase & { renewDate: string; price: string; stage?: "early" | "final" };
+  /**
+   * The renewal cooling-off notice (DMCC regime): sent on the day a trial
+   * converts to paid or a yearly plan renews. States the new 14-day right,
+   * the last day and how to cancel.
+   */
+  cooling_off_notice: ReaderBase & { paidOn: string; price: string; periodWords: string; lastDay: string; basis: "after_trial" | "renewal" | "full_price" };
+  /** 0090: before the first payment at the full price after a lower price (student price, a code, a friend's invitation). */
+  discount_ending: ReaderBase & { renewDate: string; price: string; periodWords: string };
   /**
    * The day-zero email after a membership trial starts (14.20): the first
    * week's plan, as unit names only, then the trial dates. It is not a
@@ -136,6 +145,9 @@ const HOW_TO_CANCEL: Panel = {
   lines: [`To cancel, ${CANCEL_PATH}. You do not have to give a reason. You keep access until the end of the period you have paid for.`],
   tone: "tint",
 };
+
+/** The renewal cooling-off right, said once in the same words wherever a payment is announced. */
+const COOLING_OFF_AFTER_PAYMENT = "After the first payment you still have 14 days to change your mind. Cancel within 14 days and you get back the days you have not used.";
 
 const REFUND_STATUS: Record<string, string> = {
   pending: "On its way",
@@ -365,10 +377,21 @@ export const READER_TEMPLATES: { [K in ReaderTemplateName]: (props: ReaderProps[
     headline: "Your trial ends soon",
     greeting: hi(x.name),
     paragraphs: ["Your membership trial is nearly over. Here is when your first payment is taken, and what it is."],
-    panels: [{ title: "First payment", big: x.firstPaymentDate, rows: [["Amount", `${x.price} ${x.periodWords}`.trim()]], tone: "service" }],
+    panels: [
+      {
+        title: "First payment",
+        big: x.firstPaymentDate,
+        rows: [
+          ["Amount", x.price],
+          ["Then", `${x.price} ${x.periodWords}, until you cancel`],
+        ],
+        tone: "service",
+      },
+    ],
     after: [
-      "If you want to keep your membership, you do not need to do anything.",
+      `Unless you cancel before ${x.firstPaymentDate}, we take ${x.price} on that date, and then ${x.price} ${x.periodWords} until you cancel. If you want to keep your membership, you do not need to do anything.`,
       `If you want to cancel, ${CANCEL_PATH} before ${x.firstPaymentDate}. You will not be charged.`,
+      COOLING_OFF_AFTER_PAYMENT,
     ],
     buttons: [
       { label: "Keep my membership", url: x.appUrl },
@@ -387,17 +410,98 @@ export const READER_TEMPLATES: { [K in ReaderTemplateName]: (props: ReaderProps[
     eyebrow: "Renewal reminder",
     headline: "Your membership renews soon",
     greeting: hi(x.name),
-    paragraphs: ["Your annual membership renews automatically. Here is when, and what it costs."],
-    panels: [{ title: "Renews on", big: x.renewDate, rows: [["Amount", x.price]], tone: "service" }],
+    paragraphs: [
+      `This is a reminder. Your annual membership renews automatically. Unless you cancel before ${x.renewDate}, we take ${x.price} on that date.`,
+    ],
+    panels: [
+      {
+        title: "Renews on",
+        big: x.renewDate,
+        rows: [
+          ["Amount", x.price],
+          ["Then", `${x.price} every year, until you cancel`],
+        ],
+        tone: "service",
+      },
+    ],
     after: [
       "If you want to keep it, you do not need to do anything.",
       `If you want to cancel, ${CANCEL_PATH} before ${x.renewDate}. You will not be charged again, and you keep access until that date.`,
+      "If it renews and you then change your mind, you have 14 days from the renewal to cancel and get back the days you have not used.",
+      ...(x.stage === "early" ? ["We will remind you again a few days before it renews."] : []),
     ],
     buttons: [
       { label: "Keep my membership", url: x.appUrl },
       { label: "Manage membership", url: x.settingsUrl },
     ],
     equalButtons: true,
+    footer: "service",
+  }),
+
+  // 0090: the reminder before a lower price ends (DMCC subscription regime).
+  // Names no title. The date, the full amount, later payments, how and by
+  // when to cancel, and the 14 days after.
+  discount_ending: (x) => ({
+    subject: `Your lower price ends on ${x.renewDate}`,
+    preheader: `Unless you cancel, ${x.price} is taken on ${x.renewDate}.`,
+    hero: "service",
+    eyebrow: "Price reminder",
+    headline: "Your lower price is ending",
+    greeting: hi(x.name),
+    paragraphs: [`This is a reminder. Your lower price ends with your current period. Unless you cancel before ${x.renewDate}, we take the full price of ${x.price} on that date.`],
+    panels: [
+      {
+        title: "Next payment",
+        big: x.renewDate,
+        rows: [
+          ["Amount", x.price],
+          ["Then", `${x.price} ${x.periodWords}, until you cancel`],
+        ],
+        tone: "service",
+      },
+    ],
+    after: [
+      "If you want to keep your membership, you do not need to do anything.",
+      `If you want to cancel, ${CANCEL_PATH} before ${x.renewDate}. You will not be charged again, and you keep access until that date.`,
+      "If the full price is taken and you then change your mind, you have 14 days from that payment to cancel and get back the days you have not used.",
+    ],
+    buttons: [
+      { label: "Keep my membership", url: x.appUrl },
+      { label: "Manage membership", url: x.settingsUrl },
+    ],
+    equalButtons: true,
+    footer: "service",
+  }),
+
+  // The renewal cooling-off notice (DMCC subscription regime). Names no title.
+  cooling_off_notice: (x) => ({
+    subject: "You have 14 days to change your mind",
+    preheader: `You can cancel and get a refund until the end of ${x.lastDay}.`,
+    hero: "service",
+    eyebrow: "Your right to cancel",
+    headline: "Your 14 days to cancel have started",
+    greeting: hi(x.name),
+    paragraphs: [
+      x.basis === "after_trial"
+        ? `Your trial has ended. Your first payment of ${x.price} was taken on ${x.paidOn}.`
+        : x.basis === "full_price"
+          ? `Your lower price has ended. Your first payment at the full price, ${x.price}, was taken on ${x.paidOn}.`
+          : `Your annual membership has renewed. ${x.price} was taken on ${x.paidOn}.`,
+      `You have the right to cancel within 14 days. That period ends at midnight, UK time, at the end of ${x.lastDay}. If you cancel by then, we refund the days you have not used to the card you paid with.`,
+    ],
+    panels: [
+      {
+        title: "Cancel by",
+        big: x.lastDay,
+        rows: [
+          ["How", "Go to You, then Cancel membership"],
+          ["Refund", "The days you have not used"],
+        ],
+        tone: "service",
+      },
+    ],
+    after: [`If you want to keep your membership, there is nothing to do. It carries on at ${x.price} ${x.periodWords} until you cancel.`],
+    buttons: [{ label: "Manage membership", url: x.settingsUrl }],
     footer: "service",
   }),
 
@@ -429,7 +533,12 @@ export const READER_TEMPLATES: { [K in ReaderTemplateName]: (props: ReaderProps[
         },
         HOW_TO_CANCEL,
       ],
-      after: [`If you cancel before ${x.nextDate}, you will not be charged again. If you want to keep your membership, there is nothing to do.`],
+      after: [
+        `If you cancel before ${x.nextDate}, you will not be charged again. If you want to keep your membership, there is nothing to do.`,
+        /year/.test(x.periodWords)
+          ? "Each yearly renewal starts a new 14 days in which you can cancel and get back the days you have not used."
+          : "Monthly payments do not start a new 14-day cancellation period. You can still cancel at any time, and no further payments are taken.",
+      ],
       buttons: [{ label: "Manage membership", url: x.settingsUrl }],
       footer: "service",
     };
