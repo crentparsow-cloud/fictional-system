@@ -8,7 +8,8 @@ import { bioReviewFlags } from "@/lib/house-style";
 import { originFrom } from "@/lib/partner";
 import { getStaffSession } from "@/lib/staff";
 import { bioClaimFlags, cleanEmail, isUuid, parseOrgRole, str, studioErrorNotice, type StudioNotice } from "@/lib/studio";
-import { sendOrgInvite } from "@/lib/studio-server";
+import { readLicenceFile, readLicenceTextRow, sendOrgInvite } from "@/lib/studio-server";
+import { parseEndDate, parseEndParty, type LicenceAdminNotice } from "@/lib/licence-end";
 import { createUserClient } from "@/lib/supabase/server";
 
 /**
@@ -86,4 +87,60 @@ export async function verifyLicence(formData: FormData): Promise<void> {
   if (error) back(studioErrorNotice(error.code, error.message));
   revalidatePath(HOME);
   back("saved");
+}
+
+function backLicence(notice: LicenceAdminNotice): never {
+  redirect(`${HOME}?licence=${notice}#lt-h`);
+}
+
+/**
+ * 0089: a platform owner approves a licence text version, so authors can
+ * sign it for real books. The page and this action check that the file on
+ * this deploy matches the hash the database holds for that version; the
+ * database (0013 licence_text_approve) checks the owner role, which from
+ * 0074 counts only on a second-factor session, refuses placeholder text and
+ * anything not a draft, and audits with the reason.
+ */
+export async function approveLicenceText(formData: FormData): Promise<void> {
+  const staff = await getStaffSession(HOME);
+  if (!staff.roles.includes("owner")) back("denied");
+  const version = str(formData.get("version"), 40);
+  const reason = str(formData.get("reason"), 500);
+  if (!/^[0-9]+\.[0-9]+\.[0-9]+(-draft)?$/.test(version) || !reason || formData.get("confirm") !== "yes") back("invalid");
+  const row = await readLicenceTextRow(version);
+  const file = readLicenceFile();
+  if (!row || !file || row.content_sha256 !== file.sha256) backLicence("text-mismatch");
+  const supabase = await createUserClient();
+  const { error } = await supabase.rpc("licence_text_approve", { p_version: version, p_reason: reason });
+  if (error) back(studioErrorNotice(error.code, error.message));
+  revalidatePath(HOME);
+  backLicence("text-approved");
+}
+
+/**
+ * 0089: staff record that an author licence ends, because the author or
+ * Akana gave notice or ended it at once (author licence section 10). A blank
+ * date means now: the workbooks come off sale at once. A later date is
+ * picked up by the nightly sweep. Platform owners and editors; the database
+ * checks again and audits.
+ */
+export async function recordLicenceEnd(formData: FormData): Promise<void> {
+  await staffWriter();
+  const ref = str(formData.get("ref"), 12).toUpperCase();
+  const party = parseEndParty(formData.get("party"));
+  const reason = str(formData.get("reason"), 500);
+  const endAt = parseEndDate(formData.get("end_date"));
+  if (!/^LIC-[0-9A-HJKMNP-TV-Z]{5}$/.test(ref) || !party || !reason || endAt === "invalid" || formData.get("confirm") !== "yes") back("invalid");
+  const supabase = await createUserClient();
+  const { data: licence } = await supabase.from("licences").select("id").eq("ref", ref).eq("status", "active").maybeSingle();
+  if (!licence) back("invalid");
+  const { data, error } = await supabase.rpc("licence_end_record", {
+    p_licence: (licence as { id: string }).id,
+    p_end_at: endAt,
+    p_party: party,
+    p_reason: reason,
+  });
+  if (error) back(studioErrorNotice(error.code, error.message));
+  revalidatePath(HOME);
+  backLicence(data === "ended" ? "end-now" : "end-scheduled");
 }
