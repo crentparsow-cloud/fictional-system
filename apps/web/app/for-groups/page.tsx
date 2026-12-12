@@ -10,6 +10,8 @@ import { brand } from "@/lib/brand";
 import { groupLicenceCard } from "@/lib/org-plans";
 import { loadPackTitles, loadPlanPrices } from "@/lib/org-plans-server";
 import { createUserClient } from "@/lib/supabase/server";
+import { ORG_DPA_PATH, ORG_TERMS_PATH } from "@/lib/org-terms";
+import { loadOrgTermsCurrent } from "@/lib/org-terms-server";
 
 /**
  * Akana for groups (fix plan 2, chair's decision of 7 December 2026). For
@@ -53,9 +55,10 @@ async function selfServeOpen(): Promise<boolean> {
 }
 
 export default async function ForGroupsPage() {
-  const [open, prices] = await Promise.all([selfServeOpen(), loadPlanPrices()]);
+  const [open, prices, terms] = await Promise.all([selfServeOpen(), loadPlanPrices(), loadOrgTermsCurrent()]);
   const licence = groupLicenceCard(prices);
-  const selling = open && licence !== null;
+  // 0089: no sale until the organisation terms and the DPA are in force, as the form asks for both.
+  const selling = open && licence !== null && terms !== null;
   const session = selling ? await getReaderSession() : null;
   const titles = selling && session ? await loadPackTitles() : [];
 
@@ -106,11 +109,14 @@ export default async function ForGroupsPage() {
                 </Link>
               </p>
               <p className="d-soft small">The person who buys looks after the places. You do not need to take one yourself.</p>
+              <p className="d-soft small">
+                You agree to the <Link href={ORG_TERMS_PATH}>organisation terms</Link> and the <Link href={ORG_DPA_PATH}>data processing agreement</Link> before you pay.
+              </p>
             </>
           ) : titles.length === 0 ? (
             <p>The list of workbooks could not be read just now. Please reload the page in a minute.</p>
           ) : (
-            <GroupLicenceForm heading={licence.heading} primary={licence.primary} lines={licence.lines} titles={titles} from="groups" />
+            <GroupLicenceForm heading={licence.heading} primary={licence.primary} lines={licence.lines} titles={titles} from="groups" terms={terms} />
           )}
         </div>
       </section>
