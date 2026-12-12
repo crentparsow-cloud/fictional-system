@@ -125,9 +125,16 @@ export interface CoolingOffFacts {
   yearly: boolean;
   /** Start of the period paid for now, in Unix seconds, when known. */
   periodStartSeconds: number | null;
+  /**
+   * 0090: when the first full-price payment after a lower price (student
+   * price, a code, a friend's invitation) was taken, in Unix seconds. That
+   * payment is a relevant renewal under the subscription regime and opens a
+   * new 14 days. Null when there was none or it is not known.
+   */
+  fullPriceFromSeconds?: number | null;
 }
 
-export type CoolingOffBasis = "start" | "after_trial" | "renewal";
+export type CoolingOffBasis = "start" | "after_trial" | "renewal" | "full_price";
 
 /** More than a day after the window first opened: the current period is a renewal, not the first period. */
 const RENEWAL_GAP_S = 86_400;
@@ -142,8 +149,15 @@ const RENEWAL_GAP_S = 86_400;
 export function coolingOffWindow(f: CoolingOffFacts, at: Date): { opensAt: Date; basis: CoolingOffBasis } | null {
   if (inTrial({ status: f.status as Stripe.Subscription.Status, trial_end: f.trialEndSeconds }, at)) return null;
   const first = Math.max(f.startSeconds, f.trialEndSeconds ?? 0);
-  if (f.yearly && f.periodStartSeconds !== null && f.periodStartSeconds > first + RENEWAL_GAP_S && f.periodStartSeconds * 1000 <= at.getTime()) {
-    return { opensAt: new Date(f.periodStartSeconds * 1000), basis: "renewal" };
+  const yearlyRenewal =
+    f.yearly && f.periodStartSeconds !== null && f.periodStartSeconds > first + RENEWAL_GAP_S && f.periodStartSeconds * 1000 <= at.getTime() ? f.periodStartSeconds : null;
+  // 0090: the first full-price payment after a lower price, when it is the latest window to open.
+  const full = f.fullPriceFromSeconds ?? null;
+  if (full !== null && full > first + RENEWAL_GAP_S && full * 1000 <= at.getTime() && (yearlyRenewal === null || full > yearlyRenewal)) {
+    return { opensAt: new Date(full * 1000), basis: "full_price" };
+  }
+  if (yearlyRenewal !== null) {
+    return { opensAt: new Date(yearlyRenewal * 1000), basis: "renewal" };
   }
   const afterTrial = f.trialEndSeconds !== null && f.trialEndSeconds > f.startSeconds;
   return { opensAt: new Date(first * 1000), basis: afterTrial ? "after_trial" : "start" };
@@ -173,8 +187,9 @@ export function coolingOffFactsOf(sub: Pick<Stripe.Subscription, "status" | "sta
 export function coolingOffCancelApplies(
   sub: Pick<Stripe.Subscription, "status" | "start_date" | "trial_end"> & { items?: Stripe.Subscription["items"] },
   requestedAt: Date,
+  fullPriceFrom: Date | null = null,
 ): boolean {
-  const w = coolingOffWindow(coolingOffFactsOf(sub), requestedAt);
+  const w = coolingOffWindow({ ...coolingOffFactsOf(sub), fullPriceFromSeconds: fullPriceFrom ? Math.floor(fullPriceFrom.getTime() / 1000) : null }, requestedAt);
   return w !== null && inCoolingOff(w.opensAt, requestedAt);
 }
 
@@ -189,6 +204,8 @@ export interface CoolingOffRow {
   plan?: string | null;
   /** subscriptions.current_period_end: the current year started a year before it. */
   currentPeriodEnd?: string | null;
+  /** subscriptions.full_price_from (0090): the first full-price payment after a lower price. */
+  fullPriceFrom?: string | null;
 }
 
 const YEARLY_PLANS = new Set(["member_year", "member_two_year"]);
@@ -198,7 +215,7 @@ const YEARLY_PLANS = new Set(["member_year", "member_two_year"]);
  * counted from the first payment after a trial, and renewal that it is the
  * window after a yearly renewal, so the page can say which.
  */
-export function coolingOffForRow(row: CoolingOffRow, at: Date): { applies: boolean; afterTrial: boolean; renewal?: true } {
+export function coolingOffForRow(row: CoolingOffRow, at: Date): { applies: boolean; afterTrial: boolean; renewal?: true; fullPrice?: true } {
   const seconds = (iso: string | null | undefined) => (iso && Number.isFinite(Date.parse(iso)) ? Math.floor(Date.parse(iso) / 1000) : null);
   const start = seconds(row.startedAt) ?? seconds(row.createdAt);
   if (start === null) return { applies: false, afterTrial: false };
@@ -211,9 +228,14 @@ export function coolingOffForRow(row: CoolingOffRow, at: Date): { applies: boole
     s.setUTCFullYear(s.getUTCFullYear() - 1);
     periodStart = Math.floor(s.getTime() / 1000);
   }
-  const w = coolingOffWindow({ status: row.status, startSeconds: start, trialEndSeconds: trialEnd, yearly, periodStartSeconds: periodStart }, at);
+  const w = coolingOffWindow({ status: row.status, startSeconds: start, trialEndSeconds: trialEnd, yearly, periodStartSeconds: periodStart, fullPriceFromSeconds: seconds(row.fullPriceFrom) }, at);
   const applies = w !== null && inCoolingOff(w.opensAt, at);
-  return { applies, afterTrial: trialEnd !== null && trialEnd > start, ...(w?.basis === "renewal" ? { renewal: true as const } : {}) };
+  return {
+    applies,
+    afterTrial: trialEnd !== null && trialEnd > start,
+    ...(w?.basis === "renewal" ? { renewal: true as const } : {}),
+    ...(w?.basis === "full_price" ? { fullPrice: true as const } : {}),
+  };
 }
 
 /**
@@ -223,6 +245,20 @@ export function coolingOffForRow(row: CoolingOffRow, at: Date): { applies: boole
  */
 export function isFirstPaymentAfterTrial(sub: Pick<Stripe.Subscription, "trial_end">, periodStartSeconds: number): boolean {
   return typeof sub.trial_end === "number" && Math.abs(periodStartSeconds - sub.trial_end) <= 3600;
+}
+
+/**
+ * 0090: true when a paid renewal carries no discount and the paid invoice
+ * before it did: the first payment at the full price after a lower price.
+ * Under the subscription regime that payment opens a new 14 days.
+ */
+export function isFirstFullPriceAfterDiscount(
+  latest: Pick<Stripe.Invoice, "billing_reason" | "total_discount_amounts"> | undefined,
+  previous: Pick<Stripe.Invoice, "total_discount_amounts"> | undefined,
+): boolean {
+  if (!latest || !previous || latest.billing_reason !== "subscription_cycle") return false;
+  const off = (i: Pick<Stripe.Invoice, "total_discount_amounts">) => (i.total_discount_amounts ?? []).reduce((n, d) => n + (typeof d.amount === "number" && d.amount > 0 ? d.amount : 0), 0);
+  return off(latest) === 0 && off(previous) > 0;
 }
 
 /**
@@ -285,7 +321,8 @@ export async function refundCoolingOff(
 ): Promise<RefundOutcome> {
   const sub = opts.subscription ?? (await api.subscriptions.retrieve(subscriptionId));
   if (inTrial(sub, opts.requestedAt ?? opts.now)) return { status: "not_due", reason: "outside_cooling_off" };
-  const list = await api.invoices.list({ subscription: subscriptionId, status: "paid", limit: 1 });
+  // Two: the latest, and the one before it to see whether a lower price has just ended (0090).
+  const list = await api.invoices.list({ subscription: subscriptionId, status: "paid", limit: 2 });
   const invoice = list.data[0];
   const paidAt = invoice?.status_transitions?.paid_at;
   if (!invoice?.id || typeof paidAt !== "number") return { status: "not_due", reason: "no_paid_invoice" };
@@ -303,6 +340,7 @@ export async function refundCoolingOff(
   if (invoice.billing_reason === "subscription_create") windowFrom = sub.start_date ?? paidAt;
   else if (isFirstPaymentAfterTrial(sub, period.start)) windowFrom = paidAt;
   else if (isYearly(sub, period)) windowFrom = period.start;
+  else if (isFirstFullPriceAfterDiscount(invoice, list.data[1])) windowFrom = paidAt;
   else windowFrom = null;
   if (windowFrom === null) return { status: "not_due", reason: "outside_cooling_off" };
 
@@ -373,12 +411,12 @@ const ENDED = new Set(["canceled", "incomplete_expired"]);
 export async function cancelInCoolingOff(
   api: StripeCoolingOffApi,
   subscriptionId: string,
-  opts: { now: Date; requestedAt: Date },
+  opts: { now: Date; requestedAt: Date; fullPriceFrom?: Date | null },
 ): Promise<CoolingOffCancelResult> {
   const sub = await api.subscriptions.retrieve(subscriptionId);
   if (ENDED.has(sub.status)) return { status: "already_ended" };
   if (!sub.cancel_at_period_end && !sub.cancel_at) return { status: "not_requested" };
-  if (!coolingOffCancelApplies(sub, opts.requestedAt)) return { status: "outside_cooling_off" };
+  if (!coolingOffCancelApplies(sub, opts.requestedAt, opts.fullPriceFrom ?? null)) return { status: "outside_cooling_off" };
 
   const refund = await refundCoolingOff(api, subscriptionId, { now: opts.now, requestedAt: opts.requestedAt, reason: "cooling_off_cancel", subscription: sub });
   const ended = await api.subscriptions.cancel(subscriptionId, { invoice_now: false, prorate: false });

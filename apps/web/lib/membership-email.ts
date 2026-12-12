@@ -1,6 +1,8 @@
-import { createMailer, type MailerOptions, type ReaderProps, type SendResult } from "@akana/emails";
+import { createMailer, TEMPLATE_VERSION, type MailerOptions, type ReaderProps, type SendResult } from "@akana/emails";
 import { ukDateWords } from "@/lib/membership-trial";
 import type { TermsReminder } from "@/lib/membership-reminders";
+import { insideWindow, intervalOfPlan, NOTICE_WINDOWS, type SubscriptionNoticeToSend } from "@/lib/membership-schedule";
+import { coolingOffEndsAt } from "@/lib/membership-refund";
 import type { MembershipNotice } from "@/lib/stripe-webhook";
 import { isSuppressed } from "@/lib/mail-suppression";
 
@@ -26,6 +28,8 @@ export interface MembershipEmailDeps {
   release: NonNullable<MailerOptions["release"]>;
   log: MailerOptions["log"];
   transport?: MailerOptions["transport"];
+  /** The clock, for the renewal window check. Defaults to now. */
+  now?: Date;
 }
 
 /** The You page section that holds the Manage membership button. */
@@ -87,10 +91,68 @@ export async function sendMembershipNotice(notice: MembershipNotice, origin: str
     return mailer.sendReader("trial_ending", props, { to: notice.to, dedupeKey: notice.dedupeKey });
   }
   if (notice.template === "renewal_notice") {
+    // The final yearly reminder goes 3 to 7 days before the renewal, as the key
+    // information says. Stripe's invoice.upcoming arrives at whatever lead time
+    // its dashboard holds; outside the window it is dropped and the daily job
+    // (lib/membership-schedule.ts) sends the reminder under the same key.
+    if (!insideWindow(NOTICE_WINDOWS.renewal_final, new Date(notice.renewsAt), deps.now ?? new Date())) {
+      return { status: "skipped", reason: "outside_window", entry: skippedEntry(notice.dedupeKey) };
+    }
     const props: ReaderProps["renewal_notice"] = { ...base, renewDate: renewalDateWords(notice.renewsAt), price: price ?? "As shown in your account" };
     return mailer.sendReader("renewal_notice", props, { to: notice.to, dedupeKey: notice.dedupeKey });
   }
   return mailer.sendReader("payment_failed", { ...base, price }, { to: notice.to, dedupeKey: notice.dedupeKey });
+}
+
+/** The log entry for a renewal_notice that was not attempted because it fell outside its window. No address is kept. */
+function skippedEntry(dedupeKey: string): SendResult["entry"] {
+  return {
+    id: "not_sent",
+    at: new Date().toISOString(),
+    to_hash: "",
+    user_id: null,
+    audience: "reader",
+    template: "renewal_notice",
+    template_version: TEMPLATE_VERSION,
+    category: "transactional",
+    status: "skipped",
+    reason: "outside_window",
+    provider_id: null,
+    dedupe_key: dedupeKey,
+  };
+}
+
+/** "20 October 2027": the last day of the 14 that start at `from`, on the UK calendar. */
+export function coolingOffLastDay(from: Date): string {
+  return ukDateWords(new Date(coolingOffEndsAt(from).getTime() - 1));
+}
+
+/**
+ * The notices the daily job sends from Akana's own schedule
+ * (lib/membership-schedule.ts): the two yearly renewal reminders, the trial
+ * reminder and the renewal cooling-off notice. Each states the price, the
+ * date, how to cancel and the 14-day right. Claims the dedupe key first.
+ */
+export async function sendSubscriptionNotice(n: SubscriptionNoticeToSend, origin: string, deps: MembershipEmailDeps): Promise<SendResult> {
+  const price = formatMinor(n.amountMinor, n.currency);
+  if (!price) throw new Error("unknown currency");
+  const base = { appUrl: origin, settingsUrl: membershipSettingsUrl(origin), supportEmail: deps.env.EMAIL_REPLY_TO ?? "" };
+  const mailer = mailerFor(deps);
+  const periodWords = intervalOfPlan(n.plan) === "year" ? "a year" : "a month";
+  const to = { to: n.to, dedupeKey: n.dedupeKey };
+  if (n.notice === "trial_ending") {
+    return mailer.sendReader("trial_ending", { ...base, firstPaymentDate: ukDateWords(new Date(n.dueAt)), price, periodWords }, to);
+  }
+  if (n.notice === "cooling_off" || n.notice === "cooling_off_full_price") {
+    const from = new Date(n.dueAt);
+    const basis = n.notice === "cooling_off_full_price" ? "full_price" : intervalOfPlan(n.plan) === "year" ? "renewal" : "after_trial";
+    return mailer.sendReader("cooling_off_notice", { ...base, paidOn: ukDateWords(from), price, periodWords, lastDay: coolingOffLastDay(from), basis }, to);
+  }
+  if (n.notice === "discount_ending") {
+    return mailer.sendReader("discount_ending", { ...base, renewDate: renewalDateWords(n.dueAt), price, periodWords }, to);
+  }
+  const stage = n.notice === "renewal_early" ? "early" : "final";
+  return mailer.sendReader("renewal_notice", { ...base, renewDate: renewalDateWords(n.dueAt), price, stage }, to);
 }
 
 /**
