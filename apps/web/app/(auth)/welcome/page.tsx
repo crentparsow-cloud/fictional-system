@@ -16,7 +16,8 @@ type Search = { error?: string; next?: string };
 
 /**
  * Adults-only confirmation (F-127) and the first acceptance of the reader
- * terms (F-122). Two checkboxes, one button, no topic named.
+ * terms (F-122). Two required checkboxes, one button, no topic named. A third,
+ * optional and unticked, lets the reader refuse offers by email (0088).
  */
 export default async function WelcomePage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
@@ -57,6 +58,14 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
               </span>
             ))}
             .
+          </p>
+          {/* PECR reg 22(3): the chance to refuse offers, unticked, at sign-up (0088). */}
+          <div className="check">
+            <input id="offers" name="offers" type="checkbox" value="no" aria-describedby="offers-hint" />
+            <label htmlFor="offers">{t("welcome.offers")}</label>
+          </div>
+          <p id="offers-hint" className="small muted">
+            {t("welcome.offersHint")}
           </p>
           {error ? (
             <p id="welcome-error" className="form-error" role="alert">
