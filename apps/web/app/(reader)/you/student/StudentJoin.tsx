@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { JoinLastStep } from "@/components/membership/JoinLastStep";
 import { CHECKOUT_CONSENTS, CONSENT_REQUIRED_MESSAGE } from "@/lib/checkout-consent";
-import { READER_TERMS_LINKS, READER_TERMS_VERSION } from "@/lib/terms";
+import { READER_TERMS_LINKS } from "@/lib/terms";
 
 interface Plan {
   plan: "monthly" | "yearly";
@@ -21,32 +22,23 @@ export function StudentJoin({ plans, percent }: { plans: Plan[]; percent: number
   const [plan, setPlan] = useState<Plan["plan"]>(plans[0]?.plan ?? "monthly");
   const [agreed, setAgreed] = useState(false);
   const [missing, setMissing] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [step, setStep] = useState(false);
 
-  async function start() {
+  function start() {
     if (!agreed) {
       setMissing(true);
       return;
     }
-    setBusy(true);
-    setMessage(null);
-    try {
-      const res = await fetch("/api/checkout/membership", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ plan, student: true, terms: READER_TERMS_VERSION, consent: CHECKOUT_CONSENTS.membership.version }),
-      });
-      const body = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (res.ok && body.url) {
-        window.location.assign(body.url);
-        return;
-      }
-      setMessage(body.error ?? "Checkout could not start just now. Please try again later.");
-    } catch {
-      setMessage("Checkout could not start just now. Please try again later.");
-    }
-    setBusy(false);
+    setStep(true);
+  }
+
+  if (step) {
+    return (
+      <div className="card student-join">
+        <h2>Join at the student price</h2>
+        <JoinLastStep plan={plan} consent={CHECKOUT_CONSENTS.membership.version} student onBack={() => setStep(false)} />
+      </div>
+    );
   }
 
   return (
@@ -69,7 +61,7 @@ export function StudentJoin({ plans, percent }: { plans: Plan[]; percent: number
         </div>
       </fieldset>
       <label className="paywall-check">
-        <input type="checkbox" checked={agreed} disabled={busy} onChange={(e) => (setAgreed(e.currentTarget.checked), e.currentTarget.checked && setMissing(false))} aria-invalid={missing || undefined} />
+        <input type="checkbox" checked={agreed} onChange={(e) => (setAgreed(e.currentTarget.checked), e.currentTarget.checked && setMissing(false))} aria-invalid={missing || undefined} />
         <span>{CHECKOUT_CONSENTS.membership.text}</span>
       </label>
       {missing ? (
@@ -78,7 +70,7 @@ export function StudentJoin({ plans, percent }: { plans: Plan[]; percent: number
         </p>
       ) : null}
       <p className="small muted">
-        It renews automatically at the student price until you cancel. Go to You, then Cancel membership. By continuing to payment you agree to our{" "}
+        It renews automatically at the student price until you cancel. Go to You, then Cancel membership. The next step shows the key information and the price. Our{" "}
         {READER_TERMS_LINKS.map((l, i) => (
           <span key={l.href}>
             {i === 0 ? "" : i === READER_TERMS_LINKS.length - 1 ? " and " : ", "}
@@ -86,17 +78,12 @@ export function StudentJoin({ plans, percent }: { plans: Plan[]; percent: number
               {l.label}
             </a>
           </span>
-        ))}
-        .
+        ))}{" "}
+        apply.
       </p>
-      <button type="button" className="btn" disabled={busy} onClick={() => void start()}>
-        Continue to payment
+      <button type="button" className="btn" onClick={start}>
+        Continue
       </button>
-      {message ? (
-        <p className="muted" role="status">
-          {message}
-        </p>
-      ) : null}
     </div>
   );
 }
